@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/*
+ * Cactus design tokens.
+ * Raw brand colors live in :root so a light theme can be added later by
+ * overriding the semantic variables only. Components use the Tailwind
+ * utilities generated from @theme (bg-surface, text-muted, text-gain, ...).
+ */
+:root {
+  /* Brand (sampled from the logo) */
+  --brand-navy: #11113a;
+  --brand-green: #61e863;
+  --brand-red: #ff4b4b;
+
+  /* Surfaces */
+  --background: #0b0b26;
+  --surface: #11113a;
+  --surface-raised: #181848;
+  --surface-hover: #1f1f55;
+  --border: #25255c;
+  --border-strong: #34347a;
+
+  /* Text */
+  --foreground: #ececf8;
+  --muted: #9b9bc4;
+  --subtle: #6a6a98;
+
+  /* Accents */
+  --accent: var(--brand-green);
+  --accent-foreground: #07210a;
+  --gain: var(--brand-green);
+  --loss: var(--brand-red);
+  --warning: #f5b84a;
+  --info: #7c8cff;
+
+  --ring: var(--brand-green);
+}
+
+@theme inline {
+  --color-navy: var(--brand-navy);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --radius-card: 1rem;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--brand-green) 35%, transparent);
+}
+
+/* Numbers in a trading app should line up. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
