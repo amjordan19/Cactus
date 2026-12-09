@@ -1,0 +1,151 @@
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Plus,
+  UserPlus,
+  Vote,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/cn";
+import type { ActivityItem, WatchItem } from "@/lib/sample-portfolio";
+import { Button } from "@/components/ui/button";
+
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+export function SectionTitle({
+  children,
+  aside,
+}: {
+  children: React.ReactNode;
+  aside?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between">
+      <h2 className="text-lg font-semibold tracking-tight">{children}</h2>
+      {aside && <span className="tabular text-sm text-muted">{aside}</span>}
+    </div>
+  );
+}
+
+export function Spark({ values, up, className }: { values: number[]; up: boolean; className?: string }) {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const d = values
+    .map((v, i) => {
+      const x = (i / (values.length - 1)) * 64;
+      const y = 22 - ((v - min) / (max - min || 1)) * 20;
+      return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join("");
+  return (
+    <svg viewBox="0 0 64 24" className={cn("h-6 w-16 shrink-0", className)} aria-hidden="true">
+      <path
+        d={d}
+        fill="none"
+        stroke={up ? "var(--gain)" : "var(--loss)"}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** Cash available to trade, with the usual deposit action. */
+export function BuyingPower({ label = "Buying power", amount }: { label?: string; amount: number }) {
+  return (
+    <div className="flex items-center justify-between rounded-card border border-border bg-surface px-4 py-4 sm:px-5">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 items-center justify-center rounded-full bg-surface-raised">
+          <Wallet className="size-[18px] text-navy" />
+        </span>
+        <div>
+          <p className="text-sm text-muted">{label}</p>
+          <p className="tabular text-lg font-semibold tracking-tight">{usd.format(amount)}</p>
+        </div>
+      </div>
+      <Button variant="secondary" size="sm" disabled>
+        <Plus className="size-4" />
+        Add funds
+      </Button>
+    </div>
+  );
+}
+
+/** Tickers you follow, Robinhood-style: sparkline and a colored change pill. */
+export function Watchlist({ items }: { items: WatchItem[] }) {
+  return (
+    <section>
+      <SectionTitle aside="Sample data">Watchlist</SectionTitle>
+      <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+        {items.map((w) => {
+          const up = w.changePct >= 0;
+          return (
+            <li key={w.symbol} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{w.symbol}</p>
+                <p className="truncate text-xs text-muted">{w.name}</p>
+              </div>
+              <Spark values={w.spark} up={up} />
+              <div className="w-[84px] text-right">
+                <p className="tabular text-sm font-semibold">{usd.format(w.price)}</p>
+                <span
+                  className={cn(
+                    "tabular mt-0.5 inline-block rounded-md px-1.5 py-0.5 text-xs font-semibold text-white",
+                    up ? "bg-gain" : "bg-loss",
+                  )}
+                >
+                  {up ? "+" : "−"}
+                  {Math.abs(w.changePct).toFixed(2)}%
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+const activityIcon: Record<ActivityItem["kind"], LucideIcon> = {
+  buy: ArrowDownLeft,
+  sell: ArrowUpRight,
+  deposit: Wallet,
+  vote: Vote,
+  join: UserPlus,
+};
+
+export function ActivityList({ items, title = "Recent activity" }: { items: ActivityItem[]; title?: string }) {
+  return (
+    <section>
+      <SectionTitle>{title}</SectionTitle>
+      <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+        {items.map((a, i) => {
+          const Icon = activityIcon[a.kind];
+          return (
+            <li key={i} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-raised">
+                <Icon className="size-4 text-navy" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{a.title}</p>
+                <p className="truncate text-xs text-muted">{a.detail}</p>
+              </div>
+              {a.amount && (
+                <p
+                  className={cn(
+                    "tabular text-sm font-medium",
+                    a.amount.startsWith("+") ? "text-gain" : "text-foreground",
+                  )}
+                >
+                  {a.amount}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

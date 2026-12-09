@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "gain";
 type Size = "sm" | "md";
 
 const variants: Record<Variant, string> = {
@@ -9,6 +9,7 @@ const variants: Record<Variant, string> = {
     "bg-surface-raised text-foreground ring-1 ring-inset ring-border hover:bg-surface-hover",
   ghost: "text-muted hover:bg-surface-hover hover:text-foreground",
   danger: "bg-loss text-white hover:brightness-110",
+  gain: "bg-gain text-white hover:brightness-110",
 };
 
 const sizes: Record<Size, string> = {

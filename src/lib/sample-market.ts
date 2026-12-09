@@ -26,7 +26,7 @@ const anchors: [string, number][] = [
   ["2026-12-09", 741.8],
 ];
 
-function mulberry32(seed: number) {
+export function mulberry32(seed: number) {
   return () => {
     seed |= 0;
     seed = (seed + 0x6d2b79f5) | 0;
@@ -36,7 +36,7 @@ function mulberry32(seed: number) {
   };
 }
 
-function gaussian(rand: () => number) {
+export function gaussian(rand: () => number) {
   const u = Math.max(rand(), 1e-9);
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
 }
