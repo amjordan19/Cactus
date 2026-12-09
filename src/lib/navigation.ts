@@ -15,9 +15,9 @@ export type NavItem = {
 
 /** Primary app navigation, shared by the desktop sidebar and mobile tab bar. */
 export const primaryNav: NavItem[] = [
+  { href: "/portfolio", label: "Portfolio", icon: BriefcaseBusiness },
   { href: "/clubs", label: "Clubs", icon: Users },
   { href: "/proposals", label: "Proposals", icon: Vote },
-  { href: "/portfolio", label: "Portfolio", icon: BriefcaseBusiness },
   { href: "/activity", label: "Activity", icon: Activity },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

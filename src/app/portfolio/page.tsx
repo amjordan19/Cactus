@@ -2,6 +2,7 @@ import { BriefcaseBusiness } from "lucide-react";
 import { CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { PriceChart } from "@/components/chart/price-chart";
 import { Stat } from "@/components/ui/stat";
 
 export const metadata = { title: "Portfolio" };
@@ -13,6 +14,9 @@ export default function PortfolioPage() {
         title="Portfolio"
         description="Your club's paper holdings and performance."
       />
+      <div className="mb-10">
+        <PriceChart />
+      </div>
       <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <Stat className="col-span-2 sm:col-span-1" label="Total value" value="$0.00" change="+0.00%" trend="flat" />
         <Stat label="Today" value="$0.00" change="+0.00%" trend="flat" />

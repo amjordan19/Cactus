@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Clubs are home base until there is a dashboard. */
+/** The portfolio chart is the home screen. */
 export default function Home() {
-  redirect("/clubs");
+  redirect("/portfolio");
 }

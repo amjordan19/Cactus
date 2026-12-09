@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh lg:pl-64">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-surface/40 px-4 py-5 lg:flex">
-        <Link href="/clubs" className="mb-8 px-2" aria-label="Cactus home">
+        <Link href="/portfolio" className="mb-8 px-2" aria-label="Cactus home">
           <Wordmark />
         </Link>
         <Suspense>
@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile top bar */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur-md lg:hidden">
-        <Link href="/clubs" aria-label="Cactus home">
+        <Link href="/portfolio" aria-label="Cactus home">
           <Wordmark />
         </Link>
         <PaperBadge />

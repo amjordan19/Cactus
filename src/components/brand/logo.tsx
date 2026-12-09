@@ -31,8 +31,8 @@ export function LogoTile({ className }: { className?: string }) {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("flex items-center gap-2.5", className)}>
-      <LogoTile />
+    <span className={cn("flex items-center gap-2", className)}>
+      <LogoMark className="h-7" />
       <span className="text-lg font-semibold tracking-tight">Cactus</span>
     </span>
   );
