@@ -12,9 +12,8 @@ export default function PortfolioPage() {
     <>
       <PageHeader
         title="Portfolio"
-        description="Your club's paper holdings and performance."
       />
-      <div className="mb-10">
+      <div className="-mt-3 mb-8 sm:mb-10">
         <PriceChart />
       </div>
       <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">

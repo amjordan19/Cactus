@@ -18,12 +18,15 @@ export function SidebarNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               active
                 ? "bg-surface-raised text-foreground"
                 : "text-muted hover:bg-surface-hover/60 hover:text-foreground",
             )}
           >
+            {active && (
+              <span className="absolute top-1/2 -left-4 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" />
+            )}
             <Icon
               className={cn(
                 "size-[18px] shrink-0",
@@ -56,10 +59,13 @@ export function TabBar() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors",
+                  "relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors",
                   active ? "text-foreground" : "text-subtle hover:text-muted",
                 )}
               >
+                {active && (
+                  <span className="absolute top-0 h-1 w-6 rounded-b-full bg-accent" />
+                )}
                 <Icon
                   className={cn("size-5", active && "text-accent")}
                   strokeWidth={2}

@@ -13,17 +13,17 @@
   --brand-red: #ff4b4b;
 
   /* Surfaces */
-  --background: #17174a;
-  --surface: #1f1f5a;
-  --surface-raised: #282868;
-  --surface-hover: #2f2f74;
-  --border: #34347c;
-  --border-strong: #46469a;
+  --background: #0b0b26;
+  --surface: #121238;
+  --surface-raised: #1a1a48;
+  --surface-hover: #222254;
+  --border: #24245e;
+  --border-strong: #35357c;
 
   /* Text */
   --foreground: #ececf8;
-  --muted: #b0b0d6;
-  --subtle: #8383b4;
+  --muted: #a3a3cc;
+  --subtle: #70709f;
 
   /* Accents */
   --accent: var(--brand-green);
@@ -34,6 +34,16 @@
   --info: #7c8cff;
 
   --ring: var(--brand-green);
+
+  /* Paper: the white chart card and anything printed on it */
+  --paper: #ffffff;
+  --paper-muted: #f2f2f8;
+  --ink: #0b0b26;
+  --ink-muted: #6b6b8f;
+  --ink-faint: #c9c9dc;
+  /* Brand green/red darkened just enough to read on white */
+  --gain-ink: #14a44d;
+  --loss-ink: #e5383b;
 }
 
 @theme inline {
@@ -54,6 +64,13 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-ring: var(--ring);
+  --color-paper: var(--paper);
+  --color-paper-muted: var(--paper-muted);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-gain-ink: var(--gain-ink);
+  --color-loss-ink: var(--loss-ink);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -66,7 +83,10 @@ html {
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1200px 600px at 70% -10%, #1c1c55 0%, transparent 60%),
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
 }
 
