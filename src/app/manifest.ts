@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Cactus",
     short_name: "Cactus",
     description: "Invest together with your club.",
-    start_url: "/portfolio",
+    start_url: "/individual",
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#ffffff",

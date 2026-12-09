@@ -31,9 +31,10 @@ export function formatTime(t: number, tf: Timeframe) {
 
 export type ChartModel = ReturnType<typeof buildChart>;
 
-export function buildChart(tf: Timeframe) {
-  const series = getSeries(tf);
-  const baseline = getBaseline(tf);
+/** Value of `shares` shares of the sample SPY series over a timeframe. */
+export function buildChart(tf: Timeframe, shares = 1) {
+  const series = getSeries(tf).map((p) => ({ t: p.t, v: p.v * shares }));
+  const baseline = getBaseline(tf) * shares;
   const vals = series.map((p) => p.v);
   let min = Math.min(...vals, tf === "1D" ? baseline : Infinity);
   let max = Math.max(...vals, tf === "1D" ? baseline : -Infinity);

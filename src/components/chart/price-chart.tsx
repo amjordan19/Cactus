@@ -12,12 +12,20 @@ import { timeframes, type Timeframe } from "@/lib/sample-market";
  *
  * data-c attributes mark the parts the standalone mockup updates; keep them.
  */
-export function PriceChart() {
+export function PriceChart({
+  title,
+  shares = 1,
+}: {
+  /** Shown above the value, e.g. "Individual" or "Clubs". */
+  title: string;
+  /** Shares of SPY held; the chart shows their value. */
+  shares?: number;
+}) {
   const [tf, setTf] = useState<Timeframe>("1D");
   const [hover, setHover] = useState<number | null>(null);
   const gradId = useId();
 
-  const m = useMemo(() => buildChart(tf), [tf]);
+  const m = useMemo(() => buildChart(tf, shares), [tf, shares]);
   const r = readout(m, hover);
 
   function onMove(e: React.PointerEvent<HTMLDivElement>) {
@@ -29,16 +37,13 @@ export function PriceChart() {
   return (
     <section
       data-chart
-      aria-label="SPY price chart"
+      aria-label={`${title} portfolio value`}
       className="relative flex flex-col select-none"
     >
       {/* Headline */}
       <div>
         <div className="flex items-center gap-2">
-          <span className="rounded-md bg-navy px-2 py-0.5 text-xs font-semibold tracking-wide text-white">
-            SPY
-          </span>
-          <span className="text-sm font-medium text-muted">S&amp;P 500 ETF</span>
+          <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
           <span className="text-xs text-subtle">· Sample data</span>
         </div>
         <p
@@ -99,7 +104,7 @@ export function PriceChart() {
             preserveAspectRatio="none"
             className="absolute inset-0 size-full overflow-visible"
             role="img"
-            aria-label={`SPY, ${r.label.toLowerCase()}: ${r.change} (${r.pct}).`}
+            aria-label={`${title}, ${r.label.toLowerCase()}: ${r.change} (${r.pct}).`}
           >
             <defs>
               <linearGradient id={gradId} x1="0" x2="0" y1="0" y2="1">

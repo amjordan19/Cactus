@@ -1,34 +1,30 @@
-import { Plus, Ticket, Users } from "lucide-react";
+import { Plus, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { PriceChart } from "@/components/chart/price-chart";
+import { HoldingsList } from "@/components/portfolio/holdings-list";
+import { clubHoldings } from "@/lib/holdings";
 
 export const metadata = { title: "Clubs" };
 
+/** The club's shared paper portfolio. Trades here are voted on. */
 export default function ClubsPage() {
+  const shares = clubHoldings.reduce((n, h) => n + h.shares, 0);
   return (
     <>
-      <PageHeader
-        title="Clubs"
-        description="Pool ideas with friends. Every trade is proposed and voted on by the club."
-        actions={
-          <>
-            <Button variant="secondary" disabled>
-              <Ticket className="size-4" />
-              Join
-            </Button>
-            <Button disabled>
-              <Plus className="size-4" />
-              New club
-            </Button>
-          </>
-        }
-      />
-      <EmptyState
-        icon={Users}
-        title="You're not in a club yet"
-        description="Start a club and invite friends, or join one with an invite code. Clubs arrive in the next update."
-      />
+      <div className="mb-10">
+        <PriceChart title="Clubs" shares={shares} />
+      </div>
+      <HoldingsList holdings={clubHoldings} />
+      <div className="mt-8 flex flex-wrap gap-2">
+        <Button variant="secondary" disabled>
+          <Ticket className="size-4" />
+          Join a club
+        </Button>
+        <Button disabled>
+          <Plus className="size-4" />
+          New club
+        </Button>
+      </div>
     </>
   );
 }
