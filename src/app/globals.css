@@ -13,17 +13,17 @@
   --brand-red: #ff4b4b;
 
   /* Surfaces */
-  --background: #0b0b26;
-  --surface: #11113a;
-  --surface-raised: #181848;
-  --surface-hover: #1f1f55;
-  --border: #25255c;
-  --border-strong: #34347a;
+  --background: #17174a;
+  --surface: #1f1f5a;
+  --surface-raised: #282868;
+  --surface-hover: #2f2f74;
+  --border: #34347c;
+  --border-strong: #46469a;
 
   /* Text */
   --foreground: #ececf8;
-  --muted: #9b9bc4;
-  --subtle: #6a6a98;
+  --muted: #b0b0d6;
+  --subtle: #8383b4;
 
   /* Accents */
   --accent: var(--brand-green);

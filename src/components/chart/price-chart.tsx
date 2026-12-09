@@ -38,7 +38,7 @@ function formatTime(t: number, tf: Timeframe) {
 }
 
 /**
- * Hero price chart: white line on navy, scrub to read a price, switch
+ * Hero price chart: green or red line (by the timeframe's change), scrub to read a price, switch
  * timeframes below. Data is sample data modeled on SPY.
  */
 export function PriceChart() {
@@ -63,6 +63,10 @@ export function PriceChart() {
       .join("");
     return { path, area: `${path}L${W},${H}L0,${H}Z`, yOf, min, max };
   }, [series, baseline, tf]);
+
+  // Line color follows the whole timeframe, not the scrubbed point.
+  const trendUp = series[series.length - 1].v >= baseline;
+  const stroke = trendUp ? "var(--gain)" : "var(--loss)";
 
   const idx = hover ?? series.length - 1;
   const point = series[idx];
@@ -118,8 +122,8 @@ export function PriceChart() {
         >
           <defs>
             <linearGradient id={gradId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#fff" stopOpacity="0.14" />
-              <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+              <stop offset="0%" stopColor={stroke} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={stroke} stopOpacity="0" />
             </linearGradient>
           </defs>
           {tf === "1D" && (
@@ -137,7 +141,7 @@ export function PriceChart() {
           <path
             d={path}
             fill="none"
-            stroke="#fff"
+            stroke={stroke}
             strokeWidth="2"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -152,8 +156,8 @@ export function PriceChart() {
               style={{ left: `${xPct}%` }}
             />
             <div
-              className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-4 ring-white/20"
-              style={{ left: `${xPct}%`, top: `${yPct}%` }}
+              className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-white/20"
+              style={{ left: `${xPct}%`, top: `${yPct}%`, background: stroke }}
             />
           </>
         )}
