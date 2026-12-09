@@ -20,12 +20,12 @@ export function SidebarNav() {
             className={cn(
               "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               active
-                ? "bg-surface-raised text-foreground"
-                : "text-muted hover:bg-surface-hover/60 hover:text-foreground",
+                ? "bg-white text-foreground shadow-[0_1px_2px_rgba(11,11,38,0.06)] ring-1 ring-border"
+                : "text-muted hover:bg-surface-hover hover:text-foreground",
             )}
           >
             {active && (
-              <span className="absolute top-1/2 -left-4 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" />
+              <span className="absolute top-1/2 -left-4 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-green" />
             )}
             <Icon
               className={cn(
@@ -64,7 +64,7 @@ export function TabBar() {
                 )}
               >
                 {active && (
-                  <span className="absolute top-0 h-1 w-6 rounded-b-full bg-accent" />
+                  <span className="absolute top-0 h-1 w-6 rounded-b-full bg-brand-green" />
                 )}
                 <Icon
                   className={cn("size-5", active && "text-accent")}

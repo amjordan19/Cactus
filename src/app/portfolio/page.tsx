@@ -1,7 +1,6 @@
 import { BriefcaseBusiness } from "lucide-react";
 import { CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
 import { PriceChart } from "@/components/chart/price-chart";
 import { Stat } from "@/components/ui/stat";
 
@@ -10,10 +9,8 @@ export const metadata = { title: "Portfolio" };
 export default function PortfolioPage() {
   return (
     <>
-      <PageHeader
-        title="Portfolio"
-      />
-      <div className="-mt-3 mb-8 sm:mb-10">
+      <h1 className="sr-only">Portfolio</h1>
+      <div className="mb-10">
         <PriceChart />
       </div>
       <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">

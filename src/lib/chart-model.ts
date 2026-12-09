@@ -70,7 +70,7 @@ export function buildChart(tf: Timeframe) {
     area: `${line}L${CHART_W},${CHART_H}L0,${CHART_H}Z`,
     baselineY: tf === "1D" ? yOf(baseline) : null,
     up,
-    stroke: up ? "var(--gain-ink)" : "var(--loss-ink)",
+    stroke: up ? "var(--gain)" : "var(--loss)",
     fill: up ? "var(--brand-green)" : "var(--brand-red)",
     ticks,
     startLabel: formatTime(series[0].t, tf, true),
