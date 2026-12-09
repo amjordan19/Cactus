@@ -18,23 +18,14 @@ export const rangeLabel: Record<Timeframe, string> = {
 };
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const usd0 = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
 
-export function formatTime(t: number, tf: Timeframe, short = false) {
+export function formatTime(t: number, tf: Timeframe) {
   const opts: Intl.DateTimeFormatOptions =
     tf === "1D"
       ? { hour: "numeric", minute: "2-digit" }
       : tf === "1W"
-        ? short
-          ? { weekday: "short" }
-          : { weekday: "short", hour: "numeric", minute: "2-digit" }
-        : tf === "5Y" || (short && tf === "1Y")
-          ? { month: "short", year: "numeric" }
-          : { month: "short", day: "numeric", ...(short ? {} : { year: "numeric" }) };
+        ? { weekday: "short", hour: "numeric", minute: "2-digit" }
+        : { month: "short", day: "numeric", year: "numeric" };
   return new Date(t).toLocaleString("en-US", { ...opts, timeZone: "America/New_York" });
 }
 
@@ -57,11 +48,6 @@ export function buildChart(tf: Timeframe) {
     .join("");
   const up = series[series.length - 1].v >= baseline;
 
-  const ticks = [0.15, 0.5, 0.85].map((f) => {
-    const v = max - f * (max - min);
-    return { top: f * 100, label: usd0.format(v) };
-  });
-
   return {
     tf,
     series,
@@ -72,14 +58,12 @@ export function buildChart(tf: Timeframe) {
     up,
     stroke: up ? "var(--gain)" : "var(--loss)",
     fill: up ? "var(--brand-green)" : "var(--brand-red)",
-    ticks,
-    startLabel: formatTime(series[0].t, tf, true),
-    endLabel: tf === "1D" ? "4:00 PM" : formatTime(series[series.length - 1].t, tf, true),
     yPct: (v: number) => (yOf(v) / CHART_H) * 100,
   };
 }
 
-/** The headline numbers for the latest point, or for the scrubbed one. */
+/** The headline numbers for the latest point, or for the scrubbed one.
+ *  `time` is shown in a small label that rides above the cursor. */
 export function readout(m: ChartModel, hover: number | null) {
   const i = hover ?? m.series.length - 1;
   const p = m.series[i];
@@ -92,7 +76,8 @@ export function readout(m: ChartModel, hover: number | null) {
     change: `${sign}${usd.format(Math.abs(change))}`,
     pct: `${sign}${Math.abs((change / m.baseline) * 100).toFixed(2)}%`,
     up,
-    label: hover === null ? rangeLabel[m.tf] : formatTime(p.t, m.tf),
+    label: rangeLabel[m.tf],
+    time: formatTime(p.t, m.tf),
     xPct: (i / (m.series.length - 1)) * 100,
     yPct: m.yPct(p.v),
   };

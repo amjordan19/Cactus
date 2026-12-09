@@ -73,30 +73,27 @@ export function PriceChart() {
         </div>
       </div>
 
-      {/* Plot: line area on the left, price gutter on the right */}
+      {/* Plot: just the line. The time of the scrubbed point floats above it. */}
       <div
         data-c="plot"
-        className="relative mt-8 h-60 touch-none sm:h-80"
+        className="relative mt-12 h-60 touch-none sm:h-80"
         onPointerMove={onMove}
         onPointerDown={onMove}
         onPointerLeave={() => setHover(null)}
         onPointerUp={(e) => e.pointerType !== "mouse" && setHover(null)}
       >
-        {m.ticks.map((t, i) => (
-          <div
-            key={i}
-            data-c="tick"
-            className="pointer-events-none absolute inset-x-0 flex items-center gap-3"
-            style={{ top: `${t.top}%` }}
-          >
-            <div className="flex-1 border-t border-border" />
-            <span className="tabular w-12 text-right text-[11px] font-medium text-subtle">
-              {t.label}
-            </span>
-          </div>
-        ))}
+        <div
+          data-c="tip"
+          className={cn(
+            "tabular pointer-events-none absolute -top-7 -translate-x-1/2 text-xs font-medium whitespace-nowrap text-muted",
+            hover === null && "hidden",
+          )}
+          style={{ left: `${Math.min(92, Math.max(8, r.xPct))}%` }}
+        >
+          {r.time}
+        </div>
 
-        <div className="absolute inset-y-0 left-0 right-[60px]">
+        <div className="absolute inset-0">
           <svg
             viewBox={`0 0 ${CHART_W} ${CHART_H}`}
             preserveAspectRatio="none"
@@ -155,14 +152,8 @@ export function PriceChart() {
         </div>
       </div>
 
-      {/* Time axis */}
-      <div className="flex justify-between pt-3 pr-[60px] text-xs font-medium text-subtle">
-        <span data-c="start">{m.startLabel}</span>
-        <span data-c="end">{m.endLabel}</span>
-      </div>
-
       {/* Timeframes */}
-      <div className="mt-4 border-b border-border pb-4">
+      <div className="mt-5 border-b border-border pb-4">
         <div
           role="tablist"
           aria-label="Timeframe"
