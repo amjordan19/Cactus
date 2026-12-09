@@ -17,13 +17,13 @@ export default function ClubsPage() {
       <div className="mb-10">
         <PriceChart title="Clubs" shares={shares} />
       </div>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
-        <div className="space-y-10">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+        <div className="min-w-0 space-y-10">
           <ProposalCard p={openProposal} />
           <HoldingsList holdings={clubHoldings} />
           <ActivityList items={clubActivity} title="Club activity" />
         </div>
-        <div className="space-y-10">
+        <div className="min-w-0 space-y-10">
           <BuyingPower label="Club cash" amount={clubCash} />
           <Members name={club.name} members={club.members} />
           <div className="flex flex-wrap gap-2">

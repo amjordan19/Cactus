@@ -55,7 +55,7 @@ export function Spark({ values, up, className }: { values: number[]; up: boolean
 /** Cash available to trade, with the usual deposit action. */
 export function BuyingPower({ label = "Buying power", amount }: { label?: string; amount: number }) {
   return (
-    <div className="flex items-center justify-between rounded-card border border-border bg-surface px-4 py-4 sm:px-5">
+    <div className="flex items-center justify-between rounded-card border border-border bg-surface px-5 py-4">
       <div className="flex items-center gap-3">
         <span className="flex size-10 items-center justify-center rounded-full bg-surface-raised">
           <Wallet className="size-[18px] text-navy" />
@@ -67,7 +67,8 @@ export function BuyingPower({ label = "Buying power", amount }: { label?: string
       </div>
       <Button variant="secondary" size="sm" disabled>
         <Plus className="size-4" />
-        Add funds
+        <span className="sm:hidden">Add</span>
+        <span className="hidden sm:inline">Add funds</span>
       </Button>
     </div>
   );
@@ -82,7 +83,7 @@ export function Watchlist({ items }: { items: WatchItem[] }) {
         {items.map((w) => {
           const up = w.changePct >= 0;
           return (
-            <li key={w.symbol} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+            <li key={w.symbol} className="flex items-center gap-3 px-5 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{w.symbol}</p>
                 <p className="truncate text-xs text-muted">{w.name}</p>
@@ -124,7 +125,7 @@ export function ActivityList({ items, title = "Recent activity" }: { items: Acti
         {items.map((a, i) => {
           const Icon = activityIcon[a.kind];
           return (
-            <li key={i} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+            <li key={i} className="flex items-center gap-3 px-5 py-3.5">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-raised">
                 <Icon className="size-4 text-navy" />
               </span>
@@ -135,7 +136,7 @@ export function ActivityList({ items, title = "Recent activity" }: { items: Acti
               {a.amount && (
                 <p
                   className={cn(
-                    "tabular text-sm font-medium",
+                    "tabular text-sm font-medium whitespace-nowrap",
                     a.amount.startsWith("+") ? "text-gain" : "text-foreground",
                   )}
                 >

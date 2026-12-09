@@ -16,7 +16,7 @@ export function HoldingsList({ holdings }: { holdings: Holding[] }) {
         {rows.map(({ h, q }) => {
           const up = q.dayChange >= 0;
           return (
-            <li key={h.symbol} className="flex items-center gap-4 px-4 py-4 sm:px-5">
+            <li key={h.symbol} className="flex items-center gap-4 px-5 py-4">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy text-[11px] font-bold tracking-wide text-white">
                 {h.symbol}
               </span>

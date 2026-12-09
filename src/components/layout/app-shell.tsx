@@ -36,14 +36,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur-md lg:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background/90 px-6 backdrop-blur-md sm:px-8 lg:hidden">
         <Link href="/individual" aria-label="Cactus home">
           <Wordmark />
         </Link>
         <PaperBadge />
       </header>
 
-      <main className="mx-auto w-full max-w-5xl px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16">
+      <main className="mx-auto w-full max-w-5xl px-6 pt-7 pb-28 sm:px-10 lg:px-14 lg:pt-12 lg:pb-16">
         {children}
       </main>
 

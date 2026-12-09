@@ -11,7 +11,7 @@ export function Members({ name, members }: { name: string; members: string[] }) 
   return (
     <section>
       <SectionTitle aside={`${members.length} members`}>{name}</SectionTitle>
-      <div className="flex items-center gap-3 rounded-card border border-border bg-surface px-4 py-4 sm:px-5">
+      <div className="flex items-center gap-3 rounded-card border border-border bg-surface px-5 py-4">
         <div className="flex -space-x-2">
           {members.map((m, i) => (
             <span
@@ -50,7 +50,7 @@ export function ProposalCard({
   return (
     <section>
       <SectionTitle aside={p.closesIn}>Open vote</SectionTitle>
-      <div className="rounded-card border border-border bg-surface p-4 sm:p-5">
+      <div className="rounded-card border border-border bg-surface p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-base font-semibold">

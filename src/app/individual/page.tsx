@@ -14,12 +14,12 @@ export default function IndividualPage() {
       <div className="mb-10">
         <PriceChart title="Individual" shares={shares} />
       </div>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
-        <div className="space-y-10">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+        <div className="min-w-0 space-y-10">
           <HoldingsList holdings={individualHoldings} />
           <ActivityList items={individualActivity} />
         </div>
-        <div className="space-y-10">
+        <div className="min-w-0 space-y-10">
           <BuyingPower amount={individualCash} />
           <Watchlist items={watchlist} />
         </div>
