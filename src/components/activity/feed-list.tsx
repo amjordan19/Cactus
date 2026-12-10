@@ -1,4 +1,4 @@
-import { Heart, MessageCircle, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { feed, type FeedPost } from "@/lib/sample-feed";
 import { chatTargets } from "@/lib/sample-chats";
 import { Island } from "@/components/islands/island";
@@ -23,15 +23,7 @@ export function Post({ post }: { post: FeedPost }) {
         )}
         <PostText text={post.text} />
         {post.trade && <TradeCard trade={post.trade} />}
-        <div className="mt-3 flex gap-6 text-xs text-muted">
-          <button type="button" title="Liking comes later" className="flex items-center gap-1.5 hover:text-foreground">
-            <Heart className="size-4" /> {post.likes}
-          </button>
-          <button type="button" title="Comments come later" className="flex items-center gap-1.5 hover:text-foreground">
-            <MessageCircle className="size-4" /> {post.comments}
-          </button>
-          <Island name="SendToChat" props={{ postId: post.id, targets: chatTargets }} />
-        </div>
+        <Island name="PostActions" props={{ postId: post.id, likes: post.likes, replies: post.replies, targets: chatTargets }} />
       </div>
     </li>
   );
@@ -50,12 +42,13 @@ export function FeedList() {
           Post
         </button>
       </div>
+      <Island name="MyPosts" props={{}} />
       <ul className="divide-y divide-border rounded-card border border-border bg-surface">
         {feed.map((p) => (
           <Post key={p.id} post={p} />
         ))}
       </ul>
-      <p className="text-xs text-subtle">Sample posts. Tap Send to share a post into any chat. Posting, likes and comments come later.</p>
+      <p className="text-xs text-subtle">Sample posts. Your posts and comments are saved on this device for now.</p>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ActivityList, BuyingPower, SectionTitle, Watchlist } from "@/components/portfolio/sections";
 import { ClubTile } from "@/components/portfolio/club-cards";
 import { TotalCard } from "@/components/portfolio/total-card";
+import { Island } from "@/components/islands/island";
+import { news } from "@/lib/sample-news";
 import { individualHoldings } from "@/lib/holdings";
 import { clubs, individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
 
@@ -22,23 +24,27 @@ export default function IndividualPage() {
       <div className="mb-10">
         <BuyingPower amount={individualCash} />
       </div>
-      <section className="mb-10">
-        <SectionTitle aside={<Link href="/clubs" className="font-medium hover:text-foreground">See all</Link>}>
-          Your clubs
-        </SectionTitle>
-        <div className="-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
-          {clubs.map((c) => (
-            <ClubTile key={c.slug} club={c} />
-          ))}
-        </div>
-      </section>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0 space-y-10">
           <HoldingsList holdings={individualHoldings} />
           <ActivityList items={individualActivity} />
+          <section>
+            <SectionTitle aside={<Link href="/clubs" className="font-medium hover:text-foreground">See all</Link>}>
+              Your clubs
+            </SectionTitle>
+            <div className="-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+              {clubs.map((c) => (
+                <ClubTile key={c.slug} club={c} />
+              ))}
+            </div>
+          </section>
         </div>
         <div className="min-w-0 space-y-10">
           <Watchlist items={watchlist} />
+          <section>
+            <SectionTitle aside="Sample data">News</SectionTitle>
+            <Island name="NewsList" props={{ items: news }} />
+          </section>
         </div>
       </div>
     </>

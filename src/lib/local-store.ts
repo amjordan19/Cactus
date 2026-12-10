@@ -33,15 +33,23 @@ export type StoredProposal = {
   needed: number;
 };
 
+/** A post you made on your feed, e.g. sharing a news story with a comment. */
+export type MyPost = { id: string; at: number; text: string; newsId?: string };
+
+/** A comment you left on a feed post (sample or your own). */
+export type MyComment = { id: string; at: number; postId: string; text: string };
+
 export type LocalData = {
   chat: ChatAdd[];
   proposals: StoredProposal[];
   votes: Record<string, "yes" | "no">;
+  posts: MyPost[];
+  comments: MyComment[];
 };
 
 const KEY = "cactus.data.v1";
 const EVENT = "cactus-data";
-const empty: LocalData = { chat: [], proposals: [], votes: {} };
+const empty: LocalData = { chat: [], proposals: [], votes: {}, posts: [], comments: [] };
 
 let cacheRaw: string | null | undefined;
 let cache: LocalData = empty;
@@ -107,6 +115,19 @@ export function addProposal(p: Omit<StoredProposal, "id" | "at">) {
     chat: [...d.chat, { id: newId(), convId: p.club, at, kind: "proposal", proposalId: id }],
   });
   return id;
+}
+
+/** Posts to your feed (this device only for now). Returns its id. */
+export function addPost(p: { text: string; newsId?: string }) {
+  const d = read();
+  const id = newId();
+  write({ ...d, posts: [...d.posts, { ...p, id, at: Date.now() }] });
+  return id;
+}
+
+export function addComment(postId: string, text: string) {
+  const d = read();
+  write({ ...d, comments: [...d.comments, { id: newId(), at: Date.now(), postId, text }] });
 }
 
 /** Records your confirmed vote on a proposal. */

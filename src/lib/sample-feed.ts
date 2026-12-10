@@ -12,6 +12,8 @@ export type FeedPost = {
   trade?: { action: "Bought" | "Sold"; symbol: string; shares: number };
   likes: number;
   comments: number;
+  /** A few sample replies shown when comments are opened. */
+  replies?: { author: string; text: string; time: string }[];
 };
 
 export const feed: FeedPost[] = [
@@ -23,7 +25,11 @@ export const feed: FeedPost[] = [
     club: "Weekend Ledger",
     text: "Proposed adding $QQQ next to our $SPY. We're heavy on the broad market and light on tech. Vote's open till tonight.",
     likes: 8,
-    comments: 3,
+    comments: 2,
+    replies: [
+      { author: "Maya Lin", text: "Voted yes. Makes sense to balance it out.", time: "8m" },
+      { author: "Leo Park", text: "How much of the cash would it use?", time: "5m" },
+    ],
   },
   {
     id: "2",
@@ -34,7 +40,8 @@ export const feed: FeedPost[] = [
     trade: { action: "Bought", symbol: "QQQ", shares: 3 },
     text: "Our first trade went through 3–0. Starting small with $QQQ.",
     likes: 14,
-    comments: 5,
+    comments: 1,
+    replies: [{ author: "Omar Haddad", text: "Nice start 🎉", time: "50m" }],
   },
   {
     id: "3",
@@ -43,7 +50,11 @@ export const feed: FeedPost[] = [
     time: "3h",
     text: "Unpopular opinion: $VTI beats $SPY for a club that just wants to hold. You get small caps too and the fee is basically the same.",
     likes: 21,
-    comments: 11,
+    comments: 2,
+    replies: [
+      { author: "Sam Carter", text: "Fair, but SPY is easier to explain to new members.", time: "2h" },
+      { author: "Priya Shah", text: "Didn't know VTI included small caps.", time: "1h" },
+    ],
   },
   {
     id: "4",
@@ -53,7 +64,7 @@ export const feed: FeedPost[] = [
     trade: { action: "Bought", symbol: "SPY", shares: 1 },
     text: "Opened my individual account with one share of $SPY. Keeping it simple while I learn.",
     likes: 9,
-    comments: 2,
+    comments: 0,
   },
 ];
 
