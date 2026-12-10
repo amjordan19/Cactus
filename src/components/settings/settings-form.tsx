@@ -129,8 +129,6 @@ function SettingRow({
             {s.choices.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
-                {c.value === s.default ? " (default)" : ""}
-                {c.application ? " · application" : ""}
               </option>
             ))}
           </select>

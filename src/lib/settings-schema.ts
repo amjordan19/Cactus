@@ -57,9 +57,9 @@ const stakeChoices = [
 ];
 
 const memberVoteChoices = () => [
-  c("match-proposal", "Club vote, same as proposals"),
-  c("unanimous", "Club vote, everyone agrees"),
-  c("any", "Club vote, any amount of yes"),
+  c("match-proposal", "Same as proposals"),
+  c("unanimous", "Unanimous vote"),
+  c("any", "Any yes votes"),
   c("admins", "Admins decide"),
 ];
 
@@ -82,7 +82,7 @@ export const clubVoting: SettingsCard[] = [
         choices: [
           c("75", "75%"),
           c("majority", "Majority"),
-          c("unanimous", "Everyone"),
+          c("unanimous", "Unanimous"),
           ...["55", "60", "65", "70", "80", "85", "90", "95"].map((p) => c(p, `${p}%`)),
         ],
         default: "75",
@@ -127,7 +127,7 @@ export const clubVoting: SettingsCard[] = [
         id: "club.votingPeriod",
         label: "When a vote ends",
         choices: [
-          c("early", "As soon as the result is clear"),
+          c("early", "When decided"),
           c("everyone", "When everyone has voted"),
           c("timed", "When time runs out"),
         ],
@@ -138,9 +138,9 @@ export const clubVoting: SettingsCard[] = [
         label: "Canceling a proposal",
         choices: [
           c("none", "Not allowed"),
-          c("anytime", "Proposer can cancel anytime"),
-          c("no-votes", "Proposer can cancel before any votes"),
-          c("after-suggestion", "Proposer can cancel after a suggestion"),
+          c("anytime", "Anytime"),
+          c("no-votes", "Before any votes"),
+          c("after-suggestion", "After a suggestion"),
         ],
         default: "none",
       },
@@ -162,8 +162,8 @@ export const clubVoting: SettingsCard[] = [
         choices: [
           c("anytime", "On"),
           c("off", "Off"),
-          c("12h", "On, set 12 hours ahead"),
-          c("1d", "On, set 1 day ahead"),
+          c("12h", "12 hours notice"),
+          c("1d", "1 day notice"),
         ],
         default: "anytime",
       },
@@ -172,9 +172,9 @@ export const clubVoting: SettingsCard[] = [
         label: "Missing too many votes",
         choices: [
           c("none", "Nothing happens"),
-          c("no-vote-1w", "Can't vote for 1 week"),
-          c("no-propose-1w", "Can't propose for 1 week"),
-          c("expulsion-proposal", "Club votes on removing them"),
+          c("no-vote-1w", "No voting for 1 week"),
+          c("no-propose-1w", "No proposing for 1 week"),
+          c("expulsion-proposal", "Vote to remove"),
         ],
         default: "none",
       },
@@ -270,7 +270,7 @@ export const clubGeneral: SettingsCard[] = [
         choices: [
           c("public-request", "Public, ask to join"),
           c("private", "Private"),
-          c("private-visible", "Private, but results are public"),
+          c("private-visible", "Private, public results"),
           c("public-open", "Public, anyone can join"),
           c("invite-only", "Invite only"),
         ],
@@ -305,8 +305,8 @@ export const clubGeneral: SettingsCard[] = [
         label: "How withdrawals work",
         choices: [
           c("anytime", "Anytime"),
-          c("from-cash", "Paid from the club's cash"),
-          c("sell-positions", "Sell stocks if cash runs short"),
+          c("from-cash", "From cash"),
+          c("sell-positions", "Sell stocks if needed"),
         ],
         default: "anytime",
       },

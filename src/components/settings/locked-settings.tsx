@@ -154,7 +154,6 @@ function Row({
               {others.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
-                  {c.application ? " · application" : ""}
                 </option>
               ))}
             </select>

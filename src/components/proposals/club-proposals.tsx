@@ -1,27 +1,56 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useLocalData } from "@/lib/local-store";
-import { ChatVote, type VoteCardProposal } from "@/components/messages/chat-vote";
+import { ChatVote, isDone, type VoteCardProposal } from "@/components/messages/chat-vote";
 
-/** Open votes for one club: the sample one plus any you've made. */
+type Row = VoteCardProposal & { members: number };
+
+/** Open votes first; finished ones fold into a collapsed Completed section. */
+function SplitList({ rows, showClub, grid }: { rows: Row[]; showClub?: boolean; grid: string }) {
+  const { votes } = useLocalData();
+  const open = rows.filter((p) => !isDone(p, p.members, votes[p.id]));
+  const done = rows.filter((p) => isDone(p, p.members, votes[p.id]));
+  return (
+    <div>
+      {open.length ? (
+        <div className={grid}>
+          {open.map((p) => (
+            <ChatVote key={p.id} p={p} members={p.members} showClub={showClub} />
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">No open votes.</p>
+      )}
+      {done.length > 0 && (
+        <details className="group mt-5">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+            Completed ({done.length})
+            <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className={`${grid} mt-3 opacity-80`}>
+            {done.map((p) => (
+              <ChatVote key={p.id} p={p} members={p.members} showClub={showClub} />
+            ))}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** Votes for one club: the sample ones plus any you've made. */
 export function ClubProposals({ slug, members, samples }: { slug: string; members: number; samples: VoteCardProposal[] }) {
   const data = useLocalData();
   const mine = data.proposals
     .filter((p) => p.club === slug)
     .reverse()
     .map((p) => ({ ...p, proposer: "You", closesIn: "New" }));
-  const all = [...mine, ...samples];
-  if (!all.length) return <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">No open votes.</p>;
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-      {all.map((p) => (
-        <ChatVote key={p.id} p={p} members={members} />
-      ))}
-    </div>
-  );
+  const rows = [...mine, ...samples].map((p) => ({ ...p, members }));
+  return <SplitList rows={rows} grid="grid gap-3 sm:grid-cols-2 lg:grid-cols-1" />;
 }
 
-/** Every open vote across your clubs, for the Proposals page. */
+/** Every vote across your clubs, for the Proposals page. */
 export function AllProposals({
   clubs,
   samples,
@@ -34,12 +63,6 @@ export function AllProposals({
     .slice()
     .reverse()
     .map((p) => ({ ...p, proposer: "You", closesIn: "New", slug: p.club, club: clubs.find((c) => c.slug === p.club)?.name }));
-  const all = [...mine, ...samples];
-  return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {all.map((p) => (
-        <ChatVote key={p.id} p={p} members={clubs.find((c) => c.slug === p.slug)?.members ?? 1} showClub />
-      ))}
-    </div>
-  );
+  const rows = [...mine, ...samples].map((p) => ({ ...p, members: clubs.find((c) => c.slug === p.slug)?.members ?? 1 }));
+  return <SplitList rows={rows} showClub grid="grid gap-4 md:grid-cols-2" />;
 }

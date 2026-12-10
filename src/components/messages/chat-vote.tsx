@@ -36,6 +36,13 @@ export type VoteCardProposal = {
   club?: string;
 };
 
+/** True once a proposal has passed or can no longer pass. */
+export function isDone(p: VoteCardProposal, members: number, mine?: "yes" | "no" | null) {
+  const yes = p.yes + (mine === "yes" ? 1 : 0);
+  const no = p.no + (mine === "no" ? 1 : 0);
+  return yes >= p.needed || no > members - p.needed;
+}
+
 /**
  * A proposal with Yes / No voting. Used in club chats, on club pages and in
  * Proposals. Your vote is saved on this device until real voting exists.
