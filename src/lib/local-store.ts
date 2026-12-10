@@ -107,13 +107,10 @@ export function addProposal(p: Omit<StoredProposal, "id" | "at">) {
   return id;
 }
 
-/** Your vote on a proposal; the same choice again takes it back. */
-export function toggleVote(proposalId: string, choice: "yes" | "no") {
+/** Records your confirmed vote on a proposal. */
+export function castVote(proposalId: string, choice: "yes" | "no") {
   const d = read();
-  const votes = { ...d.votes };
-  if (votes[proposalId] === choice) delete votes[proposalId];
-  else votes[proposalId] = choice;
-  write({ ...d, votes });
+  write({ ...d, votes: { ...d.votes, [proposalId]: choice } });
 }
 
 export function timeLabel(at: number) {

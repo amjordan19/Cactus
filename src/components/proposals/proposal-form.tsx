@@ -20,6 +20,7 @@ export function ProposalForm({ clubs, stocks, initialClub }: { clubs: ClubInfo[]
   const [symbol, setSymbol] = useState(stocks[0].symbol);
   const [shares, setShares] = useState("1");
   const [note, setNote] = useState("");
+  const [reviewing, setReviewing] = useState(false);
 
   const club = clubs.find((c) => c.slug === slug)!;
   const owned = club.holdings.filter((h) => h.shares > 0);
@@ -40,14 +41,62 @@ export function ProposalForm({ clubs, stocks, initialClub }: { clubs: ClubInfo[]
     if (a === "Sell" && owned[0] && !owned.some((h) => h.symbol === symbol)) setSymbol(owned[0].symbol);
   }
 
+  if (reviewing && stock) {
+    return (
+      <div className="max-w-lg">
+        <div className="rounded-card border border-border bg-surface p-5">
+          <p className="text-xs font-semibold tracking-wide text-muted uppercase">Review your proposal</p>
+          <p className="mt-2 text-xl font-semibold">
+            <span className={action === "Buy" ? "text-gain" : "text-loss"}>{action}</span> {n} {stock.symbol}
+          </p>
+          <p className="text-sm text-muted">{stock.name}</p>
+          <dl className="mt-4 space-y-2 text-sm">
+            {[
+              ["Club", club.name],
+              ["Price (sample)", usd.format(stock.price)],
+              [action === "Buy" ? "Estimated cost" : "Estimated proceeds", usd.format(total)],
+              [action === "Buy" ? "Cash left after" : "Shares left after", action === "Buy" ? usd.format(club.cash - total) : String(held - n)],
+              ["Needs to pass", `${club.needed} yes votes`],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4">
+                <dt className="text-muted">{k}</dt>
+                <dd className="tabular text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {note.trim() && <p className="mt-4 rounded-xl bg-surface-raised/60 px-3.5 py-2.5 text-sm">&ldquo;{note.trim()}&rdquo;</p>}
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setReviewing(false)}
+            className="rounded-full border border-border py-3 text-sm font-semibold hover:bg-surface-raised"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              addProposal({ club: slug, action, symbol: stock.symbol, shares: n, price: stock.price, note: note.trim(), yes: 0, no: 0, needed: club.needed });
+              router.push(`/messages/${slug}`);
+            }}
+            className="rounded-full bg-navy py-3 text-sm font-semibold text-white dark:bg-foreground dark:text-black"
+          >
+            Confirm proposal
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <form
       className="max-w-lg space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!ok || !stock) return;
-        addProposal({ club: slug, action, symbol: stock.symbol, shares: n, price: stock.price, note: note.trim(), yes: 0, no: 0, needed: club.needed });
-        router.push(`/messages/${slug}`);
+        if (!ok) return;
+        setReviewing(true);
+        window.scrollTo(0, 0);
       }}
     >
       {clubs.length > 1 && (
@@ -146,7 +195,7 @@ export function ProposalForm({ clubs, stocks, initialClub }: { clubs: ClubInfo[]
         disabled={!ok}
         className="w-full rounded-full bg-navy py-3 text-sm font-semibold text-white transition-opacity disabled:opacity-40 dark:bg-foreground dark:text-black"
       >
-        Post proposal to {club.name}
+        Review proposal
       </button>
     </form>
   );
