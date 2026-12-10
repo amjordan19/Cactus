@@ -3,6 +3,7 @@ import { HoldingsList } from "@/components/portfolio/holdings-list";
 import Link from "next/link";
 import { ActivityList, BuyingPower, SectionTitle, Watchlist } from "@/components/portfolio/sections";
 import { ClubTile } from "@/components/portfolio/club-cards";
+import { TotalCard } from "@/components/portfolio/total-card";
 import { individualHoldings } from "@/lib/holdings";
 import { clubs, individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
 
@@ -12,6 +13,9 @@ export const metadata = { title: "Individual" };
 export default function IndividualPage() {
   return (
     <>
+      <div className="mb-8">
+        <TotalCard />
+      </div>
       <div className="mb-10">
         <PriceChart title="Individual" positions={individualHoldings} />
       </div>

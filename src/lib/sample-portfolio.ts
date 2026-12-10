@@ -1,5 +1,5 @@
 import { getPortfolioSeries, getSeries, getSymbolSeries, gaussian, mulberry32 } from "./sample-market";
-import { holding, type Holding } from "./holdings";
+import { holding, individualHoldings, type Holding } from "./holdings";
 
 /**
  * Sample account details shown around the portfolios: cash, a watchlist,
@@ -163,4 +163,50 @@ export function clubSummary(c: Club) {
     up: value >= prev,
     spark: day.filter((_, i) => i % 2 === 0).map((p) => p.v),
   };
+}
+
+/** One line of the combined total: your own account or your share of a club. */
+export type TotalPart = {
+  key: string;
+  label: string;
+  note: string;
+  href: string;
+  value: number;
+  change: number;
+};
+
+/**
+ * Everything you have on Cactus: your own account (stocks plus cash) and an
+ * equal share of each club you're in (its stocks plus cash, split by members).
+ * Cash doesn't move, so today's change comes from the stocks only.
+ */
+export function combinedTotal() {
+  const own = getPortfolioSeries(individualHoldings, "1D");
+  const ownNow = own[own.length - 1].v;
+  const parts: TotalPart[] = [
+    {
+      key: "individual",
+      label: "Individual",
+      note: "Your own account",
+      href: "/individual",
+      value: ownNow + individualCash,
+      change: ownNow - own[0].v,
+    },
+    ...clubs.map((c) => {
+      const s = clubSummary(c);
+      const n = c.members.length;
+      return {
+        key: c.slug,
+        label: c.name,
+        note: `Your 1/${n} share`,
+        href: `/clubs/${c.slug}`,
+        value: (s.value + c.cash) / n,
+        change: s.change / n,
+      };
+    }),
+  ];
+  const value = parts.reduce((a, p) => a + p.value, 0);
+  const change = parts.reduce((a, p) => a + p.change, 0);
+  const pct = (change / (value - change)) * 100;
+  return { value, change, pct, up: change >= 0, parts };
 }
