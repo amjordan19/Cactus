@@ -30,6 +30,7 @@ export type VoteCardProposal = {
 export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal; members: number; showClub?: boolean }) {
   const mine = useLocalData().votes[p.id] ?? null;
   const [pick, setPick] = useState<"yes" | "no" | null>(null);
+  const [changing, setChanging] = useState(false);
   const yes = p.yes + (mine === "yes" ? 1 : 0);
   const no = p.no + (mine === "no" ? 1 : 0);
   const left = Math.max(0, members - yes - no);
@@ -56,26 +57,38 @@ export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal
       <p className="tabular mt-2 text-xs text-muted">
         {yes} yes · {no} no · {left} to vote · {p.needed} needed
       </p>
-      {mine ? (
-        <p
-          className={cn(
-            "mt-3 flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-semibold",
-            mine === "yes" ? "bg-gain/10 text-gain" : "bg-loss/10 text-loss",
-          )}
-        >
-          {mine === "yes" ? <Check className="size-4" /> : <X className="size-4" />}
-          You voted {mine}
-        </p>
+      {mine && !changing && !pick ? (
+        <div className="mt-3 flex items-center gap-2">
+          <p
+            className={cn(
+              "flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm font-semibold",
+              mine === "yes" ? "bg-gain/10 text-gain" : "bg-loss/10 text-loss",
+            )}
+          >
+            {mine === "yes" ? <Check className="size-4" /> : <X className="size-4" />}
+            You voted {mine}
+          </p>
+          <button
+            type="button"
+            onClick={() => setChanging(true)}
+            className="shrink-0 rounded-full border border-border px-3.5 py-2 text-sm font-semibold hover:bg-surface-raised"
+          >
+            Change
+          </button>
+        </div>
       ) : pick ? (
         <div className="mt-3 rounded-xl bg-surface-raised/60 p-3">
           <p className="text-sm">
             Vote <span className={cn("font-semibold", pick === "yes" ? "text-gain" : "text-loss")}>{pick}</span> on {p.action.toLowerCase()} {p.shares}{" "}
-            {p.symbol}? You can&apos;t change it after.
+            {p.symbol}?{mine ? ` This replaces your ${mine} vote.` : ""}
           </p>
           <div className="mt-2.5 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setPick(null)}
+              onClick={() => {
+                setPick(null);
+                setChanging(false);
+              }}
               className="rounded-full border border-border bg-surface py-2 text-sm font-semibold hover:bg-surface-raised"
             >
               Cancel
@@ -85,6 +98,7 @@ export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal
               onClick={() => {
                 castVote(p.id, pick);
                 setPick(null);
+                setChanging(false);
               }}
               className={cn(
                 "rounded-full py-2 text-sm font-semibold text-white dark:text-black",
@@ -101,11 +115,12 @@ export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal
             <button
               key={choice}
               type="button"
-              onClick={() => setPick(choice)}
+              onClick={() => (choice === mine ? setChanging(false) : setPick(choice))}
               className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-raised"
             >
               {choice === "yes" ? <Check className="size-4" /> : <X className="size-4" />}
               {choice === "yes" ? "Yes" : "No"}
+              {choice === mine && <span className="font-normal text-muted">(current)</span>}
             </button>
           ))}
         </div>
@@ -116,7 +131,7 @@ export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal
           : failed
             ? "Not enough yes votes left to pass"
             : mine
-              ? "Your vote is in."
+              ? "You can change your vote while voting is open."
               : "Votes are saved on this device for now"}
       </p>
     </div>
