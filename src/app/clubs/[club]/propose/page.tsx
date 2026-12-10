@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Island } from "@/components/islands/island";
-import { majority, proposableStocks } from "@/lib/sample-chats";
+import { proposableStocks, proposalClubs } from "@/lib/sample-chats";
 import { clubs, getClub } from "@/lib/sample-portfolio";
 
 export function generateStaticParams() {
@@ -32,10 +32,8 @@ export default async function ProposePage({ params }: PageProps<"/clubs/[club]/p
       <Island
         name="ProposalForm"
         props={{
-          club: { slug: club.slug, name: club.name },
+          clubs: proposalClubs().filter((c) => c.slug === club.slug),
           stocks: proposableStocks(),
-          needed: majority(club.members.length),
-          cash: club.cash,
         }}
       />
     </>

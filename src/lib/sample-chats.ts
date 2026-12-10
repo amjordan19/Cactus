@@ -101,3 +101,14 @@ export function proposableStocks() {
 
 /** Majority of members: the default yes votes needed to pass. */
 export const majority = (members: number) => Math.floor(members / 2) + 1;
+
+/** What the proposal form needs to know about each club. */
+export function proposalClubs() {
+  return clubs.map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    cash: c.cash,
+    needed: majority(c.members.length),
+    holdings: c.holdings.map((h) => ({ symbol: h.symbol, shares: h.shares })),
+  }));
+}

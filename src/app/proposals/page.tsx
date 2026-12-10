@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Plus } from "lucide-react";
 import { Island } from "@/components/islands/island";
 import { PageHeader } from "@/components/ui/page-header";
 import { sampleVote } from "@/lib/sample-chats";
@@ -15,7 +17,15 @@ export default function ProposalsPage() {
     <>
       <PageHeader
         title="Proposals"
-        description="Trades your clubs are voting on. Make a new one from a club's page or its chat."
+        description="Trades your clubs are voting on. A proposal passes with enough yes votes."
+        actions={
+          <Link
+            href="/proposals/new"
+            className="inline-flex items-center gap-1.5 rounded-full bg-navy px-4 py-2 text-sm font-semibold whitespace-nowrap text-white dark:bg-foreground dark:text-black"
+          >
+            <Plus className="size-4" /> New proposal
+          </Link>
+        }
       />
       <Island
         name="AllProposals"
