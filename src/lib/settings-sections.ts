@@ -1,29 +1,40 @@
 import {
-  Bell,
   BriefcaseBusiness,
-  Database,
-  Lock,
-  Palette,
+  Eye,
+  Landmark,
+  MessageCircle,
+  MessagesSquare,
   ShieldCheck,
+  ShoppingCart,
   User,
-  Users,
   Vote,
   type LucideIcon,
 } from "lucide-react";
+import {
+  clubChat,
+  clubGeneral,
+  clubPurchasing,
+  clubVoting,
+  individualChat,
+  individualTrading,
+  individualVisual,
+  type SettingsCard,
+} from "./settings-schema";
 
 /**
  * Settings registry. Each entry becomes a route at /settings/<slug> and a
- * link in the settings navigation, so adding a section is one entry here.
- * Until a section has real controls, its planned items render as
- * placeholders using the SettingsGroupCard / SettingsRow building blocks.
+ * link in the settings navigation. A section shows its schema cards if it
+ * has them, otherwise its planned items as "Coming soon" placeholders.
  */
 export type SettingsSection = {
   slug: string;
   title: string;
   description: string;
   icon: LucideIcon;
-  /** Settings expected in this section; shown as placeholders until built. */
-  planned: { label: string; description: string }[];
+  /** Club rules apply to a club, not just you. */
+  scope?: "club";
+  cards?: SettingsCard[];
+  planned?: { label: string; description: string }[];
 };
 
 export type SettingsGroup = {
@@ -32,6 +43,69 @@ export type SettingsGroup = {
 };
 
 export const settingsGroups: SettingsGroup[] = [
+  {
+    label: "Club settings",
+    sections: [
+      {
+        slug: "voting",
+        title: "Voting",
+        description: "How proposals are voted on and when votes end.",
+        icon: Vote,
+        scope: "club",
+        cards: clubVoting,
+      },
+      {
+        slug: "purchasing",
+        title: "Club purchasing",
+        description: "How passed proposals become trades, and proposal limits.",
+        icon: ShoppingCart,
+        scope: "club",
+        cards: clubPurchasing,
+      },
+      {
+        slug: "general",
+        title: "General",
+        description: "Cash, membership, visibility and withdrawals.",
+        icon: Landmark,
+        scope: "club",
+        cards: clubGeneral,
+      },
+      {
+        slug: "club-chat",
+        title: "Club chat",
+        description: "Rules for the club's chat.",
+        icon: MessagesSquare,
+        scope: "club",
+        cards: clubChat,
+      },
+    ],
+  },
+  {
+    label: "Individual settings",
+    sections: [
+      {
+        slug: "trading",
+        title: "Trading",
+        description: "Margin, options and alerts for your own account.",
+        icon: BriefcaseBusiness,
+        cards: individualTrading,
+      },
+      {
+        slug: "chat",
+        title: "Chat",
+        description: "Your chat notifications and filter.",
+        icon: MessageCircle,
+        cards: individualChat,
+      },
+      {
+        slug: "visual",
+        title: "Visual",
+        description: "Light or dark mode, and a colorblind filter.",
+        icon: Eye,
+        cards: individualVisual,
+      },
+    ],
+  },
   {
     label: "Account",
     sections: [
@@ -43,7 +117,6 @@ export const settingsGroups: SettingsGroup[] = [
         planned: [
           { label: "Display name", description: "Shown on votes and proposals." },
           { label: "Photo", description: "Appears next to your activity." },
-          { label: "Bio", description: "A line about your investing style." },
         ],
       },
       {
@@ -55,97 +128,6 @@ export const settingsGroups: SettingsGroup[] = [
           { label: "Email", description: "Used to sign in and for notices." },
           { label: "Password", description: "Change your password." },
           { label: "Two-factor authentication", description: "Add a second step at sign-in." },
-          { label: "Active sessions", description: "Devices signed in to your account." },
-        ],
-      },
-      {
-        slug: "notifications",
-        title: "Notifications",
-        description: "What you hear about, and where.",
-        icon: Bell,
-        planned: [
-          { label: "New proposals", description: "When a clubmate proposes a trade." },
-          { label: "Voting reminders", description: "Before a vote closes." },
-          { label: "Results", description: "When a proposal passes or fails." },
-          { label: "Channels", description: "Email, push and in-app." },
-        ],
-      },
-      {
-        slug: "appearance",
-        title: "Appearance",
-        description: "Theme, density and number formatting.",
-        icon: Palette,
-        planned: [
-          { label: "Theme", description: "Dark, light or match your device." },
-          { label: "Gain and loss colors", description: "Green/red or an accessible alternative." },
-          { label: "Number format", description: "Currency and decimal display." },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Clubs",
-    sections: [
-      {
-        slug: "clubs",
-        title: "Club membership",
-        description: "Clubs you belong to, invites and leaving a club.",
-        icon: Users,
-        planned: [
-          { label: "Your clubs", description: "Roles and membership in each club." },
-          { label: "Pending invites", description: "Invitations waiting on you." },
-          { label: "Default club", description: "The club you open to." },
-        ],
-      },
-      {
-        slug: "voting",
-        title: "Voting",
-        description: "How you vote and get asked to vote.",
-        icon: Vote,
-        planned: [
-          { label: "Vote confirmation", description: "Confirm before a vote is cast." },
-          { label: "Delegation", description: "Let a clubmate vote for you while away." },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Trading",
-    sections: [
-      {
-        slug: "trading",
-        title: "Trading defaults",
-        description: "Defaults used when you draft a proposal.",
-        icon: BriefcaseBusiness,
-        planned: [
-          { label: "Default order type", description: "Market or limit." },
-          { label: "Position sizing", description: "Shares or dollar amount." },
-          { label: "Paper account", description: "Starting balance and reset." },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Privacy & data",
-    sections: [
-      {
-        slug: "privacy",
-        title: "Privacy",
-        description: "Who can find you and see your activity.",
-        icon: Lock,
-        planned: [
-          { label: "Profile visibility", description: "Clubmates only, or anyone with a link." },
-          { label: "Activity sharing", description: "Show your votes to clubmates." },
-        ],
-      },
-      {
-        slug: "data",
-        title: "Data & export",
-        description: "Download your data or delete your account.",
-        icon: Database,
-        planned: [
-          { label: "Export", description: "Trades, votes and activity as CSV." },
-          { label: "Delete account", description: "Remove your account and data." },
         ],
       },
     ],

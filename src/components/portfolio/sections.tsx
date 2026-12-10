@@ -58,7 +58,7 @@ export function BuyingPower({ label = "Buying power", amount }: { label?: string
     <div className="flex items-center justify-between rounded-card border border-border bg-surface px-5 py-4">
       <div className="flex items-center gap-3">
         <span className="flex size-10 items-center justify-center rounded-full bg-surface-raised">
-          <Wallet className="size-[18px] text-navy" />
+          <Wallet className="size-[18px] text-navy dark:text-foreground" />
         </span>
         <div>
           <p className="text-sm text-muted">{label}</p>
@@ -127,7 +127,7 @@ export function ActivityList({ items, title = "Recent activity" }: { items: Acti
           return (
             <li key={i} className="flex items-center gap-3 px-5 py-3.5">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-raised">
-                <Icon className="size-4 text-navy" />
+                <Icon className="size-4 text-navy dark:text-foreground" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{a.title}</p>

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /*
  * Cactus design tokens.
  * Light app with the logo's navy, green and red as accents. Raw brand colors
@@ -36,6 +38,38 @@
   --info: #4f5bd5;
 
   --ring: var(--brand-navy);
+}
+
+/* Dark mode, chosen in Settings > Visual. */
+:root[data-theme="dark"] {
+  --background: #0b0b26;
+  --sidebar: #0e0e2e;
+  --surface: #121238;
+  --surface-raised: #1a1a48;
+  --surface-hover: #222254;
+  --border: #24245e;
+  --border-strong: #35357c;
+  --foreground: #ececf8;
+  --muted: #a3a3cc;
+  --subtle: #70709f;
+  --accent: #ececf8;
+  --accent-foreground: #0b0b26;
+  --gain: var(--brand-green);
+  --loss: var(--brand-red);
+  --warning: #f5b84a;
+  --info: #8f9bff;
+  --ring: var(--brand-green);
+  color-scheme: dark;
+}
+
+/* Colorblind filter: blue for gains, orange for losses. */
+:root[data-colorblind="on"] {
+  --gain: #1f6fd1;
+  --loss: #d97706;
+}
+:root[data-theme="dark"][data-colorblind="on"] {
+  --gain: #5aa2ff;
+  --loss: #ffa53d;
 }
 
 @theme inline {

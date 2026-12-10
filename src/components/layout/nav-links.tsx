@@ -20,7 +20,7 @@ export function SidebarNav() {
             className={cn(
               "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               active
-                ? "bg-white text-foreground shadow-[0_1px_2px_rgba(11,11,38,0.06)] ring-1 ring-border"
+                ? "bg-surface text-foreground shadow-[0_1px_2px_rgba(11,11,38,0.06)] ring-1 ring-border"
                 : "text-muted hover:bg-surface-hover hover:text-foreground",
             )}
           >

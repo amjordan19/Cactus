@@ -58,7 +58,7 @@ export function buildChart(tf: Timeframe, shares = 1) {
     baselineY: tf === "1D" ? yOf(baseline) : null,
     up,
     stroke: up ? "var(--gain)" : "var(--loss)",
-    fill: up ? "var(--brand-green)" : "var(--brand-red)",
+    fill: up ? "var(--gain)" : "var(--loss)",
     yPct: (v: number) => (yOf(v) / CHART_H) * 100,
   };
 }

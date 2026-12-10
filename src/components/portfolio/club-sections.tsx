@@ -4,7 +4,7 @@ import { SectionTitle } from "./sections";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-const avatarTones = ["bg-navy", "bg-[#2f6f4f]", "bg-[#8a3b52]", "bg-[#4f5bd5]", "bg-[#b45309]"];
+const avatarTones = ["bg-navy dark:bg-surface-hover", "bg-[#2f6f4f]", "bg-[#8a3b52]", "bg-[#4f5bd5]", "bg-[#b45309]"];
 
 /** Stacked member avatars with names. */
 export function Members({ name, members }: { name: string; members: string[] }) {
@@ -17,7 +17,7 @@ export function Members({ name, members }: { name: string; members: string[] }) 
             <span
               key={m}
               title={m}
-              className={`flex size-9 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-white ${avatarTones[i % avatarTones.length]}`}
+              className={`flex size-9 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-surface ${avatarTones[i % avatarTones.length]}`}
             >
               {m === "You" ? "Me" : m[0]}
             </span>
@@ -71,7 +71,7 @@ export function ProposalCard({
             <span className="bg-gain" style={{ width: `${(p.yes / total) * 100}%` }} />
             <span className="bg-loss" style={{ width: `${(p.no / total) * 100}%` }} />
             <span
-              className="absolute inset-y-0 w-0.5 bg-navy"
+              className="absolute inset-y-0 w-0.5 bg-foreground"
               style={{ left: `${(p.needed / total) * 100}%` }}
               aria-hidden="true"
             />

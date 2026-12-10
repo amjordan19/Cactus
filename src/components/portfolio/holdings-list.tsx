@@ -17,7 +17,7 @@ export function HoldingsList({ holdings }: { holdings: Holding[] }) {
           const up = q.dayChange >= 0;
           return (
             <li key={h.symbol} className="flex items-center gap-4 px-5 py-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy text-[11px] font-bold tracking-wide text-white">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy text-[11px] dark:bg-surface-hover font-bold tracking-wide text-white">
                 {h.symbol}
               </span>
               <div className="min-w-0 flex-1">
