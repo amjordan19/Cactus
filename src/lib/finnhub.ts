@@ -34,6 +34,7 @@ const toNews = (n: RawNews, symbol?: string): NewsItem => ({
   headline: n.headline,
   source: n.source,
   at: n.datetime * 1000,
+  summary: n.summary || undefined,
   url: n.url,
 });
 

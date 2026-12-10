@@ -10,6 +10,7 @@ const toHash = (h) => {
   if (h === '/settings') return '#prefs';
   if (h === '/proposals/new') return '#proposal-new';
   if (h.startsWith('/stocks/')) return '#stock-' + h.slice(8);
+  if (h.startsWith('/news/')) return '#news-' + h.slice(6);
   if (h.startsWith('/settings/')) return '#prefs-' + h.slice(10);
   if (h.startsWith('/messages/')) return '#msg-' + h.slice(10);
   if (/^\/clubs\/[^/]+\/propose$/.test(h)) return '#propose-' + h.slice(7, -8);
@@ -27,7 +28,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cactus app mockup</title>
-<meta name="claude:search" content="Clickable mockup of Cactus, an investment club app for paper trading. Switch between Portfolio, Clubs, Proposals, Activity and Settings, and scrub a white line chart of sample SPY prices across 1D to 5Y timeframes. Dark navy interface with green and red accents, like a stock trading app.">
+<meta name="claude:search" content="Clickable mockup of Cactus, an investment club app for paper trading with friends. Browse your portfolio, clubs, proposals and votes, a stocks-only social feed, chats and news stories, with a scrubbable price chart. Light interface with navy, green and red accents, like a stock trading app.">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="275 125 450 750"><rect x="275" y="401" width="124" height="310" rx="37" fill="#FF4B4B"/><rect x="438" y="125" width="124" height="750" rx="37" fill="#61E863"/><rect x="601" y="275" width="124" height="311" rx="37" fill="#FF4B4B"/></svg>')}">
 <style>${cap.css}</style>
 </head>

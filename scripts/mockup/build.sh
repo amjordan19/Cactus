@@ -10,11 +10,19 @@ cd "$ROOT"
 mkdir -p "$OUT/js"
 npx tsc src/lib/sample-market.ts src/lib/chart-model.ts src/lib/chart-gesture.ts \
   --target es2020 --module es2020 --outDir "$OUT/js" --noCheck --skipLibCheck
+if curl -s -o /dev/null "http://localhost:$PORT"; then
+  echo "Port $PORT is already in use; stop that server first" >&2
+  exit 1
+fi
 npm run build >/dev/null
 npx next start -p "$PORT" >"$OUT/next.log" 2>&1 &
 PID=$!
 trap 'kill $PID 2>/dev/null || true' EXIT
-for _ in $(seq 1 60); do curl -sf "http://localhost:$PORT/individual" >/dev/null && break; sleep 1; done
+for _ in $(seq 1 60); do
+  kill -0 "$PID" 2>/dev/null || { echo "next start failed; see $OUT/next.log" >&2; exit 1; }
+  curl -sf "http://localhost:$PORT/individual" >/dev/null && break
+  sleep 1
+done
 node scripts/mockup/capture.js
 node scripts/mockup/islands/build.js
 node scripts/mockup/assemble.js

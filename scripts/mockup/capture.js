@@ -15,13 +15,20 @@ for (const id of ['weekend-ledger','maya','dorm-room-fund','omar','sunday-brunch
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   const out = { pages: {}, css: '' };
-  for (const [k, r] of Object.entries(routes)) {
+  const grab = async (k, r) => {
     await p.goto('http://localhost:3100' + r, { waitUntil: 'networkidle' });
     out.pages[k] = { title: await p.title(), body: await p.evaluate(() => {
       const c = document.body.cloneNode(true);
       c.querySelectorAll('script, next-route-announcer, [hidden]').forEach(n => n.remove());
       return c.innerHTML;
     }) };
+  };
+  for (const [k, r] of Object.entries(routes)) await grab(k, r);
+  // Every news story linked from a captured page gets its own page too.
+  const stories = new Set();
+  for (let pass = 0; pass < 2; pass++) {
+    for (const v of Object.values(out.pages)) for (const m of v.body.matchAll(/href="\/news\/([^"]+)"/g)) stories.add(m[1]);
+    for (const id of stories) if (!out.pages['news-' + id]) await grab('news-' + id, '/news/' + id);
   }
   // CSS + fonts
   const hrefs = await p.evaluate(() => [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.href));

@@ -8,7 +8,9 @@ export type NewsItem = {
   /** Sample items carry a ready label; live ones carry a timestamp. */
   time?: string;
   at?: number;
-  /** Link to the full story (live news). */
+  /** Short summary from the source (live news has one; full text isn't provided). */
+  summary?: string;
+  /** Link to the original story (live news). */
   url?: string;
 };
 
@@ -28,6 +30,7 @@ export const news: NewsItem[] = [
     headline: "Chipmakers rally as data center orders keep climbing",
     source: "Sample Wire",
     time: "25m",
+    summary: "Orders for chips used in data centers rose again last quarter, and suppliers say demand is still ahead of what they can build. Shares of the biggest chipmakers climbed as investors bet the spending will keep going into next year.",
   },
   {
     id: "n2",
@@ -35,6 +38,7 @@ export const news: NewsItem[] = [
     headline: "Stocks edge higher ahead of this week's jobs report",
     source: "Market Daily",
     time: "1h",
+    summary: "Major indexes inched up in early trading as investors waited for Friday's jobs numbers, which could shape the Fed's next move on interest rates.",
   },
   {
     id: "n3",
@@ -42,6 +46,7 @@ export const news: NewsItem[] = [
     headline: "Apple's new lineup draws strong early reviews",
     source: "Tech Ledger",
     time: "3h",
+    summary: "Early reviews of Apple's newest phones and laptops point to better battery life and faster chips. Analysts expect a strong holiday quarter.",
   },
   {
     id: "n4",
@@ -49,6 +54,7 @@ export const news: NewsItem[] = [
     headline: "Tech funds see record inflows this month",
     source: "Fund Watch",
     time: "5h",
+    summary: "Funds that track big tech companies pulled in more new money this month than in any month on record, led by Nasdaq-100 funds.",
   },
   {
     id: "n5",
@@ -56,6 +62,7 @@ export const news: NewsItem[] = [
     headline: "Microsoft expands cloud partnerships with three banks",
     source: "Sample Wire",
     time: "Yesterday",
+    summary: "Microsoft signed cloud deals with three large banks, moving more of their systems onto its Azure platform over the next two years.",
   },
 ];
 

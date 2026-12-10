@@ -5,6 +5,7 @@ import { PriceChart } from "@/components/chart/price-chart";
 import { SectionTitle } from "@/components/portfolio/sections";
 import { PostCard } from "@/components/social/post-card";
 import { Island } from "@/components/islands/island";
+import { NewsList } from "@/components/news/news-list";
 import { chatTargets } from "@/lib/sample-chats";
 import { getStock, stockSymbols } from "@/lib/sample-stocks";
 import { liveCompanyNews, liveQuote, updatedLabel } from "@/lib/finnhub";
@@ -75,7 +76,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
           {stockNews.length > 0 && (
             <section>
               <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : "Sample data"}>News</SectionTitle>
-              <Island name="NewsList" props={{ items: stockNews }} />
+              <NewsList items={stockNews} />
             </section>
           )}
           <section>

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ActivityList, BuyingPower, SectionTitle, Watchlist } from "@/components/portfolio/sections";
 import { ClubTile } from "@/components/portfolio/club-cards";
 import { TotalCard } from "@/components/portfolio/total-card";
-import { Island } from "@/components/islands/island";
+import { NewsList } from "@/components/news/news-list";
+import { homeNewsSymbols } from "@/lib/news";
 import { news } from "@/lib/sample-news";
 import { liveNewsFor, liveQuote, updatedLabel } from "@/lib/finnhub";
 import { individualHoldings } from "@/lib/holdings";
@@ -15,7 +16,7 @@ export const metadata = { title: "Individual" };
 /** Your own paper portfolio, separate from any club. */
 export default async function IndividualPage() {
   const [liveNews, quotes] = await Promise.all([
-    liveNewsFor([...new Set([...individualHoldings.map((h) => h.symbol), ...watchlist.map((w) => w.symbol)])]),
+    liveNewsFor(homeNewsSymbols),
     Promise.all(watchlist.map((w) => liveQuote(w.symbol))),
   ]);
   const firstQuote = quotes.find(Boolean);
@@ -53,7 +54,7 @@ export default async function IndividualPage() {
           <Watchlist items={watch} live={firstQuote ? updatedLabel(firstQuote.at) : undefined} />
           <section>
             <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : "Sample data"}>News</SectionTitle>
-            <Island name="NewsList" props={{ items: liveNews?.items ?? news }} />
+            <NewsList items={liveNews?.items ?? news} />
           </section>
         </div>
       </div>
