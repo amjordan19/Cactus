@@ -1,4 +1,5 @@
-import { getSeries, gaussian, mulberry32 } from "./sample-market";
+import { getPortfolioSeries, getSeries, getSymbolSeries, gaussian, mulberry32 } from "./sample-market";
+import { holding, type Holding } from "./holdings";
 
 /**
  * Sample account details shown around the portfolios: cash, a watchlist,
@@ -14,7 +15,6 @@ const spyBuy = month[Math.max(0, month.length - 11)];
 export const spyCost = spyBuy.v;
 
 export const individualCash = PAPER_START - spyCost;
-export const clubCash = 25_000 - spyCost;
 
 export type WatchItem = {
   symbol: string;
@@ -66,26 +66,101 @@ export const individualActivity: ActivityItem[] = [
   { kind: "deposit", title: "Paper account opened", detail: `Starting balance · ${day(spyBuy.t - 86_400_000)}`, amount: `+${usd.format(PAPER_START)}` },
 ];
 
-export const clubActivity: ActivityItem[] = [
-  { kind: "buy", title: "Club bought SPY", detail: `1 share at ${usd.format(spyCost)} · passed 4–1 · ${day(spyBuy.t)}`, amount: `−${usd.format(spyCost)}` },
-  { kind: "vote", title: "Sam proposed buying QQQ", detail: "2 shares · voting open" },
-  { kind: "join", title: "Priya joined the club", detail: day(spyBuy.t - 3 * 86_400_000) },
+export type Proposal = {
+  action: "Buy" | "Sell";
+  symbol: string;
+  shares: number;
+  price: number;
+  proposer: string;
+  note: string;
+  yes: number;
+  no: number;
+  needed: number;
+  closesIn: string;
+};
+
+export type Club = {
+  slug: string;
+  name: string;
+  members: string[];
+  holdings: Holding[];
+  cash: number;
+  proposal?: Proposal;
+  activity: ActivityItem[];
+};
+
+/** Close about `n` trading days ago for a symbol: the sample buy price. */
+function boughtAt(symbol: string, n: number) {
+  const m = getSymbolSeries(symbol, "1M");
+  return m[Math.max(0, m.length - 1 - n)];
+}
+
+const qqqBuy = boughtAt("QQQ", 14);
+const vtiBuy = boughtAt("VTI", 18);
+
+export const clubs: Club[] = [
+  {
+    slug: "weekend-ledger",
+    name: "Weekend Ledger",
+    members: ["You", "Sam", "Priya", "Alex", "Jordan"],
+    holdings: [holding("SPY", 1)],
+    cash: 25_000 - spyCost,
+    proposal: {
+      action: "Buy",
+      symbol: "QQQ",
+      shares: 2,
+      price: 618.42,
+      proposer: "Sam",
+      note: "Add some tech exposure alongside SPY.",
+      yes: 2,
+      no: 1,
+      needed: 3,
+      closesIn: "Closes in 5h",
+    },
+    activity: [
+      { kind: "buy", title: "Club bought SPY", detail: `1 share at ${usd.format(spyCost)} · passed 4–1 · ${day(spyBuy.t)}`, amount: `−${usd.format(spyCost)}` },
+      { kind: "vote", title: "Sam proposed buying QQQ", detail: "2 shares · voting open" },
+      { kind: "join", title: "Priya joined the club", detail: day(spyBuy.t - 3 * 86_400_000) },
+    ],
+  },
+  {
+    slug: "dorm-room-fund",
+    name: "Dorm Room Fund",
+    members: ["You", "Maya", "Leo"],
+    holdings: [holding("QQQ", 3)],
+    cash: 5_000 - 3 * qqqBuy.v,
+    activity: [
+      { kind: "buy", title: "Club bought QQQ", detail: `3 shares at ${usd.format(qqqBuy.v)} · passed 3–0 · ${day(qqqBuy.t)}`, amount: `−${usd.format(3 * qqqBuy.v)}` },
+      { kind: "join", title: "Leo joined the club", detail: day(qqqBuy.t - 2 * 86_400_000) },
+    ],
+  },
+  {
+    slug: "sunday-brunch",
+    name: "Sunday Brunch Investors",
+    members: ["You", "Nina", "Omar", "Grace", "Theo", "Ivy", "Marcus"],
+    holdings: [holding("VTI", 6), holding("SPY", 2)],
+    cash: 18_000 - 6 * vtiBuy.v - 2 * spyCost,
+    activity: [
+      { kind: "buy", title: "Club bought VTI", detail: `6 shares at ${usd.format(vtiBuy.v)} · passed 5–2 · ${day(vtiBuy.t)}`, amount: `−${usd.format(6 * vtiBuy.v)}` },
+      { kind: "buy", title: "Club bought SPY", detail: `2 shares at ${usd.format(spyCost)} · passed 6–1 · ${day(spyBuy.t)}`, amount: `−${usd.format(2 * spyCost)}` },
+    ],
+  },
 ];
 
-export const club = {
-  name: "Weekend Ledger",
-  members: ["You", "Sam", "Priya", "Alex", "Jordan"],
-};
+export function getClub(slug: string) {
+  return clubs.find((c) => c.slug === slug);
+}
 
-export const openProposal = {
-  action: "Buy" as const,
-  symbol: "QQQ",
-  shares: 2,
-  price: 618.42,
-  proposer: "Sam",
-  note: "Add some tech exposure alongside SPY.",
-  yes: 2,
-  no: 1,
-  needed: 3,
-  closesIn: "Closes in 5h",
-};
+/** Today's value, change and a small sparkline for a club. */
+export function clubSummary(c: Club) {
+  const day = getPortfolioSeries(c.holdings, "1D");
+  const value = day[day.length - 1].v;
+  const prev = day[0].v;
+  return {
+    value,
+    change: value - prev,
+    pct: ((value - prev) / prev) * 100,
+    up: value >= prev,
+    spark: day.filter((_, i) => i % 2 === 0).map((p) => p.v),
+  };
+}

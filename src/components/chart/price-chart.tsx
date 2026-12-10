@@ -3,7 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { CHART_H, CHART_W, buildChart, readout } from "@/lib/chart-model";
-import { timeframes, type Timeframe } from "@/lib/sample-market";
+import { timeframes, type Position, type Timeframe } from "@/lib/sample-market";
 
 /**
  * The centerpiece, in the style of modern trading apps: a big price, an open
@@ -14,18 +14,18 @@ import { timeframes, type Timeframe } from "@/lib/sample-market";
  */
 export function PriceChart({
   title,
-  shares = 1,
+  positions,
 }: {
-  /** Shown above the value, e.g. "Individual" or "Clubs". */
+  /** Shown above the value, e.g. "Individual" or a club's name. */
   title: string;
-  /** Shares of SPY held; the chart shows their value. */
-  shares?: number;
+  /** What's held; the chart shows its combined value. */
+  positions: Position[];
 }) {
   const [tf, setTf] = useState<Timeframe>("1D");
   const [hover, setHover] = useState<number | null>(null);
   const gradId = useId();
 
-  const m = useMemo(() => buildChart(tf, shares), [tf, shares]);
+  const m = useMemo(() => buildChart(tf, positions), [tf, positions]);
   const r = readout(m, hover);
 
   function onMove(e: React.PointerEvent<HTMLDivElement>) {
@@ -37,6 +37,7 @@ export function PriceChart({
   return (
     <section
       data-chart
+      data-positions={JSON.stringify(positions)}
       aria-label={`${title} portfolio value`}
       className="relative flex flex-col select-none"
     >

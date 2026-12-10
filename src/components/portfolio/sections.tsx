@@ -39,14 +39,20 @@ export function Spark({ values, up, className }: { values: number[]; up: boolean
     })
     .join("");
   return (
-    <svg viewBox="0 0 64 24" className={cn("h-6 w-16 shrink-0", className)} aria-hidden="true">
+    <svg
+      viewBox="0 0 64 24"
+      preserveAspectRatio="none"
+      className={cn("h-6 w-16 shrink-0", className)}
+      aria-hidden="true"
+    >
       <path
         d={d}
         fill="none"
         stroke={up ? "var(--gain)" : "var(--loss)"}
-        strokeWidth="1.5"
+        strokeWidth="1.75"
         strokeLinejoin="round"
         strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
       />
     </svg>
   );

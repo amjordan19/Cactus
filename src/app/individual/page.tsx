@@ -1,19 +1,30 @@
 import { PriceChart } from "@/components/chart/price-chart";
 import { HoldingsList } from "@/components/portfolio/holdings-list";
-import { ActivityList, BuyingPower, Watchlist } from "@/components/portfolio/sections";
+import Link from "next/link";
+import { ActivityList, BuyingPower, SectionTitle, Watchlist } from "@/components/portfolio/sections";
+import { ClubTile } from "@/components/portfolio/club-cards";
 import { individualHoldings } from "@/lib/holdings";
-import { individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
+import { clubs, individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
 
 export const metadata = { title: "Individual" };
 
 /** Your own paper portfolio, separate from any club. */
 export default function IndividualPage() {
-  const shares = individualHoldings.reduce((n, h) => n + h.shares, 0);
   return (
     <>
       <div className="mb-10">
-        <PriceChart title="Individual" shares={shares} />
+        <PriceChart title="Individual" positions={individualHoldings} />
       </div>
+      <section className="mb-10">
+        <SectionTitle aside={<Link href="/clubs" className="font-medium hover:text-foreground">See all</Link>}>
+          Your clubs
+        </SectionTitle>
+        <div className="-mx-6 flex snap-x gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+          {clubs.map((c) => (
+            <ClubTile key={c.slug} club={c} />
+          ))}
+        </div>
+      </section>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0 space-y-10">
           <HoldingsList holdings={individualHoldings} />

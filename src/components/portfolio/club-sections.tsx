@@ -1,6 +1,7 @@
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionTitle } from "./sections";
+import type { Proposal } from "@/lib/sample-portfolio";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -30,23 +31,8 @@ export function Members({ name, members }: { name: string; members: string[] }) 
 }
 
 /** The live vote: what's proposed, the tally against the majority line, and Yes/No. */
-export function ProposalCard({
-  p,
-}: {
-  p: {
-    action: "Buy" | "Sell";
-    symbol: string;
-    shares: number;
-    price: number;
-    proposer: string;
-    note: string;
-    yes: number;
-    no: number;
-    needed: number;
-    closesIn: string;
-  };
-}) {
-  const total = 5;
+export function ProposalCard({ p, members }: { p: Proposal; members: number }) {
+  const total = members;
   return (
     <section>
       <SectionTitle aside={p.closesIn}>Open vote</SectionTitle>

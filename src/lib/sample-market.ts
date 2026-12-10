@@ -140,3 +140,45 @@ export function getBaseline(tf: Timeframe) {
   if (tf === "1D") return daily[daily.length - 2].v;
   return getSeries(tf)[0].v;
 }
+
+/* ------------------------------------------------------------------ */
+/* Other sample instruments, derived from SPY so they move together but */
+/* not identically. Each ends at its listed price.                      */
+
+export type Position = { symbol: string; shares: number };
+
+export const instruments: Record<string, { name: string; ratio: number; seed: number }> = {
+  SPY: { name: "SPDR S&P 500 ETF Trust", ratio: 1, seed: 0 },
+  QQQ: { name: "Invesco QQQ Trust", ratio: 618.42 / 741.8, seed: 3 },
+  VTI: { name: "Vanguard Total Stock Market ETF", ratio: 334.75 / 741.8, seed: 5 },
+};
+
+const symbolCache = new Map<string, Point[]>();
+
+export function getSymbolSeries(symbol: string, tf: Timeframe): Point[] {
+  const key = `${symbol}:${tf}`;
+  const hit = symbolCache.get(key);
+  if (hit) return hit;
+  const base = getSeries(tf);
+  const inst = instruments[symbol] ?? instruments.SPY;
+  let s = base;
+  if (inst.seed) {
+    const rand = mulberry32(inst.seed * 97 + timeframes.indexOf(tf));
+    const vol = tf === "1D" || tf === "1W" ? 0.0012 : 0.006;
+    const w = [0];
+    for (let i = 1; i < base.length; i++) w.push(w[i - 1] + gaussian(rand) * vol);
+    const end = w[w.length - 1];
+    s = base.map((p, i) => ({ t: p.t, v: +(p.v * inst.ratio * Math.exp(w[i] - end)).toFixed(2) }));
+  }
+  symbolCache.set(key, s);
+  return s;
+}
+
+/** Combined value of positions over a timeframe. */
+export function getPortfolioSeries(positions: Position[], tf: Timeframe): Point[] {
+  const parts = positions.map((p) => getSymbolSeries(p.symbol, tf));
+  return parts[0].map((pt, i) => ({
+    t: pt.t,
+    v: positions.reduce((sum, p, j) => sum + parts[j][i].v * p.shares, 0),
+  }));
+}

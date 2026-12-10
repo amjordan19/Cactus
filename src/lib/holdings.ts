@@ -1,21 +1,21 @@
-import { getBaseline, getSeries } from "./sample-market";
+import { getSymbolSeries, instruments, type Position } from "./sample-market";
 
 /** Sample positions until real portfolios exist. */
-export type Holding = { symbol: string; name: string; shares: number };
+export type Holding = Position & { name: string };
 
-export const individualHoldings: Holding[] = [
-  { symbol: "SPY", name: "SPDR S&P 500 ETF Trust", shares: 1 },
-];
+export const holding = (symbol: string, shares: number): Holding => ({
+  symbol,
+  shares,
+  name: instruments[symbol]?.name ?? symbol,
+});
 
-export const clubHoldings: Holding[] = [
-  { symbol: "SPY", name: "SPDR S&P 500 ETF Trust", shares: 1 },
-];
+export const individualHoldings: Holding[] = [holding("SPY", 1)];
 
-/** Latest price and today's change for a sample holding (all SPY for now). */
-export function quote(h: Holding) {
-  const day = getSeries("1D");
+/** Latest price and today's change for a sample holding. */
+export function quote(h: Position) {
+  const day = getSymbolSeries(h.symbol, "1D");
   const price = day[day.length - 1].v;
-  const prevClose = getBaseline("1D");
+  const prevClose = day[0].v;
   return {
     price,
     value: price * h.shares,
