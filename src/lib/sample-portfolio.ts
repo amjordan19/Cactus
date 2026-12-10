@@ -172,24 +172,24 @@ export type TotalPart = {
   note: string;
   href: string;
   value: number;
-  change: number;
+  change?: number;
 };
 
 /**
- * Everything you have on Cactus: your own account (stocks plus cash) and an
- * equal share of each club you're in (its stocks plus cash, split by members).
- * Cash doesn't move, so today's change comes from the stocks only.
+ * Everything you have on Cactus: your own account and an equal share of each
+ * club you're in (split by members). Investments and cash are listed apart.
+ * Cash doesn't move, so today's change comes from investments only.
  */
 export function combinedTotal() {
   const own = getPortfolioSeries(individualHoldings, "1D");
   const ownNow = own[own.length - 1].v;
-  const parts: TotalPart[] = [
+  const invested: TotalPart[] = [
     {
       key: "individual",
       label: "Individual",
       note: "Your own account",
       href: "/individual",
-      value: ownNow + individualCash,
+      value: ownNow,
       change: ownNow - own[0].v,
     },
     ...clubs.map((c) => {
@@ -200,13 +200,26 @@ export function combinedTotal() {
         label: c.name,
         note: `Your 1/${n} share`,
         href: `/clubs/${c.slug}`,
-        value: (s.value + c.cash) / n,
+        value: s.value / n,
         change: s.change / n,
       };
     }),
   ];
-  const value = parts.reduce((a, p) => a + p.value, 0);
-  const change = parts.reduce((a, p) => a + p.change, 0);
+  const cash: TotalPart[] = [
+    { key: "individual-cash", label: "Individual", note: "Buying power", href: "/individual", value: individualCash },
+    ...clubs.map((c) => ({
+      key: `${c.slug}-cash`,
+      label: c.name,
+      note: `Your 1/${c.members.length} of club cash`,
+      href: `/clubs/${c.slug}`,
+      value: c.cash / c.members.length,
+    })),
+  ];
+  const sum = (xs: TotalPart[]) => xs.reduce((a, p) => a + p.value, 0);
+  const investedTotal = sum(invested);
+  const cashTotal = sum(cash);
+  const value = investedTotal + cashTotal;
+  const change = invested.reduce((a, p) => a + (p.change ?? 0), 0);
   const pct = (change / (value - change)) * 100;
-  return { value, change, pct, up: change >= 0, parts };
+  return { value, change, pct, up: change >= 0, invested, investedTotal, cash, cashTotal };
 }

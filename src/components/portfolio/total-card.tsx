@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { combinedTotal } from "@/lib/sample-portfolio";
+import { combinedTotal, type TotalPart } from "@/lib/sample-portfolio";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const signed = (n: number) => `${n >= 0 ? "+" : "−"}${usd.format(Math.abs(n))}`;
@@ -31,9 +31,26 @@ export function TotalCard() {
           <ChevronDown className="size-5 transition-transform group-open:rotate-180" />
         </span>
       </summary>
+      <Group title="Investments" total={t.investedTotal} parts={t.invested} />
+      <Group title="Cash" total={t.cashTotal} parts={t.cash} />
+      <p className="border-t border-border px-5 py-2.5 text-xs text-subtle">
+        Club shares are split evenly between members. Sample data.
+      </p>
+    </details>
+  );
+}
+
+/** One block of the breakdown: a heading with its subtotal, then its rows. */
+function Group({ title, total, parts }: { title: string; total: number; parts: TotalPart[] }) {
+  return (
+    <section className="border-t border-border">
+      <div className="flex items-center justify-between gap-4 bg-surface-raised/50 px-5 py-2.5">
+        <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">{title}</h3>
+        <p className="tabular text-sm font-semibold">{usd.format(total)}</p>
+      </div>
       <ul className="divide-y divide-border border-t border-border">
-        {t.parts.map((p) => {
-          const up = p.change >= 0;
+        {parts.map((p) => {
+          const up = (p.change ?? 0) >= 0;
           return (
             <li key={p.key}>
               <Link
@@ -47,7 +64,9 @@ export function TotalCard() {
                 <div className="flex shrink-0 items-center gap-2">
                   <div className="text-right">
                     <p className="tabular text-sm font-semibold">{usd.format(p.value)}</p>
-                    <p className={cn("tabular text-xs", up ? "text-gain" : "text-loss")}>{signed(p.change)} today</p>
+                    {p.change !== undefined && (
+                      <p className={cn("tabular text-xs", up ? "text-gain" : "text-loss")}>{signed(p.change)} today</p>
+                    )}
                   </div>
                   <ChevronRight className="size-4 text-subtle" />
                 </div>
@@ -56,9 +75,6 @@ export function TotalCard() {
           );
         })}
       </ul>
-      <p className="border-t border-border px-5 py-2.5 text-xs text-subtle">
-        Includes cash. Club shares are split evenly between members. Sample data.
-      </p>
-    </details>
+    </section>
   );
 }
