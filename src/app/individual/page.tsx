@@ -19,6 +19,9 @@ export default function IndividualPage() {
       <div className="mb-10">
         <PriceChart title="Individual" positions={individualHoldings} />
       </div>
+      <div className="mb-10">
+        <BuyingPower amount={individualCash} />
+      </div>
       <section className="mb-10">
         <SectionTitle aside={<Link href="/clubs" className="font-medium hover:text-foreground">See all</Link>}>
           Your clubs
@@ -35,7 +38,6 @@ export default function IndividualPage() {
           <ActivityList items={individualActivity} />
         </div>
         <div className="min-w-0 space-y-10">
-          <BuyingPower amount={individualCash} />
           <Watchlist items={watchlist} />
         </div>
       </div>
