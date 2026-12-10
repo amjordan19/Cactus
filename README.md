@@ -24,6 +24,14 @@ to `.env.local` and set `FINNHUB_API_KEY`. The key is read on the server only
 and never sent to the browser. Without a key, or if a request fails, the app
 uses sample data. Charts, holdings and paper trades still use sample prices.
 
+### Single-file mockup
+
+`bash scripts/mockup/build.sh` builds the app and turns it into one HTML file
+at `.mockup/index.html` (a hash-routed copy of every screen, with the
+interactive parts bundled in). With `FINNHUB_API_KEY` set it bakes in a
+snapshot of live news and prices; the script refuses to keep a file that
+contains the key.
+
 ## Project layout
 
 ```

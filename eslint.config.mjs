@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Mockup build scripts (Node CommonJS + hash-router shims).
+    "scripts/mockup/**",
+    ".mockup/**",
   ]),
 ]);
 
