@@ -80,7 +80,7 @@ export type Club = {
 /** A line in a club's chat: a member's message or something the club did. */
 export type ChatItem =
   | { type: "msg"; from: string; text: string; time: string }
-  | { type: "proposal"; time: string }
+  | { type: "proposal"; time: string; ref?: string }
   | { type: "post"; from: string; postId: string; text?: string; time: string }
   | { type: "event"; kind: "buy" | "join" | "passed" | "vote"; text: string; time: string };
 
@@ -147,6 +147,8 @@ export const clubs: Club[] = [
       { type: "event", kind: "buy", text: `Club bought 3 QQQ at ${usd.format(qqqBuy.v)}`, time: "Nov 26" },
       { type: "msg", from: "Leo", text: "Up already 👀", time: "Today" },
       { type: "msg", from: "You", text: "Don't jinx it", time: "Today" },
+      { type: "msg", from: "Maya", text: "Can we make votes last an hour? 30 min is too short when we're in class", time: "2:05 PM" },
+      { type: "proposal", time: "2:06 PM", ref: "dorm-room-fund-setting" },
     ],
   },
   {

@@ -5,7 +5,7 @@ import { HoldingsList } from "@/components/portfolio/holdings-list";
 import { ActivityList, BuyingPower, SectionTitle } from "@/components/portfolio/sections";
 import { Members } from "@/components/portfolio/club-sections";
 import { Island } from "@/components/islands/island";
-import { sampleVote } from "@/lib/sample-chats";
+import { sampleVotes } from "@/lib/sample-chats";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { clubs, getClub } from "@/lib/sample-portfolio";
@@ -43,7 +43,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[club]">) {
             >
               Open votes
             </SectionTitle>
-            <Island name="ClubProposals" props={{ slug: club.slug, members: club.members.length, sample: sampleVote(club.slug) }} />
+            <Island name="ClubProposals" props={{ slug: club.slug, members: club.members.length, samples: sampleVotes(club.slug) }} />
           </section>
           <HoldingsList holdings={club.holdings} />
           <ActivityList items={club.activity} title="Club activity" />

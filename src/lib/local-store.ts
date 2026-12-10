@@ -19,10 +19,12 @@ export type ChatAdd = {
 export type StoredProposal = {
   id: string;
   club: string;
-  action: "Buy" | "Sell";
-  symbol: string;
-  shares: number;
-  price: number;
+  action?: "Buy" | "Sell";
+  symbol?: string;
+  shares?: number;
+  price?: number;
+  /** Set for a proposed club settings change instead of a trade. */
+  change?: { club: string; settingId: string; label: string; from: string; to: string; value: string; custom?: string };
   note: string;
   at: number;
   /** Other members' votes so far (sample: none yet). Your vote is in `votes`. */

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowDownLeft, CheckCircle2, ChevronLeft, Plus, UserPlus, Vote } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { ChatItem } from "@/lib/sample-portfolio";
-import { sampleVote, type Conversation } from "@/lib/sample-chats";
+import { sampleVotes, type Conversation } from "@/lib/sample-chats";
 import { Island } from "@/components/islands/island";
 import { avatarTones, Bubble, SharedPost } from "./chat-parts";
 
@@ -10,7 +10,8 @@ const eventIcon = { buy: ArrowDownLeft, join: UserPlus, passed: CheckCircle2, vo
 
 function Line({ item, c, prev }: { item: ChatItem; c: Conversation; prev?: ChatItem }) {
   if (item.type === "proposal") {
-    const p = sampleVote(c.id);
+    const all = sampleVotes(c.id);
+    const p = item.ref ? all.find((v) => v.id === item.ref) : all[0];
     if (!p) return null;
     return (
       <li data-chat-event className="flex justify-center py-2">

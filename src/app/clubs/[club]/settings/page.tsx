@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Island } from "@/components/islands/island";
 import { clubSettingsSections } from "@/lib/settings-sections";
-import { clubSettingsKey } from "@/lib/settings-store";
 import { clubs, getClub } from "@/lib/sample-portfolio";
 
 export function generateStaticParams() {
@@ -28,8 +27,8 @@ export default async function ClubSettingsPage({ params }: PageProps<"/clubs/[cl
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Club settings</h1>
       <p className="mt-1.5 text-sm text-muted">
-        These rules apply only to {club.name}. Other clubs keep their own. For now they save on this device; later,
-        changes will follow the club&apos;s settings-change rule.
+        These rules apply only to {club.name}, and they&apos;re locked. To change one, propose the change and the club
+        votes on it. It takes effect only if the vote passes, following the club&apos;s &ldquo;Settings changes&rdquo; rule.
       </p>
       <div className="mb-10" />
       <div className="space-y-14">
@@ -40,7 +39,12 @@ export default async function ClubSettingsPage({ params }: PageProps<"/clubs/[cl
               {s.title}
             </h2>
             <p className="mt-1 mb-5 text-sm text-muted">{s.description}</p>
-            {s.cards && <Island name="SettingsForm" props={{ cards: s.cards, storageKey: clubSettingsKey(club.slug) }} />}
+            {s.cards && (
+              <Island
+                name="LockedSettings"
+                props={{ cards: s.cards, club: { slug: club.slug, name: club.name, members: club.members.length } }}
+              />
+            )}
           </section>
         ))}
       </div>

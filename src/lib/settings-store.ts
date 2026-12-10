@@ -34,3 +34,11 @@ export const visualBootScript = `try{var v=JSON.parse(localStorage.getItem(${JSO
 
 /** Each club keeps its own settings, saved under its own key. */
 export const clubSettingsKey = (slug: string) => `cactus.club.${slug}.v1`;
+
+/** Writes a club setting that a passed vote changed. */
+export function applyClubSetting(slug: string, id: string, value: string, custom?: string) {
+  const key = clubSettingsKey(slug);
+  const cur = readSaved(key);
+  if (cur[id] === value && (custom === undefined || cur[`${id}.custom`] === custom)) return;
+  writeSaved({ ...cur, [id]: value, ...(custom !== undefined ? { [`${id}.custom`]: custom } : {}) }, key);
+}
