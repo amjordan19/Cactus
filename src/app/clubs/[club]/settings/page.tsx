@@ -27,8 +27,7 @@ export default async function ClubSettingsPage({ params }: PageProps<"/clubs/[cl
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Club settings</h1>
       <p className="mt-1.5 text-sm text-muted">
-        These rules apply only to {club.name}, and they&apos;re locked. To change one, propose the change and the club
-        votes on it. It takes effect only if the vote passes, following the club&apos;s &ldquo;Settings changes&rdquo; rule.
+        Settings are locked. To change one, propose it and the club votes.
       </p>
       <div className="mb-10" />
       <div className="space-y-14">

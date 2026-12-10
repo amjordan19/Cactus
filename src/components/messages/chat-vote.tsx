@@ -75,7 +75,7 @@ export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal
       </div>
       {change ? (
         <>
-          <p className="mt-2 text-base font-semibold">Change the club&rsquo;s {change.label.toLowerCase()} setting</p>
+          <p className="mt-2 text-base font-semibold">Change &ldquo;{change.label}&rdquo;</p>
           <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl bg-surface-raised/60 px-3 py-2 text-sm">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-subtle uppercase">{passed ? "Was" : "Now"}</p>
@@ -134,7 +134,7 @@ export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal
       ) : pick ? (
         <div className="mt-3 rounded-xl bg-surface-raised/60 p-3">
           <p className="text-sm">
-            Vote <span className={cn("font-semibold", pick === "yes" ? "text-gain" : "text-loss")}>{pick}</span> on {change ? `changing ${change.label.toLowerCase()}` : `${p.action?.toLowerCase()} ${p.shares} ${p.symbol}`}?{mine ? ` This replaces your ${mine} vote.` : ""}
+            Vote <span className={cn("font-semibold", pick === "yes" ? "text-gain" : "text-loss")}>{pick}</span> on {change ? `changing “${change.label}”` : `${p.action?.toLowerCase()} ${p.shares} ${p.symbol}`}?{mine ? ` This replaces your ${mine} vote.` : ""}
           </p>
           <div className="mt-2.5 grid grid-cols-2 gap-2">
             <button
@@ -182,7 +182,7 @@ export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal
       <p className={cn("mt-2 text-xs", passed ? "font-semibold text-gain" : failed ? "font-semibold text-loss" : "text-subtle")}>
         {passed
           ? change
-            ? `Passed. ${change.label} is now ${change.to}.`
+            ? `Passed. “${change.label}” is now ${change.to}.`
             : "Passed. It will trade once live prices are connected."
           : failed
             ? "Not enough yes votes left to pass"

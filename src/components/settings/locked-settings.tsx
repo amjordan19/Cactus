@@ -212,7 +212,7 @@ function Row({
       {step === "review" && (
         <div className="mt-3 max-w-lg rounded-xl bg-surface-raised/60 p-3 text-sm">
           <p>
-            Propose changing <span className="font-semibold">{s.label}</span>{" "}
+            Propose changing <span className="font-semibold">&ldquo;{s.label}&rdquo;</span>{" "}
             from {currentLabel} to{" "}
             <span className="font-semibold">{nextLabel}</span>?
           </p>

@@ -49,21 +49,21 @@ export const settingsGroups: SettingsGroup[] = [
       {
         slug: "trading",
         title: "Trading",
-        description: "Margin, options and alerts for your own account.",
+        description: "Margin, options and alerts.",
         icon: BriefcaseBusiness,
         cards: individualTrading,
       },
       {
         slug: "chat",
         title: "Chat",
-        description: "Your chat notifications and filter.",
+        description: "Notifications and filter.",
         icon: MessageCircle,
         cards: individualChat,
       },
       {
         slug: "visual",
         title: "Visual",
-        description: "Light or dark mode, and a colorblind filter.",
+        description: "Light or dark, and colorblind colors.",
         icon: Eye,
         cards: individualVisual,
       },
@@ -108,7 +108,7 @@ export const clubSettingsSections: SettingsSection[] = [
   {
     slug: "voting",
     title: "Voting",
-    description: "How proposals are voted on and when votes end.",
+    description: "How votes work.",
     icon: Vote,
     scope: "club",
     cards: clubVoting,
@@ -116,7 +116,7 @@ export const clubSettingsSections: SettingsSection[] = [
   {
     slug: "purchasing",
     title: "Club purchasing",
-    description: "How passed proposals become trades, and proposal limits.",
+    description: "Trades and proposal limits.",
     icon: ShoppingCart,
     scope: "club",
     cards: clubPurchasing,
@@ -124,7 +124,7 @@ export const clubSettingsSections: SettingsSection[] = [
   {
     slug: "general",
     title: "General",
-    description: "Cash, membership, visibility and withdrawals.",
+    description: "Cash, members and privacy.",
     icon: Landmark,
     scope: "club",
     cards: clubGeneral,
@@ -132,7 +132,7 @@ export const clubSettingsSections: SettingsSection[] = [
   {
     slug: "club-chat",
     title: "Club chat",
-    description: "Rules for the club's chat.",
+    description: "The club's chat.",
     icon: MessagesSquare,
     scope: "club",
     cards: clubChat,
