@@ -1,4 +1,4 @@
-import { getPortfolioSeries, getSeries, getSymbolSeries, gaussian, mulberry32 } from "./sample-market";
+import { getPortfolioSeries, getSeries, getSymbolSeries, instruments } from "./sample-market";
 import { holding, individualHoldings, type Holding } from "./holdings";
 
 /**
@@ -24,31 +24,18 @@ export type WatchItem = {
   spark: number[];
 };
 
-function walk(seed: number, last: number, changePct: number): number[] {
-  const rand = mulberry32(seed);
-  const n = 26;
-  const open = last / (1 + changePct / 100);
-  const w = [0];
-  for (let i = 0; i < n; i++) w.push(w[i] + gaussian(rand) * 0.0025);
-  const drift = Math.log(last / open);
-  return w.map((x, i) => open * Math.exp(x - (i / n) * w[n] + (i / n) * drift));
-}
-
-const watchBase: [string, string, number, number][] = [
-  ["QQQ", "Invesco QQQ Trust", 618.42, 0.48],
-  ["AAPL", "Apple", 281.16, -0.62],
-  ["MSFT", "Microsoft", 512.9, 0.31],
-  ["NVDA", "NVIDIA", 186.34, 1.87],
-  ["VTI", "Vanguard Total Stock Market ETF", 334.75, -0.09],
-];
-
-export const watchlist: WatchItem[] = watchBase.map(([symbol, name, price, changePct], i) => ({
-  symbol,
-  name,
-  price,
-  changePct,
-  spark: walk(101 + i * 17, price, changePct),
-}));
+/** Watchlist rows, from the same sample series the charts and stock pages use. */
+export const watchlist: WatchItem[] = ["QQQ", "AAPL", "MSFT", "NVDA", "VTI"].map((symbol) => {
+  const d = getSymbolSeries(symbol, "1D");
+  const price = d[d.length - 1].v;
+  return {
+    symbol,
+    name: instruments[symbol].name,
+    price,
+    changePct: ((price - d[0].v) / d[0].v) * 100,
+    spark: d.filter((_, i) => i % 2 === 0).map((p) => p.v),
+  };
+});
 
 export type ActivityItem = {
   kind: "buy" | "sell" | "deposit" | "vote" | "join";

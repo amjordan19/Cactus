@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -11,7 +12,10 @@ import { cn } from "@/lib/cn";
 import type { ActivityItem, WatchItem } from "@/lib/sample-portfolio";
 import { Button } from "@/components/ui/button";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
 
 export function SectionTitle({
   children,
@@ -28,7 +32,15 @@ export function SectionTitle({
   );
 }
 
-export function Spark({ values, up, className }: { values: number[]; up: boolean; className?: string }) {
+export function Spark({
+  values,
+  up,
+  className,
+}: {
+  values: number[];
+  up: boolean;
+  className?: string;
+}) {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const d = values
@@ -59,7 +71,13 @@ export function Spark({ values, up, className }: { values: number[]; up: boolean
 }
 
 /** Cash available to trade, with the usual deposit action. */
-export function BuyingPower({ label = "Buying power", amount }: { label?: string; amount: number }) {
+export function BuyingPower({
+  label = "Buying power",
+  amount,
+}: {
+  label?: string;
+  amount: number;
+}) {
   return (
     <div className="flex items-center justify-between rounded-card border border-border bg-surface px-5 py-4">
       <div className="flex items-center gap-3">
@@ -68,7 +86,9 @@ export function BuyingPower({ label = "Buying power", amount }: { label?: string
         </span>
         <div>
           <p className="text-sm text-muted">{label}</p>
-          <p className="tabular text-lg font-semibold tracking-tight">{usd.format(amount)}</p>
+          <p className="tabular text-lg font-semibold tracking-tight">
+            {usd.format(amount)}
+          </p>
         </div>
       </div>
       <Button variant="secondary" size="sm" disabled>
@@ -89,24 +109,31 @@ export function Watchlist({ items }: { items: WatchItem[] }) {
         {items.map((w) => {
           const up = w.changePct >= 0;
           return (
-            <li key={w.symbol} className="flex items-center gap-3 px-5 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{w.symbol}</p>
-                <p className="truncate text-xs text-muted">{w.name}</p>
-              </div>
-              <Spark values={w.spark} up={up} />
-              <div className="w-[84px] text-right">
-                <p className="tabular text-sm font-semibold">{usd.format(w.price)}</p>
-                <span
-                  className={cn(
-                    "tabular mt-0.5 inline-block rounded-md px-1.5 py-0.5 text-xs font-semibold text-white dark:text-black",
-                    up ? "bg-gain" : "bg-loss",
-                  )}
-                >
-                  {up ? "+" : "−"}
-                  {Math.abs(w.changePct).toFixed(2)}%
-                </span>
-              </div>
+            <li key={w.symbol}>
+              <Link
+                href={`/stocks/${w.symbol}`}
+                className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-raised/60"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">{w.symbol}</p>
+                  <p className="truncate text-xs text-muted">{w.name}</p>
+                </div>
+                <Spark values={w.spark} up={up} />
+                <div className="w-[84px] text-right">
+                  <p className="tabular text-sm font-semibold">
+                    {usd.format(w.price)}
+                  </p>
+                  <span
+                    className={cn(
+                      "tabular mt-0.5 inline-block rounded-md px-1.5 py-0.5 text-xs font-semibold text-white dark:text-black",
+                      up ? "bg-gain" : "bg-loss",
+                    )}
+                  >
+                    {up ? "+" : "−"}
+                    {Math.abs(w.changePct).toFixed(2)}%
+                  </span>
+                </div>
+              </Link>
             </li>
           );
         })}
@@ -123,7 +150,13 @@ const activityIcon: Record<ActivityItem["kind"], LucideIcon> = {
   join: UserPlus,
 };
 
-export function ActivityList({ items, title = "Recent activity" }: { items: ActivityItem[]; title?: string }) {
+export function ActivityList({
+  items,
+  title = "Recent activity",
+}: {
+  items: ActivityItem[];
+  title?: string;
+}) {
   return (
     <section>
       <SectionTitle>{title}</SectionTitle>

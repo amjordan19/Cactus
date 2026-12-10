@@ -147,10 +147,13 @@ export function getBaseline(tf: Timeframe) {
 
 export type Position = { symbol: string; shares: number };
 
-export const instruments: Record<string, { name: string; ratio: number; seed: number }> = {
+export const instruments: Record<string, { name: string; ratio: number; seed: number; vol?: number }> = {
   SPY: { name: "SPDR S&P 500 ETF Trust", ratio: 1, seed: 0 },
   QQQ: { name: "Invesco QQQ Trust", ratio: 618.42 / 741.8, seed: 3 },
   VTI: { name: "Vanguard Total Stock Market ETF", ratio: 334.75 / 741.8, seed: 5 },
+  AAPL: { name: "Apple", ratio: 281.16 / 741.8, seed: 7, vol: 1.4 },
+  MSFT: { name: "Microsoft", ratio: 512.9 / 741.8, seed: 11, vol: 1.2 },
+  NVDA: { name: "NVIDIA", ratio: 186.34 / 741.8, seed: 13, vol: 2.2 },
 };
 
 const symbolCache = new Map<string, Point[]>();
@@ -164,7 +167,7 @@ export function getSymbolSeries(symbol: string, tf: Timeframe): Point[] {
   let s = base;
   if (inst.seed) {
     const rand = mulberry32(inst.seed * 97 + timeframes.indexOf(tf));
-    const vol = tf === "1D" || tf === "1W" ? 0.0012 : 0.006;
+    const vol = (tf === "1D" || tf === "1W" ? 0.0012 : 0.006) * (inst.vol ?? 1);
     const w = [0];
     for (let i = 1; i < base.length; i++) w.push(w[i - 1] + gaussian(rand) * vol);
     const end = w[w.length - 1];

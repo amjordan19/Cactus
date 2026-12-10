@@ -5,7 +5,7 @@ import { Island } from "@/components/islands/island";
 import { PostText, TradeCard } from "./feed-list-parts";
 
 
-function Post({ post }: { post: FeedPost }) {
+export function Post({ post }: { post: FeedPost }) {
   return (
     <li className="flex gap-3 px-5 py-4">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-semibold text-white dark:bg-surface-raised dark:text-foreground">

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { stockSymbols } from "@/lib/sample-stocks";
 import { cn } from "@/lib/cn";
 import { tradeQuote, type FeedPost } from "@/lib/sample-feed";
 import { instruments } from "@/lib/sample-market";
@@ -5,15 +7,23 @@ import { Spark } from "@/components/portfolio/sections";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-/** Text with $TICKER tags picked out. */
-export function PostText({ text }: { text: string }) {
+const tag = "font-semibold text-navy underline decoration-border-strong underline-offset-2 hover:decoration-navy dark:text-foreground";
+
+/** Text with $TICKER tags picked out; tags link to stock pages. */
+export function PostText({ text, links = true }: { text: string; links?: boolean }) {
   return (
     <p className="mt-2 text-[15px] leading-relaxed">
       {text.split(/(\$[A-Z]{1,5}\b)/g).map((part, i) =>
         /^\$[A-Z]+$/.test(part) ? (
-          <span key={i} className="font-semibold text-navy dark:text-foreground underline decoration-border-strong underline-offset-2">
-            {part}
-          </span>
+          links && stockSymbols.includes(part.slice(1)) ? (
+            <Link key={i} href={`/stocks/${part.slice(1)}`} className={tag}>
+              {part}
+            </Link>
+          ) : (
+            <span key={i} className={tag}>
+              {part}
+            </span>
+          )
         ) : (
           part
         ),
@@ -22,10 +32,14 @@ export function PostText({ text }: { text: string }) {
   );
 }
 
-export function TradeCard({ trade }: { trade: NonNullable<FeedPost["trade"]> }) {
+export function TradeCard({ trade, link = true }: { trade: NonNullable<FeedPost["trade"]>; link?: boolean }) {
   const q = tradeQuote(trade.symbol);
+  const Box = link ? Link : "div";
   return (
-    <div className="mt-3 flex items-center gap-3 rounded-xl border border-border bg-surface-raised/40 px-4 py-3">
+    <Box
+      href={`/stocks/${trade.symbol}`}
+      className="mt-3 flex items-center gap-3 rounded-xl border border-border bg-surface-raised/40 px-4 py-3 transition-colors hover:border-border-strong"
+    >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy text-[10px] font-bold text-white dark:bg-foreground dark:text-black">
         {trade.symbol}
       </span>
@@ -43,7 +57,7 @@ export function TradeCard({ trade }: { trade: NonNullable<FeedPost["trade"]> }) 
           {Math.abs(q.pct).toFixed(2)}% today
         </p>
       </div>
-    </div>
+    </Box>
   );
 }
 

@@ -32,9 +32,9 @@ export function SharedPost({ postId }: { postId: string }) {
         <span className="font-semibold text-foreground">{post.author}</span> · Feed
       </p>
       <div className="line-clamp-4 text-sm [&>p]:mt-1 [&>p]:text-sm">
-        <PostText text={post.text} />
+        <PostText text={post.text} links={false} />
       </div>
-      {post.trade && <TradeCard trade={post.trade} />}
+      {post.trade && <TradeCard trade={post.trade} link={false} />}
     </Link>
   );
 }
