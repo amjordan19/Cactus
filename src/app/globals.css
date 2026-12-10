@@ -40,25 +40,29 @@
   --ring: var(--brand-navy);
 }
 
-/* Dark mode, chosen in Settings > Visual. */
+/*
+ * Dark mode, chosen in Settings > Visual. Near-black neutral greys, not navy.
+ * Depth comes from lighter surfaces rather than shadows, text is off-white
+ * to cut glare, and green/red are desaturated so they don't vibrate on black.
+ */
 :root[data-theme="dark"] {
-  --background: #0b0b26;
-  --sidebar: #0e0e2e;
-  --surface: #121238;
-  --surface-raised: #1a1a48;
-  --surface-hover: #222254;
-  --border: #24245e;
-  --border-strong: #35357c;
-  --foreground: #ececf8;
-  --muted: #a3a3cc;
-  --subtle: #70709f;
-  --accent: #ececf8;
-  --accent-foreground: #0b0b26;
-  --gain: var(--brand-green);
-  --loss: var(--brand-red);
-  --warning: #f5b84a;
-  --info: #8f9bff;
-  --ring: var(--brand-green);
+  --background: #0b0b0d;
+  --sidebar: #0f0f12;
+  --surface: #141417;
+  --surface-raised: #1c1c20;
+  --surface-hover: #242429;
+  --border: #26262b;
+  --border-strong: #36363d;
+  --foreground: #e8e8ec;
+  --muted: #a0a0a9;
+  --subtle: #6e6e78;
+  --accent: #e8e8ec;
+  --accent-foreground: #0b0b0d;
+  --gain: #4ab878;
+  --loss: #e0605a;
+  --warning: #d4a548;
+  --info: #8b96f0;
+  --ring: #e8e8ec;
   color-scheme: dark;
 }
 
@@ -68,8 +72,8 @@
   --loss: #d97706;
 }
 :root[data-theme="dark"][data-colorblind="on"] {
-  --gain: #5aa2ff;
-  --loss: #ffa53d;
+  --gain: #5b9be8;
+  --loss: #e29a45;
 }
 
 @theme inline {

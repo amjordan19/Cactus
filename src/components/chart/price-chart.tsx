@@ -149,7 +149,7 @@ export function PriceChart({
           <div
             data-c="dot"
             className={cn(
-              "pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface shadow-[0_2px_8px_rgba(11,11,38,0.35)]",
+              "pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface shadow-[0_2px_8px_rgba(11,11,38,0.35)] dark:shadow-none",
               hover === null && "hidden",
             )}
             style={{ left: `${r.xPct}%`, top: `${r.yPct}%`, background: m.stroke }}
