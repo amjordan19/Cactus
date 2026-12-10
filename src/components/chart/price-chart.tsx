@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { attachScrub } from "@/lib/chart-gesture";
 import { cn } from "@/lib/cn";
 import { CHART_H, CHART_W, buildChart, readout } from "@/lib/chart-model";
 import { timeframes, type Position, type Timeframe } from "@/lib/sample-market";
@@ -28,11 +29,23 @@ export function PriceChart({
   const m = useMemo(() => buildChart(tf, positions), [tf, positions]);
   const r = readout(m, hover);
 
-  function onMove(e: React.PointerEvent<HTMLDivElement>) {
-    const box = e.currentTarget.getBoundingClientRect();
-    const f = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
-    setHover(Math.round(f * (m.series.length - 1)));
-  }
+  const plotRef = useRef<HTMLDivElement>(null);
+  const points = useRef(m.series.length);
+  useEffect(() => {
+    points.current = m.series.length;
+  }, [m]);
+  useEffect(() => {
+    const el = plotRef.current;
+    if (!el) return;
+    return attachScrub(el, {
+      scrub: (x) => {
+        const box = el.getBoundingClientRect();
+        const f = Math.min(1, Math.max(0, (x - box.left) / box.width));
+        setHover(Math.round(f * (points.current - 1)));
+      },
+      end: () => setHover(null),
+    });
+  }, []);
 
   return (
     <section
@@ -82,11 +95,8 @@ export function PriceChart({
       {/* Plot: just the line. The time of the scrubbed point floats above it. */}
       <div
         data-c="plot"
-        className="relative mt-12 h-60 touch-none sm:h-80"
-        onPointerMove={onMove}
-        onPointerDown={onMove}
-        onPointerLeave={() => setHover(null)}
-        onPointerUp={(e) => e.pointerType !== "mouse" && setHover(null)}
+        ref={plotRef}
+        className="relative mt-12 h-60 touch-pan-y sm:h-80"
       >
         <div
           data-c="tip"
