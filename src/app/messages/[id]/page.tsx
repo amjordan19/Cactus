@@ -16,13 +16,5 @@ export default async function ConversationPage({ params }: PageProps<"/messages/
   const { id } = await params;
   const c = getConversation(id);
   if (!c) notFound();
-  return (
-    <>
-      <ChatView c={c} clubHref={c.kind === "club" ? `/clubs/${c.id}` : undefined} />
-      <p className="mx-auto mt-3 max-w-2xl text-xs text-subtle">
-        Sample chat. Sending messages comes later.
-        {c.kind === "club" && " Turn proposals off in Settings, Club chat."}
-      </p>
-    </>
-  );
+  return <ChatView c={c} clubHref={c.kind === "club" ? `/clubs/${c.id}` : undefined} />;
 }
