@@ -7,7 +7,7 @@ import { PostCard } from "@/components/social/post-card";
 import { Island } from "@/components/islands/island";
 import { chatTargets } from "@/lib/sample-chats";
 import { getStock, stockSymbols } from "@/lib/sample-stocks";
-import { liveCompanyNews, liveQuote } from "@/lib/finnhub";
+import { liveCompanyNews, liveQuote, updatedLabel } from "@/lib/finnhub";
 import { news as sampleNews } from "@/lib/sample-news";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -28,7 +28,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
   const s = getStock(symbol.toUpperCase());
   if (!s) notFound();
   const [quote, liveNews] = await Promise.all([liveQuote(s.symbol), liveCompanyNews(s.symbol)]);
-  const stockNews = liveNews ?? sampleNews.filter((n) => n.symbol === s.symbol);
+  const stockNews = liveNews?.items ?? sampleNews.filter((n) => n.symbol === s.symbol);
   const stats: [string, string][] = quote
     ? [
         ["Price", usd.format(quote.price)],
@@ -62,7 +62,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0 space-y-10">
           <section>
-            <SectionTitle aside={quote ? "Live price · other stats sample" : "Sample data"}>Stats</SectionTitle>
+            <SectionTitle aside={quote ? `Price ${updatedLabel(quote.at).replace("Updated", "updated")} · rest sample` : "Sample data"}>Stats</SectionTitle>
             <dl className="grid grid-cols-2 gap-x-6 rounded-card border border-border bg-surface px-5 py-2 sm:grid-cols-3">
               {stats.map(([k, v]) => (
                 <div key={k} className="border-t border-border py-3 [&:nth-child(-n+2)]:border-t-0 sm:[&:nth-child(3)]:border-t-0">
@@ -74,7 +74,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
           </section>
           {stockNews.length > 0 && (
             <section>
-              <SectionTitle aside={liveNews ? "Live" : "Sample data"}>News</SectionTitle>
+              <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : "Sample data"}>News</SectionTitle>
               <Island name="NewsList" props={{ items: stockNews }} />
             </section>
           )}

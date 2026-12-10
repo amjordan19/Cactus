@@ -6,7 +6,7 @@ import { ClubTile } from "@/components/portfolio/club-cards";
 import { TotalCard } from "@/components/portfolio/total-card";
 import { Island } from "@/components/islands/island";
 import { news } from "@/lib/sample-news";
-import { liveMarketNews, liveQuote } from "@/lib/finnhub";
+import { liveMarketNews, liveQuote, updatedLabel } from "@/lib/finnhub";
 import { individualHoldings } from "@/lib/holdings";
 import { clubs, individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
 
@@ -18,7 +18,7 @@ export default async function IndividualPage() {
     liveMarketNews(),
     Promise.all(watchlist.map((w) => liveQuote(w.symbol))),
   ]);
-  const live = quotes.some(Boolean);
+  const firstQuote = quotes.find(Boolean);
   const watch = watchlist.map((w, i) => {
     const q = quotes[i];
     return q ? { ...w, price: q.price, changePct: q.changePct } : w;
@@ -50,10 +50,10 @@ export default async function IndividualPage() {
           </section>
         </div>
         <div className="min-w-0 space-y-10">
-          <Watchlist items={watch} live={live} />
+          <Watchlist items={watch} live={firstQuote ? updatedLabel(firstQuote.at) : undefined} />
           <section>
-            <SectionTitle aside={liveNews ? "Live" : "Sample data"}>News</SectionTitle>
-            <Island name="NewsList" props={{ items: liveNews ?? news }} />
+            <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : "Sample data"}>News</SectionTitle>
+            <Island name="NewsList" props={{ items: liveNews?.items ?? news }} />
           </section>
         </div>
       </div>

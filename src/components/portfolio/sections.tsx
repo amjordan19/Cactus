@@ -101,10 +101,10 @@ export function BuyingPower({
 }
 
 /** Tickers you follow, Robinhood-style: sparkline and a colored change pill. */
-export function Watchlist({ items, live = false }: { items: WatchItem[]; live?: boolean }) {
+export function Watchlist({ items, live }: { items: WatchItem[]; live?: string }) {
   return (
     <section>
-      <SectionTitle aside={live ? "Live prices" : "Sample data"}>Watchlist</SectionTitle>
+      <SectionTitle aside={live ?? "Sample data"}>Watchlist</SectionTitle>
       <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
         {items.map((w) => {
           const up = w.changePct >= 0;

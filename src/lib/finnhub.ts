@@ -33,29 +33,35 @@ const toNews = (n: RawNews, symbol?: string): NewsItem => ({
   url: n.url,
 });
 
+export type LiveNews = { items: NewsItem[]; at: number };
+
+/** "Updated 6:21 PM ET" for a fetch time. */
+export const updatedLabel = (at: number) =>
+  `Updated ${new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET`;
+
 /** Top market headlines. */
-export async function liveMarketNews(limit = 6): Promise<NewsItem[] | null> {
+export async function liveMarketNews(limit = 6): Promise<LiveNews | null> {
   "use cache";
   cacheLife("minutes");
   const raw = await get<RawNews[]>("/news", { category: "general" });
   if (!Array.isArray(raw) || !raw.length) return null;
-  return raw.filter((n) => n.headline).slice(0, limit).map((n) => toNews(n));
+  return { items: raw.filter((n) => n.headline).slice(0, limit).map((n) => toNews(n)), at: Date.now() };
 }
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Recent headlines about one company or fund (last 7 days). */
-export async function liveCompanyNews(symbol: string, limit = 5): Promise<NewsItem[] | null> {
+export async function liveCompanyNews(symbol: string, limit = 5): Promise<LiveNews | null> {
   "use cache";
   cacheLife("minutes");
   const to = new Date();
   const from = new Date(to.getTime() - 7 * 86400000);
   const raw = await get<RawNews[]>("/company-news", { symbol, from: ymd(from), to: ymd(to) });
   if (!Array.isArray(raw) || !raw.length) return null;
-  return raw.filter((n) => n.headline).slice(0, limit).map((n) => toNews(n, symbol));
+  return { items: raw.filter((n) => n.headline).slice(0, limit).map((n) => toNews(n, symbol)), at: to.getTime() };
 }
 
-export type Quote = { price: number; change: number; changePct: number; open: number; high: number; low: number; prevClose: number };
+export type Quote = { at: number; price: number; change: number; changePct: number; open: number; high: number; low: number; prevClose: number };
 
 /** Latest price for a symbol. */
 export async function liveQuote(symbol: string): Promise<Quote | null> {
@@ -63,5 +69,5 @@ export async function liveQuote(symbol: string): Promise<Quote | null> {
   cacheLife("minutes");
   const q = await get<{ c: number; d: number; dp: number; o: number; h: number; l: number; pc: number }>("/quote", { symbol });
   if (!q || !q.c) return null;
-  return { price: q.c, change: q.d, changePct: q.dp, open: q.o, high: q.h, low: q.l, prevClose: q.pc };
+  return { at: Date.now(), price: q.c, change: q.d, changePct: q.dp, open: q.o, high: q.h, low: q.l, prevClose: q.pc };
 }
