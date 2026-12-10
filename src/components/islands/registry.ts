@@ -5,10 +5,12 @@ import { ChatVote } from "@/components/messages/chat-vote";
 import { InboxList } from "@/components/messages/inbox-list";
 import { ProposalForm } from "@/components/proposals/proposal-form";
 import { AllProposals, ClubProposals } from "@/components/proposals/club-proposals";
+import { SettingsForm } from "@/components/settings/settings-form";
+import { ChatRules } from "@/components/messages/chat-rules";
 
 /**
  * Interactive pieces of a page. In the app they are normal client components;
  * the single-file mockup mounts the same components from data-island markers.
  */
-export const islands = { SendToChat, ChatLive, ChatComposer, ChatVote, InboxList, ProposalForm, ClubProposals, AllProposals };
+export const islands = { SendToChat, ChatLive, ChatComposer, ChatVote, InboxList, ProposalForm, ClubProposals, AllProposals, SettingsForm, ChatRules };
 export type IslandName = keyof typeof islands;

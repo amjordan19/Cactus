@@ -1,17 +1,17 @@
 import { STORAGE_KEY } from "./settings-schema";
 
 /** Saved setting choices, keyed by setting id. Browser-only for now. */
-export function readSaved(): Record<string, string> {
+export function readSaved(key: string = STORAGE_KEY): Record<string, string> {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
+    return JSON.parse(localStorage.getItem(key) ?? "{}");
   } catch {
     return {};
   }
 }
 
-export function writeSaved(values: Record<string, string>) {
+export function writeSaved(values: Record<string, string>, key: string = STORAGE_KEY) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+    localStorage.setItem(key, JSON.stringify(values));
   } catch {
     // Storage can be unavailable (private mode); choices then last for the visit.
   }
@@ -22,8 +22,6 @@ export function applyVisualSettings(values: Record<string, string>) {
   const root = document.documentElement;
   root.dataset.theme = values["me.mode"] === "dark" ? "dark" : "light";
   root.dataset.colorblind = values["me.colorblind"] === "on" ? "on" : "off";
-  // Club chat: hide proposal and vote cards when "Proposals in chat" is off.
-  root.dataset.chatProposals = values["club.chat.proposals"] === "no" ? "no" : "yes";
 }
 
 /**
@@ -32,4 +30,7 @@ export function applyVisualSettings(values: Record<string, string>) {
  */
 export const visualBootScript = `try{var v=JSON.parse(localStorage.getItem(${JSON.stringify(
   STORAGE_KEY,
-)})||"{}");var r=document.documentElement;r.dataset.theme=v["me.mode"]==="dark"?"dark":"light";r.dataset.colorblind=v["me.colorblind"]==="on"?"on":"off";r.dataset.chatProposals=v["club.chat.proposals"]==="no"?"no":"yes"}catch(e){}`;
+)})||"{}");var r=document.documentElement;r.dataset.theme=v["me.mode"]==="dark"?"dark":"light";r.dataset.colorblind=v["me.colorblind"]==="on"?"on":"off"}catch(e){}`;
+
+/** Each club keeps its own settings, saved under its own key. */
+export const clubSettingsKey = (slug: string) => `cactus.club.${slug}.v1`;

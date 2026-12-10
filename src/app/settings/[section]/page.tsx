@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { SettingsForm } from "@/components/settings/settings-form";
+import { Island } from "@/components/islands/island";
 import {
   SettingsGroupCard,
   SettingsRow,
@@ -45,15 +45,8 @@ export default async function SettingsSectionPage({
         <p className="mt-1 text-sm text-muted">{section.description}</p>
       </div>
 
-      {section.scope === "club" && (
-        <p className="rounded-lg bg-surface-raised px-4 py-3 text-sm text-muted">
-          These apply to your club. For now they save on this device. Once voting
-          is built, changes will follow the club&apos;s settings-change rule.
-        </p>
-      )}
-
       {section.cards ? (
-        <SettingsForm cards={section.cards} />
+        <Island name="SettingsForm" props={{ cards: section.cards }} />
       ) : section.planned && section.planned.length > 0 ? (
         <SettingsGroupCard>
           {section.planned.map((item) => (

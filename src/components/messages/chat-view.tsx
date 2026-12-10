@@ -71,7 +71,8 @@ function Line({ item, c, prev }: { item: ChatItem; c: Conversation; prev?: ChatI
 export function ChatView({ c }: { c: Conversation }) {
   const club = c.kind === "club";
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-background lg:left-64">
+    <div data-conv={c.id} className="fixed inset-0 z-40 flex flex-col bg-background lg:left-64">
+      {club && <Island name="ChatRules" props={{ slug: c.id }} />}
       <header className="border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-3 sm:px-6">
           <Link href="/messages" aria-label="All messages" className="rounded-full p-2 text-foreground hover:bg-surface-raised">

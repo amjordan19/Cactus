@@ -44,43 +44,6 @@ export type SettingsGroup = {
 
 export const settingsGroups: SettingsGroup[] = [
   {
-    label: "Club settings",
-    sections: [
-      {
-        slug: "voting",
-        title: "Voting",
-        description: "How proposals are voted on and when votes end.",
-        icon: Vote,
-        scope: "club",
-        cards: clubVoting,
-      },
-      {
-        slug: "purchasing",
-        title: "Club purchasing",
-        description: "How passed proposals become trades, and proposal limits.",
-        icon: ShoppingCart,
-        scope: "club",
-        cards: clubPurchasing,
-      },
-      {
-        slug: "general",
-        title: "General",
-        description: "Cash, membership, visibility and withdrawals.",
-        icon: Landmark,
-        scope: "club",
-        cards: clubGeneral,
-      },
-      {
-        slug: "club-chat",
-        title: "Club chat",
-        description: "Rules for the club's chat.",
-        icon: MessagesSquare,
-        scope: "club",
-        cards: clubChat,
-      },
-    ],
-  },
-  {
     label: "Individual settings",
     sections: [
       {
@@ -115,7 +78,10 @@ export const settingsGroups: SettingsGroup[] = [
         description: "Your name, photo and how clubmates see you.",
         icon: User,
         planned: [
-          { label: "Display name", description: "Shown on votes and proposals." },
+          {
+            label: "Display name",
+            description: "Shown on votes and proposals.",
+          },
           { label: "Photo", description: "Appears next to your activity." },
         ],
       },
@@ -127,10 +93,49 @@ export const settingsGroups: SettingsGroup[] = [
         planned: [
           { label: "Email", description: "Used to sign in and for notices." },
           { label: "Password", description: "Change your password." },
-          { label: "Two-factor authentication", description: "Add a second step at sign-in." },
+          {
+            label: "Two-factor authentication",
+            description: "Add a second step at sign-in.",
+          },
         ],
       },
     ],
+  },
+];
+
+/** Club rules. Each club has its own copy, at /clubs/<club>/settings. */
+export const clubSettingsSections: SettingsSection[] = [
+  {
+    slug: "voting",
+    title: "Voting",
+    description: "How proposals are voted on and when votes end.",
+    icon: Vote,
+    scope: "club",
+    cards: clubVoting,
+  },
+  {
+    slug: "purchasing",
+    title: "Club purchasing",
+    description: "How passed proposals become trades, and proposal limits.",
+    icon: ShoppingCart,
+    scope: "club",
+    cards: clubPurchasing,
+  },
+  {
+    slug: "general",
+    title: "General",
+    description: "Cash, membership, visibility and withdrawals.",
+    icon: Landmark,
+    scope: "club",
+    cards: clubGeneral,
+  },
+  {
+    slug: "club-chat",
+    title: "Club chat",
+    description: "Rules for the club's chat.",
+    icon: MessagesSquare,
+    scope: "club",
+    cards: clubChat,
   },
 ];
 

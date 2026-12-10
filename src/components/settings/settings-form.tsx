@@ -27,25 +27,25 @@ function visible(showIf: ShowIf | undefined, values: Values, all: Setting[]) {
  *
  * data-* attributes mirror the logic for the standalone mockup; keep them.
  */
-export function SettingsForm({ cards }: { cards: SettingsCard[] }) {
+export function SettingsForm({ cards, storageKey = STORAGE_KEY }: { cards: SettingsCard[]; storageKey?: string }) {
   const all = cards.flatMap((c) => c.settings);
   const [values, setValues] = useState<Values>({});
 
   useEffect(() => {
     // Load saved choices after hydration so server and client HTML match.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setValues(readSaved());
-  }, []);
+    setValues(readSaved(storageKey));
+  }, [storageKey]);
 
   function set(id: string, value: string) {
-    const next = { ...readSaved(), [id]: value };
-    writeSaved(next);
+    const next = { ...readSaved(storageKey), [id]: value };
+    writeSaved(next, storageKey);
     setValues(next);
-    applyVisualSettings(next);
+    if (storageKey === STORAGE_KEY) applyVisualSettings(next);
   }
 
   return (
-    <div className="space-y-8" data-settings-form={STORAGE_KEY}>
+    <div className="space-y-8" data-settings-form={storageKey}>
       {cards.map((card, ci) => (
         <section key={ci} className="space-y-3">
           {(card.title || card.description) && (

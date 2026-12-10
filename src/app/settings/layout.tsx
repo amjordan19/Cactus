@@ -9,7 +9,7 @@ export default function SettingsLayout({
     <>
       <PageHeader
         title="Settings"
-        description="Manage your account, clubs and trading preferences."
+        description="Your own account and preferences. Each club's rules are in that club's settings."
       />
       <div className="grid gap-8 lg:grid-cols-[220px_1fr] lg:gap-12">
         <Suspense>
