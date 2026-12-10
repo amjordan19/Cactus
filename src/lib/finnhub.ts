@@ -1,0 +1,67 @@
+import { cacheLife } from "next/cache";
+import type { NewsItem } from "./sample-news";
+
+/**
+ * Live market data from Finnhub, called only on the server so the key never
+ * reaches the browser. Set FINNHUB_API_KEY in .env.local. Every function
+ * returns null when there is no key or the request fails, and callers fall
+ * back to sample data.
+ */
+const BASE = process.env.FINNHUB_BASE_URL ?? "https://finnhub.io/api/v1";
+
+async function get<T>(path: string, params: Record<string, string>): Promise<T | null> {
+  const key = process.env.FINNHUB_API_KEY;
+  if (!key) return null;
+  try {
+    const qs = new URLSearchParams({ ...params, token: key });
+    const res = await fetch(`${BASE}${path}?${qs}`, { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+type RawNews = { id: number; headline: string; source: string; datetime: number; url: string; related?: string; summary?: string };
+
+const toNews = (n: RawNews, symbol?: string): NewsItem => ({
+  id: `fh-${n.id}`,
+  symbol: symbol ?? (n.related?.split(",")[0] || undefined),
+  headline: n.headline,
+  source: n.source,
+  at: n.datetime * 1000,
+  url: n.url,
+});
+
+/** Top market headlines. */
+export async function liveMarketNews(limit = 6): Promise<NewsItem[] | null> {
+  "use cache";
+  cacheLife("minutes");
+  const raw = await get<RawNews[]>("/news", { category: "general" });
+  if (!Array.isArray(raw) || !raw.length) return null;
+  return raw.filter((n) => n.headline).slice(0, limit).map((n) => toNews(n));
+}
+
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Recent headlines about one company or fund (last 7 days). */
+export async function liveCompanyNews(symbol: string, limit = 5): Promise<NewsItem[] | null> {
+  "use cache";
+  cacheLife("minutes");
+  const to = new Date();
+  const from = new Date(to.getTime() - 7 * 86400000);
+  const raw = await get<RawNews[]>("/company-news", { symbol, from: ymd(from), to: ymd(to) });
+  if (!Array.isArray(raw) || !raw.length) return null;
+  return raw.filter((n) => n.headline).slice(0, limit).map((n) => toNews(n, symbol));
+}
+
+export type Quote = { price: number; change: number; changePct: number; open: number; high: number; low: number; prevClose: number };
+
+/** Latest price for a symbol. */
+export async function liveQuote(symbol: string): Promise<Quote | null> {
+  "use cache";
+  cacheLife("minutes");
+  const q = await get<{ c: number; d: number; dp: number; o: number; h: number; l: number; pc: number }>("/quote", { symbol });
+  if (!q || !q.c) return null;
+  return { price: q.c, change: q.d, changePct: q.dp, open: q.o, high: q.h, low: q.l, prevClose: q.pc };
+}

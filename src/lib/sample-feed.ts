@@ -12,6 +12,8 @@ export type FeedPost = {
   trade?: { action: "Bought" | "Sold"; symbol: string; shares: number };
   /** A shared news story (see sample-news). */
   newsId?: string;
+  /** A shared story copied into the post (your own shares). */
+  news?: import("./sample-news").NewsItem;
   likes: number;
   reposts: number;
   comments: number;

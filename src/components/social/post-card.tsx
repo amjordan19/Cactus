@@ -17,11 +17,11 @@ export function PostCard({
   actions,
   repostedBy,
 }: {
-  post: Pick<FeedPost, "author" | "handle" | "time" | "text" | "club" | "trade" | "newsId">;
+  post: Pick<FeedPost, "author" | "handle" | "time" | "text" | "club" | "trade" | "newsId" | "news">;
   actions: React.ReactNode;
   repostedBy?: string;
 }) {
-  const news = getNews(post.newsId);
+  const news = post.news ?? getNews(post.newsId);
   const me = post.handle === "you";
   return (
     <li className="px-5 py-4">
@@ -62,10 +62,10 @@ export function PostCard({
 }
 
 /** $TICKERs a post is about: tags in its text, its trade and its news. */
-export function postTickers(post: Pick<FeedPost, "text" | "trade" | "newsId">) {
+export function postTickers(post: Pick<FeedPost, "text" | "trade" | "newsId" | "news">) {
   const set = new Set((post.text.match(/\$[A-Z]{1,5}\b/g) ?? []).map((t) => t.slice(1)));
   if (post.trade) set.add(post.trade.symbol);
-  const n = getNews(post.newsId);
-  if (n) set.add(n.symbol);
+  const n = post.news ?? getNews(post.newsId);
+  if (n?.symbol) set.add(n.symbol);
   return [...set];
 }

@@ -1,11 +1,25 @@
 /** Sample headlines for the News section until a news source is connected. */
 export type NewsItem = {
   id: string;
-  symbol: string;
+  /** The stock it's about, when known. */
+  symbol?: string;
   headline: string;
   source: string;
-  time: string;
+  /** Sample items carry a ready label; live ones carry a timestamp. */
+  time?: string;
+  at?: number;
+  /** Link to the full story (live news). */
+  url?: string;
 };
+
+/** "25m", "3h", "Dec 8" for a live story, or the sample label. */
+export function newsTime(n: NewsItem, now?: number) {
+  if (n.time || !n.at) return n.time ?? "";
+  const m = Math.max(0, Math.round(((now ?? Date.now()) - n.at) / 60000));
+  if (m < 60) return `${m}m`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `${h}h` : new Date(n.at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
 
 export const news: NewsItem[] = [
   {

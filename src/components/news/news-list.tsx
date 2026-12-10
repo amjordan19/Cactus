@@ -5,6 +5,19 @@ import { useState } from "react";
 import { Check, Share2 } from "lucide-react";
 import { addPost } from "@/lib/local-store";
 import type { NewsItem } from "@/lib/sample-news";
+import { NewsTime } from "./news-time";
+
+function Story({ n }: { n: NewsItem }) {
+  return (
+    <>
+      <p className="text-sm leading-snug font-semibold">{n.headline}</p>
+      <p className="mt-1 text-xs text-muted">
+        {n.symbol && <span className="font-semibold text-foreground">{n.symbol} · </span>}
+        {n.source} · <NewsTime item={n} />
+      </p>
+    </>
+  );
+}
 
 /** Home page News: headlines for your stocks, each shareable to your feed. */
 export function NewsList({ items }: { items: NewsItem[] }) {
@@ -12,9 +25,9 @@ export function NewsList({ items }: { items: NewsItem[] }) {
   const [shared, setShared] = useState<string[]>([]);
   const [text, setText] = useState("");
 
-  function share(id: string) {
-    addPost({ newsId: id, text: text.trim() });
-    setShared((s) => [...s, id]);
+  function share(n: NewsItem) {
+    addPost({ news: n, text: text.trim() });
+    setShared((s) => [...s, n.id]);
     setSharing(null);
     setText("");
   }
@@ -24,12 +37,15 @@ export function NewsList({ items }: { items: NewsItem[] }) {
       {items.map((n) => (
         <li key={n.id} className="px-5 py-3.5">
           <div className="flex items-start gap-3">
-            <Link href={`/stocks/${n.symbol}`} className="min-w-0 flex-1">
-              <p className="text-sm leading-snug font-semibold">{n.headline}</p>
-              <p className="mt-1 text-xs text-muted">
-                <span className="font-semibold text-foreground">{n.symbol}</span> · {n.source} · {n.time}
-              </p>
-            </Link>
+            {n.url ? (
+              <a href={n.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
+                <Story n={n} />
+              </a>
+            ) : (
+              <Link href={n.symbol ? `/stocks/${n.symbol}` : "/social"} className="min-w-0 flex-1">
+                <Story n={n} />
+              </Link>
+            )}
             {shared.includes(n.id) ? (
               <Link href="/social" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-gain">
                 <Check className="size-3.5" /> Shared
@@ -54,7 +70,7 @@ export function NewsList({ items }: { items: NewsItem[] }) {
               className="mt-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                share(n.id);
+                share(n);
               }}
             >
               <textarea

@@ -17,6 +17,13 @@ npm run build   # production build
 npm run lint
 ```
 
+### Live news and prices (optional)
+
+News and quotes come from [Finnhub](https://finnhub.io). Copy `.env.example`
+to `.env.local` and set `FINNHUB_API_KEY`. The key is read on the server only
+and never sent to the browser. Without a key, or if a request fails, the app
+uses sample data. Charts, holdings and paper trades still use sample prices.
+
 ## Project layout
 
 ```

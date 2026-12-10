@@ -7,6 +7,8 @@ import { PostCard } from "@/components/social/post-card";
 import { Island } from "@/components/islands/island";
 import { chatTargets } from "@/lib/sample-chats";
 import { getStock, stockSymbols } from "@/lib/sample-stocks";
+import { liveCompanyNews, liveQuote } from "@/lib/finnhub";
+import { news as sampleNews } from "@/lib/sample-news";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -25,6 +27,19 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
   const { symbol } = await params;
   const s = getStock(symbol.toUpperCase());
   if (!s) notFound();
+  const [quote, liveNews] = await Promise.all([liveQuote(s.symbol), liveCompanyNews(s.symbol)]);
+  const stockNews = liveNews ?? sampleNews.filter((n) => n.symbol === s.symbol);
+  const stats: [string, string][] = quote
+    ? [
+        ["Price", usd.format(quote.price)],
+        ["Today", `${quote.change >= 0 ? "+" : "−"}${usd.format(Math.abs(quote.change))} (${quote.changePct.toFixed(2)}%)`],
+        ["Open", usd.format(quote.open)],
+        ["Day high", usd.format(quote.high)],
+        ["Day low", usd.format(quote.low)],
+        ["Prev close", usd.format(quote.prevClose)],
+        ...s.stats.filter(([k]) => !["Open", "Today's high", "Today's low", "Previous close", "52-week high", "52-week low"].includes(k)),
+      ]
+    : s.stats;
 
   return (
     <>
@@ -47,9 +62,9 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0 space-y-10">
           <section>
-            <SectionTitle aside="Sample data">Stats</SectionTitle>
+            <SectionTitle aside={quote ? "Live price · other stats sample" : "Sample data"}>Stats</SectionTitle>
             <dl className="grid grid-cols-2 gap-x-6 rounded-card border border-border bg-surface px-5 py-2 sm:grid-cols-3">
-              {s.stats.map(([k, v]) => (
+              {stats.map(([k, v]) => (
                 <div key={k} className="border-t border-border py-3 [&:nth-child(-n+2)]:border-t-0 sm:[&:nth-child(3)]:border-t-0">
                   <dt className="text-xs text-muted">{k}</dt>
                   <dd className="tabular mt-0.5 text-sm font-semibold">{v}</dd>
@@ -57,6 +72,12 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
               ))}
             </dl>
           </section>
+          {stockNews.length > 0 && (
+            <section>
+              <SectionTitle aside={liveNews ? "Live" : "Sample data"}>News</SectionTitle>
+              <Island name="NewsList" props={{ items: stockNews }} />
+            </section>
+          )}
           <section>
             <SectionTitle>About</SectionTitle>
             <p className="text-[15px] leading-relaxed text-foreground">{s.about}</p>

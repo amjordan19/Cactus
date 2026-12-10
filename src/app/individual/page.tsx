@@ -6,13 +6,23 @@ import { ClubTile } from "@/components/portfolio/club-cards";
 import { TotalCard } from "@/components/portfolio/total-card";
 import { Island } from "@/components/islands/island";
 import { news } from "@/lib/sample-news";
+import { liveMarketNews, liveQuote } from "@/lib/finnhub";
 import { individualHoldings } from "@/lib/holdings";
 import { clubs, individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
 
 export const metadata = { title: "Individual" };
 
 /** Your own paper portfolio, separate from any club. */
-export default function IndividualPage() {
+export default async function IndividualPage() {
+  const [liveNews, quotes] = await Promise.all([
+    liveMarketNews(),
+    Promise.all(watchlist.map((w) => liveQuote(w.symbol))),
+  ]);
+  const live = quotes.some(Boolean);
+  const watch = watchlist.map((w, i) => {
+    const q = quotes[i];
+    return q ? { ...w, price: q.price, changePct: q.changePct } : w;
+  });
   return (
     <>
       <div className="mb-8">
@@ -40,10 +50,10 @@ export default function IndividualPage() {
           </section>
         </div>
         <div className="min-w-0 space-y-10">
-          <Watchlist items={watchlist} />
+          <Watchlist items={watch} live={live} />
           <section>
-            <SectionTitle aside="Sample data">News</SectionTitle>
-            <Island name="NewsList" props={{ items: news }} />
+            <SectionTitle aside={liveNews ? "Live" : "Sample data"}>News</SectionTitle>
+            <Island name="NewsList" props={{ items: liveNews ?? news }} />
           </section>
         </div>
       </div>

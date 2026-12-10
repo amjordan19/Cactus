@@ -34,7 +34,15 @@ export type StoredProposal = {
 };
 
 /** A post you made on your feed, e.g. sharing a news story with a comment. */
-export type MyPost = { id: string; at: number; text: string; newsId?: string; repostOf?: string };
+export type MyPost = {
+  id: string;
+  at: number;
+  text: string;
+  newsId?: string;
+  /** A copy of a shared story, so live news still shows after it rolls off. */
+  news?: import("./sample-news").NewsItem;
+  repostOf?: string;
+};
 
 /** A comment you left on a feed post (sample or your own). */
 export type MyComment = { id: string; at: number; postId: string; text: string };
@@ -121,7 +129,7 @@ export function addProposal(p: Omit<StoredProposal, "id" | "at">) {
 }
 
 /** Posts to your feed (this device only for now). Returns its id. */
-export function addPost(p: { text: string; newsId?: string }) {
+export function addPost(p: Omit<MyPost, "id" | "at">) {
   const d = read();
   const id = newId();
   write({ ...d, posts: [...d.posts, { ...p, id, at: Date.now() }] });

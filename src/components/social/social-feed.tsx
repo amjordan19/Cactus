@@ -47,7 +47,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
           key: p.id,
           at: p.at,
           mine: true,
-          post: { id: p.id, author: "You", handle: "you", time: ago(p.at), text: p.text, newsId: p.newsId, likes: 0, reposts: 0, comments: 0 },
+          post: { id: p.id, author: "You", handle: "you", time: ago(p.at), text: p.text, newsId: p.newsId, news: p.news, likes: 0, reposts: 0, comments: 0 },
         };
       })
       .filter((r): r is Row => r !== null),
