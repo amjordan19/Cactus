@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { combinedTotal, type TotalPart } from "@/lib/sample-portfolio";
 
@@ -31,50 +31,60 @@ export function TotalCard() {
           <ChevronDown className="size-5 transition-transform group-open:rotate-180" />
         </span>
       </summary>
-      <Group title="Investments" total={t.investedTotal} parts={t.invested} />
-      <Group title="Cash" total={t.cashTotal} parts={t.cash} />
-      <p className="border-t border-border px-5 py-2.5 text-xs text-subtle">
-        Club shares are split evenly between members. Sample data.
-      </p>
+      <div className="border-t border-border px-5 pt-4 pb-5">
+        <div className="flex h-1.5 overflow-hidden rounded-full bg-surface-raised" aria-hidden="true">
+          <span className="bg-navy dark:bg-foreground" style={{ width: `${(t.investedTotal / t.value) * 100}%` }} />
+        </div>
+        <div className="mt-3 space-y-1">
+          <Group title="Investments" dot="bg-navy dark:bg-foreground" total={t.investedTotal} change={t.change} parts={t.invested} />
+          <Group title="Cash" dot="bg-border-strong" total={t.cashTotal} parts={t.cash} />
+        </div>
+        <p className="mt-3 text-xs text-subtle">Club amounts are your even share. Sample data.</p>
+      </div>
     </details>
   );
 }
 
-/** One block of the breakdown: a heading with its subtotal, then its rows. */
-function Group({ title, total, parts }: { title: string; total: number; parts: TotalPart[] }) {
+/** A summary row (dot, title, subtotal) that opens to a short, quiet list. */
+function Group({
+  title,
+  dot,
+  total,
+  change,
+  parts,
+}: {
+  title: string;
+  dot: string;
+  total: number;
+  change?: number;
+  parts: TotalPart[];
+}) {
   return (
-    <section className="border-t border-border">
-      <div className="flex items-center justify-between gap-4 bg-surface-raised/50 px-5 py-2.5">
-        <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">{title}</h3>
-        <p className="tabular text-sm font-semibold">{usd.format(total)}</p>
-      </div>
-      <ul className="divide-y divide-border border-t border-border">
-        {parts.map((p) => {
-          const up = (p.change ?? 0) >= 0;
-          return (
-            <li key={p.key}>
-              <Link
-                href={p.href}
-                className="flex items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-surface-raised/60"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{p.label}</p>
-                  <p className="text-xs text-muted">{p.note}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <div className="text-right">
-                    <p className="tabular text-sm font-semibold">{usd.format(p.value)}</p>
-                    {p.change !== undefined && (
-                      <p className={cn("tabular text-xs", up ? "text-gain" : "text-loss")}>{signed(p.change)} today</p>
-                    )}
-                  </div>
-                  <ChevronRight className="size-4 text-subtle" />
-                </div>
-              </Link>
-            </li>
-          );
-        })}
+    <details className="group/g">
+      <summary className="-mx-2 flex cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-raised/60 [&::-webkit-details-marker]:hidden">
+        <span className={cn("size-2 shrink-0 rounded-full", dot)} />
+        <span className="flex-1 text-sm font-medium">{title}</span>
+        {change !== undefined && (
+          <span className={cn("tabular hidden text-xs sm:inline", change >= 0 ? "text-gain" : "text-loss")}>
+            {signed(change)} today
+          </span>
+        )}
+        <span className="tabular text-sm font-semibold">{usd.format(total)}</span>
+        <ChevronDown className="size-4 text-subtle transition-transform group-open/g:rotate-180" />
+      </summary>
+      <ul className="mt-1 mb-2 ml-5 space-y-0.5 border-l border-border pl-3">
+        {parts.map((p) => (
+          <li key={p.key}>
+            <Link
+              href={p.href}
+              className="-mx-2 flex items-baseline justify-between gap-4 rounded-md px-2 py-1.5 text-sm hover:bg-surface-raised/60"
+            >
+              <span className="min-w-0 truncate text-muted">{p.label}</span>
+              <span className="tabular shrink-0 text-foreground">{usd.format(p.value)}</span>
+            </Link>
+          </li>
+        ))}
       </ul>
-    </section>
+    </details>
   );
 }
