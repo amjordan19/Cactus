@@ -1,45 +1,57 @@
 "use client";
 
-import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import type { Proposal } from "@/lib/sample-portfolio";
+import { toggleVote, useLocalData } from "@/lib/local-store";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
+export type VoteCardProposal = {
+  id: string;
+  action: "Buy" | "Sell";
+  symbol: string;
+  shares: number;
+  price: number;
+  proposer: string;
+  note?: string;
+  /** Votes from other members; yours is added from saved data. */
+  yes: number;
+  no: number;
+  needed: number;
+  closesIn?: string;
+  club?: string;
+};
+
 /**
- * A proposal posted into club chat. Members vote right here.
- * Sample only: the vote lives in this page until real voting exists.
- * The data-v hooks let the static mockup reproduce the same behavior.
+ * A proposal with Yes / No voting. Used in club chats, on club pages and in
+ * Proposals. Your vote is saved on this device until real voting exists.
  */
-export function ChatVote({ p, members }: { p: Proposal; members: number }) {
-  const [mine, setMine] = useState<"yes" | "no" | null>(null);
+export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal; members: number; showClub?: boolean }) {
+  const mine = useLocalData().votes[p.id] ?? null;
   const yes = p.yes + (mine === "yes" ? 1 : 0);
   const no = p.no + (mine === "no" ? 1 : 0);
-  const left = members - yes - no;
+  const left = Math.max(0, members - yes - no);
   const passed = yes >= p.needed;
+  const failed = !passed && no > members - p.needed;
 
   return (
-    <div
-      data-vote
-      data-yes={p.yes}
-      data-no={p.no}
-      data-total={members}
-      data-needed={p.needed}
-      className="w-full max-w-md rounded-2xl border border-border bg-surface p-4 shadow-sm"
-    >
-      <p className="text-xs font-semibold tracking-wide text-muted uppercase">Proposal · {p.closesIn}</p>
+    <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-4 text-left shadow-sm">
+      <p className="text-xs font-semibold tracking-wide text-muted uppercase">
+        {showClub && p.club ? `${p.club} · ` : "Proposal · "}
+        {passed ? "Passed" : failed ? "Rejected" : (p.closesIn ?? "Open")}
+      </p>
       <p className="mt-1.5 text-base font-semibold">
         {p.action} {p.shares} {p.symbol}
       </p>
       <p className="tabular text-sm text-muted">
         About {usd.format(p.shares * p.price)} · by {p.proposer}
       </p>
+      {p.note && <p className="mt-2 text-sm">&ldquo;{p.note}&rdquo;</p>}
       <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-surface-raised">
-        <span data-v="bar-yes" className="bg-gain transition-all" style={{ width: `${(yes / members) * 100}%` }} />
-        <span data-v="bar-no" className="bg-loss transition-all" style={{ width: `${(no / members) * 100}%` }} />
+        <span className="bg-gain transition-all" style={{ width: `${(yes / members) * 100}%` }} />
+        <span className="bg-loss transition-all" style={{ width: `${(no / members) * 100}%` }} />
       </div>
-      <p data-v="tally" className="tabular mt-2 text-xs text-muted">
+      <p className="tabular mt-2 text-xs text-muted">
         {yes} yes · {no} no · {left} to vote · {p.needed} needed
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -47,9 +59,8 @@ export function ChatVote({ p, members }: { p: Proposal; members: number }) {
           <button
             key={choice}
             type="button"
-            data-vote-choice={choice}
             aria-pressed={mine === choice}
-            onClick={() => setMine(mine === choice ? null : choice)}
+            onClick={() => toggleVote(p.id, choice)}
             className={cn(
               "inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold transition-colors",
               "border-border text-foreground hover:bg-surface-raised",
@@ -62,8 +73,14 @@ export function ChatVote({ p, members }: { p: Proposal; members: number }) {
           </button>
         ))}
       </div>
-      <p data-v="status" className={cn("mt-2 text-xs", passed ? "font-semibold text-gain" : "text-subtle")}>
-        {passed ? "Enough yes votes to pass" : mine ? `You voted ${mine}. Tap again to undo.` : "Sample vote, not saved"}
+      <p className={cn("mt-2 text-xs", passed ? "font-semibold text-gain" : failed ? "font-semibold text-loss" : "text-subtle")}>
+        {passed
+          ? "Passed. It will trade once live prices are connected."
+          : failed
+            ? "Not enough yes votes left to pass"
+            : mine
+              ? `You voted ${mine}. Tap again to undo.`
+              : "Your vote is saved on this device"}
       </p>
     </div>
   );

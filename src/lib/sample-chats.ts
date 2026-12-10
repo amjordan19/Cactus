@@ -1,4 +1,5 @@
-import { clubs, type ChatItem, type Proposal } from "./sample-portfolio";
+import { clubs, watchlist, type ChatItem, type Proposal } from "./sample-portfolio";
+import { getSymbolSeries } from "./sample-market";
 
 /** One conversation in Messages: a club's group chat or a one-on-one chat. */
 export type Conversation = {
@@ -66,3 +67,37 @@ export function preview(c: Conversation) {
   if (last.type === "proposal") return { text: "New proposal", time: last.time };
   return { text: last.text, time: last.time };
 }
+
+/** The sample open proposal of a club, in the shape the vote card uses. */
+export function sampleVote(slug: string) {
+  const c = clubs.find((x) => x.slug === slug);
+  if (!c?.proposal) return undefined;
+  const p = c.proposal;
+  return {
+    id: `${slug}-sample`,
+    action: p.action,
+    symbol: p.symbol,
+    shares: p.shares,
+    price: p.price,
+    proposer: p.proposer,
+    note: p.note,
+    yes: p.yes,
+    no: p.no,
+    needed: p.needed,
+    closesIn: p.closesIn,
+    club: c.name,
+  };
+}
+
+/** Small, serializable list of chats for pickers (e.g. Send to a chat). */
+export const chatTargets = conversations.map((c) => ({ id: c.id, name: c.name, kind: c.kind }));
+
+/** Stocks you can propose in the sample app, with a sample price. */
+export function proposableStocks() {
+  const list = [{ symbol: "SPY", name: "SPDR S&P 500 ETF Trust", price: getSymbolSeries("SPY", "1D").at(-1)!.v }];
+  for (const w of watchlist) list.push({ symbol: w.symbol, name: w.name, price: w.price });
+  return list;
+}
+
+/** Majority of members: the default yes votes needed to pass. */
+export const majority = (members: number) => Math.floor(members / 2) + 1;

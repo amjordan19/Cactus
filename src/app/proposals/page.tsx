@@ -1,38 +1,25 @@
-import { Plus, Vote } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Island } from "@/components/islands/island";
 import { PageHeader } from "@/components/ui/page-header";
-import { Segmented } from "@/components/ui/tabs";
+import { sampleVote } from "@/lib/sample-chats";
+import { clubs } from "@/lib/sample-portfolio";
 
 export const metadata = { title: "Proposals" };
 
+/** Every open vote across your clubs. New ones are made from a club page or chat. */
 export default function ProposalsPage() {
+  const samples = clubs.flatMap((c) => {
+    const v = sampleVote(c.slug);
+    return v ? [{ ...v, slug: c.slug }] : [];
+  });
   return (
     <>
       <PageHeader
         title="Proposals"
-        description="Trades your clubs are voting on. A proposal executes when it passes."
-        actions={
-          <Button disabled>
-            <Plus className="size-4" />
-            Propose trade
-          </Button>
-        }
+        description="Trades your clubs are voting on. Make a new one from a club's page or its chat."
       />
-      <div className="mb-6 overflow-x-auto">
-        <Segmented
-          active="Open"
-          items={[
-            { label: "Open", count: 0 },
-            { label: "Passed", count: 0 },
-            { label: "Rejected", count: 0 },
-          ]}
-        />
-      </div>
-      <EmptyState
-        icon={Vote}
-        title="Nothing to vote on"
-        description="When someone in your club proposes a buy or sell, it shows up here with the vote tally and time left."
+      <Island
+        name="AllProposals"
+        props={{ clubs: clubs.map((c) => ({ slug: c.slug, name: c.name, members: c.members.length })), samples }}
       />
     </>
   );
