@@ -7,6 +7,10 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${MOCKUP_OUT:-$ROOT/.mockup}"
 PORT=3100
 cd "$ROOT"
+export NEXT_TELEMETRY_DISABLED=1
+# Cloud builds: the network proxy adds the Finnhub key, and Node's fetch only
+# goes through the proxy when asked.
+if [ "${FINNHUB_PROXY_AUTH:-}" = "1" ]; then export NODE_USE_ENV_PROXY=1; fi
 mkdir -p "$OUT/js"
 npx tsc src/lib/sample-market.ts src/lib/chart-model.ts src/lib/chart-gesture.ts \
   --target es2020 --module es2020 --outDir "$OUT/js" --noCheck --skipLibCheck
