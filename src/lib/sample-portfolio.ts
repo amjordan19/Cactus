@@ -94,6 +94,7 @@ export type Club = {
 export type ChatItem =
   | { type: "msg"; from: string; text: string; time: string }
   | { type: "proposal"; time: string }
+  | { type: "post"; from: string; postId: string; text?: string; time: string }
   | { type: "event"; kind: "buy" | "join" | "passed" | "vote"; text: string; time: string };
 
 /** Close about `n` trading days ago for a symbol: the sample buy price. */

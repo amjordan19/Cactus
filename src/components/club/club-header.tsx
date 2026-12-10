@@ -1,23 +1,21 @@
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
-import { SegmentedTabs } from "@/components/ui/segmented-tabs";
+import { ChevronLeft, MessageCircle } from "lucide-react";
 
-/** Back to all clubs, plus the Overview / Chat switch for one club. */
-export function ClubHeader({ slug, active }: { slug: string; active: "overview" | "chat" }) {
+/** Back to all clubs, plus a shortcut to this club's chat. */
+export function ClubHeader({ slug }: { slug: string }) {
   return (
     <div className="mb-6 flex items-center justify-between gap-4">
       <Link href="/clubs" className="-ml-1 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
         <ChevronLeft className="size-4" />
         All clubs
       </Link>
-      <SegmentedTabs
-        label="Club overview or chat"
-        active={active}
-        tabs={[
-          { key: "overview", label: "Overview", href: `/clubs/${slug}` },
-          { key: "chat", label: "Chat", href: `/clubs/${slug}/chat` },
-        ]}
-      />
+      <Link
+        href={`/messages/${slug}`}
+        className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm font-semibold hover:bg-surface-raised"
+      >
+        <MessageCircle className="size-4" />
+        Open chat
+      </Link>
     </div>
   );
 }

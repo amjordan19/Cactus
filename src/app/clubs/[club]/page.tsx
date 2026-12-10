@@ -23,7 +23,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[club]">) {
 
   return (
     <>
-      <ClubHeader slug={club.slug} active="overview" />
+      <ClubHeader slug={club.slug} />
       <div className="mb-10">
         <PriceChart title={club.name} positions={club.holdings} />
       </div>

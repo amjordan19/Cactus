@@ -1,13 +1,35 @@
-import { Heart, MessageCircle, Repeat2, Users } from "lucide-react";
+import { Heart, MessageCircle, Send, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { feed, tradeQuote, type FeedPost } from "@/lib/sample-feed";
 import { instruments } from "@/lib/sample-market";
 import { Spark } from "@/components/portfolio/sections";
+import { conversations } from "@/lib/sample-chats";
+import Link from "next/link";
+
+/** Send a post into any chat. A <details> popover, so it works without JS. */
+function ShareMenu() {
+  return (
+    <details className="relative">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <Send className="size-4" /> Send
+      </summary>
+      <div className="absolute right-0 bottom-full z-10 mb-2 w-60 rounded-xl border border-border bg-surface p-1.5 text-sm text-foreground shadow-lg">
+        <p className="px-2.5 pt-1 pb-1.5 text-xs font-semibold text-muted">Send to a chat</p>
+        {conversations.map((c) => (
+          <Link key={c.id} href={`/messages/${c.id}`} className="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-surface-raised">
+            {c.kind === "club" ? <Users className="size-4 text-muted" /> : <MessageCircle className="size-4 text-muted" />}
+            <span className="truncate">{c.name}</span>
+          </Link>
+        ))}
+      </div>
+    </details>
+  );
+}
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 /** Text with $TICKER tags picked out. */
-function PostText({ text }: { text: string }) {
+export function PostText({ text }: { text: string }) {
   return (
     <p className="mt-2 text-[15px] leading-relaxed">
       {text.split(/(\$[A-Z]{1,5}\b)/g).map((part, i) =>
@@ -23,7 +45,7 @@ function PostText({ text }: { text: string }) {
   );
 }
 
-function TradeCard({ trade }: { trade: NonNullable<FeedPost["trade"]> }) {
+export function TradeCard({ trade }: { trade: NonNullable<FeedPost["trade"]> }) {
   const q = tradeQuote(trade.symbol);
   return (
     <div className="mt-3 flex items-center gap-3 rounded-xl border border-border bg-surface-raised/40 px-4 py-3">
@@ -73,9 +95,7 @@ function Post({ post }: { post: FeedPost }) {
           <button type="button" title="Comments come later" className="flex items-center gap-1.5 hover:text-foreground">
             <MessageCircle className="size-4" /> {post.comments}
           </button>
-          <button type="button" title="Sharing comes later" className="flex items-center gap-1.5 hover:text-foreground">
-            <Repeat2 className="size-4" /> Share
-          </button>
+          <ShareMenu />
         </div>
       </div>
     </li>
@@ -95,12 +115,12 @@ export function FeedList() {
           Post
         </button>
       </div>
-      <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+      <ul className="divide-y divide-border rounded-card border border-border bg-surface">
         {feed.map((p) => (
           <Post key={p.id} post={p} />
         ))}
       </ul>
-      <p className="text-xs text-subtle">Sample posts. Posting, likes and comments come later.</p>
+      <p className="text-xs text-subtle">Sample posts. Tap Send to share a post into any chat. Posting, likes and comments come later.</p>
     </div>
   );
 }

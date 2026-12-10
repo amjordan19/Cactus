@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Wordmark } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/badge";
 import { SidebarNav, TabBar } from "./nav-links";
+import { MessagesButton } from "./messages-button";
 
 function PaperBadge() {
   return (
@@ -21,9 +22,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh lg:pl-64">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-sidebar px-4 py-5 lg:flex">
-        <Link href="/individual" className="mb-8 px-2" aria-label="Cactus home">
-          <Wordmark />
-        </Link>
+        <div className="mb-8 flex items-center justify-between pl-2">
+          <Link href="/individual" aria-label="Cactus home">
+            <Wordmark />
+          </Link>
+          <MessagesButton />
+        </div>
         <Suspense>
           <SidebarNav />
         </Suspense>
@@ -40,7 +44,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link href="/individual" aria-label="Cactus home">
           <Wordmark />
         </Link>
-        <PaperBadge />
+        <div className="flex items-center gap-2">
+          <PaperBadge />
+          <MessagesButton />
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-6 pt-7 pb-28 sm:px-10 lg:px-14 lg:pt-12 lg:pb-16">
