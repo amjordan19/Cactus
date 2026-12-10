@@ -23,7 +23,7 @@ export default function IndividualPage() {
         <SectionTitle aside={<Link href="/clubs" className="font-medium hover:text-foreground">See all</Link>}>
           Your clubs
         </SectionTitle>
-        <div className="-mx-6 flex snap-x gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+        <div className="-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
           {clubs.map((c) => (
             <ClubTile key={c.slug} club={c} />
           ))}
