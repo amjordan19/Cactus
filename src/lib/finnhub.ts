@@ -61,6 +61,19 @@ export async function liveCompanyNews(symbol: string, limit = 5): Promise<LiveNe
   return { items: raw.filter((n) => n.headline).slice(0, limit).map((n) => toNews(n, symbol)), at: to.getTime() };
 }
 
+/** Headlines about the given stocks, newest first; market news if none. */
+export async function liveNewsFor(symbols: string[], limit = 6): Promise<LiveNews | null> {
+  const all = await Promise.all(symbols.map((s) => liveCompanyNews(s, 4)));
+  const seen = new Set<string>();
+  const items = all
+    .flatMap((r) => r?.items ?? [])
+    .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
+    .filter((n) => !seen.has(n.headline) && seen.add(n.headline))
+    .slice(0, limit);
+  if (items.length) return { items, at: Math.max(...all.map((r) => r?.at ?? 0)) };
+  return liveMarketNews(limit);
+}
+
 export type Quote = { at: number; price: number; change: number; changePct: number; open: number; high: number; low: number; prevClose: number };
 
 /** Latest price for a symbol. */

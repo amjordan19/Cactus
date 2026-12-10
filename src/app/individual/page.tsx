@@ -6,7 +6,7 @@ import { ClubTile } from "@/components/portfolio/club-cards";
 import { TotalCard } from "@/components/portfolio/total-card";
 import { Island } from "@/components/islands/island";
 import { news } from "@/lib/sample-news";
-import { liveMarketNews, liveQuote, updatedLabel } from "@/lib/finnhub";
+import { liveNewsFor, liveQuote, updatedLabel } from "@/lib/finnhub";
 import { individualHoldings } from "@/lib/holdings";
 import { clubs, individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
 
@@ -15,7 +15,7 @@ export const metadata = { title: "Individual" };
 /** Your own paper portfolio, separate from any club. */
 export default async function IndividualPage() {
   const [liveNews, quotes] = await Promise.all([
-    liveMarketNews(),
+    liveNewsFor([...new Set([...individualHoldings.map((h) => h.symbol), ...watchlist.map((w) => w.symbol)])]),
     Promise.all(watchlist.map((w) => liveQuote(w.symbol))),
   ]);
   const firstQuote = quotes.find(Boolean);
