@@ -65,7 +65,8 @@ export function preview(c: Conversation) {
   const who = (from: string) => (from === "You" ? "You: " : c.kind === "club" ? `${from}: ` : "");
   if (last.type === "msg") return { text: who(last.from) + last.text, time: last.time };
   if (last.type === "post") return { text: `${who(last.from)}Shared a post`, time: last.time };
-  if (last.type === "proposal") return { text: "New proposal", time: last.time };
+  if (last.type === "proposal")
+    return { text: last.ref?.endsWith("-setting") ? "Proposed a settings change" : "New trade proposal", time: last.time };
   return { text: last.text, time: last.time };
 }
 

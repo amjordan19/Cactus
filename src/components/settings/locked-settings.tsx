@@ -96,10 +96,12 @@ function Row({
   const current = values[s.id] ?? s.default;
   const currentLabel = valueLabel(s, current, values[`${s.id}.custom`]);
   const [step, setStep] = useState<"view" | "edit" | "review">("view");
+  // Never offer the standing value (a custom duration may be changed to a different custom duration).
   const others = s.choices.filter(
     (c) => c.value !== current || c.value === s.customDuration?.choice,
   );
-  const [next, setNext] = useState(others[0]?.value ?? current);
+  const [picked, setPicked] = useState<string | null>(null);
+  const next = picked && others.some((c) => c.value === picked) ? picked : (others[0]?.value ?? current);
   const [h, setH] = useState("1");
   const [m, setM] = useState("0");
   const isCustom = s.customDuration && next === s.customDuration.choice;
@@ -109,6 +111,7 @@ function Row({
   const nextLabel = valueLabel(s, next, custom);
   const needed = settingsChangeNeeded(values, club.members);
   const app = s.choices.find((c) => c.value === next)?.application;
+  const same = next === current && (!isCustom || custom === (values[`${s.id}.custom`] ?? "1:00"));
 
   return (
     <div className={cn("px-5 py-4", s.nested && "bg-surface-raised/50 pl-9")}>
@@ -145,7 +148,7 @@ function Row({
             Change to
             <select
               value={next}
-              onChange={(e) => setNext(e.target.value)}
+              onChange={(e) => setPicked(e.target.value)}
               className="mt-1.5 h-11 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-foreground"
             >
               {others.map((c) => (
@@ -181,6 +184,11 @@ function Row({
               min
             </div>
           )}
+          {same && (
+            <p className="mt-2 text-xs font-medium text-loss">
+              That is already the current setting. Pick something different.
+            </p>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -192,7 +200,8 @@ function Row({
             <button
               type="button"
               onClick={() => setStep("review")}
-              className="rounded-full bg-navy py-2 text-sm font-semibold text-white dark:bg-foreground dark:text-black"
+              disabled={same}
+              className="rounded-full bg-navy py-2 disabled:opacity-40 text-sm font-semibold text-white dark:bg-foreground dark:text-black"
             >
               Review
             </button>

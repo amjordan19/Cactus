@@ -9,14 +9,16 @@ export type InboxRow = { id: string; name: string; kind: "club" | "dm"; unread: 
 
 /** Every chat in one list. Your latest message on this device updates the preview. */
 export function InboxList({ rows }: { rows: InboxRow[] }) {
-  const { chat } = useLocalData();
+  const { chat, proposals } = useLocalData();
   const latest = new Map<string, (typeof chat)[number]>();
   for (const c of chat) latest.set(c.convId, c);
   const view = rows
     .map((r, i) => {
       const l = latest.get(r.id);
       if (!l) return { ...r, order: -i, unread: r.unread };
-      const text = l.kind === "msg" ? `You: ${l.text}` : l.kind === "post" ? "You: Shared a post" : "You: New proposal";
+      const text = l.kind === "msg" ? `You: ${l.text}` : l.kind === "post" ? "You: Shared a post" : proposals.find((p) => p.id === l.proposalId)?.change
+            ? "You: Proposed a settings change"
+            : "You: Proposed a trade";
       return { ...r, text, time: timeLabel(l.at), order: l.at, unread: 0 };
     })
     .sort((a, b) => b.order - a.order);
