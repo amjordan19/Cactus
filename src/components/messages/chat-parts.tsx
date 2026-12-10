@@ -25,11 +25,11 @@ export function SharedPost({ postId }: { postId: string }) {
   if (!post) return null;
   return (
     <Link
-      href="/activity/feed"
+      href="/social"
       className="block w-72 max-w-full rounded-2xl border border-border bg-surface p-3.5 text-left shadow-sm transition-colors hover:border-border-strong"
     >
       <p className="text-xs text-muted">
-        <span className="font-semibold text-foreground">{post.author}</span> · Feed
+        <span className="font-semibold text-foreground">{post.author}</span> · Social
       </p>
       <div className="line-clamp-4 text-sm [&>p]:mt-1 [&>p]:text-sm">
         <PostText text={post.text} links={false} />

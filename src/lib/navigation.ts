@@ -1,5 +1,5 @@
 import {
-  Activity,
+  MessagesSquare,
   Settings,
   User,
   Users,
@@ -18,7 +18,7 @@ export const primaryNav: NavItem[] = [
   { href: "/individual", label: "Individual", icon: User },
   { href: "/clubs", label: "Clubs", icon: Users },
   { href: "/proposals", label: "Proposals", icon: Vote },
-  { href: "/activity", label: "Activity", icon: Activity },
+  { href: "/social", label: "Social", icon: MessagesSquare },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

@@ -34,7 +34,7 @@ export type StoredProposal = {
 };
 
 /** A post you made on your feed, e.g. sharing a news story with a comment. */
-export type MyPost = { id: string; at: number; text: string; newsId?: string };
+export type MyPost = { id: string; at: number; text: string; newsId?: string; repostOf?: string };
 
 /** A comment you left on a feed post (sample or your own). */
 export type MyComment = { id: string; at: number; postId: string; text: string };
@@ -45,11 +45,14 @@ export type LocalData = {
   votes: Record<string, "yes" | "no">;
   posts: MyPost[];
   comments: MyComment[];
+  likes: Record<string, true>;
+  /** Notifications opened up to this time. */
+  seenAt?: number;
 };
 
 const KEY = "cactus.data.v1";
 const EVENT = "cactus-data";
-const empty: LocalData = { chat: [], proposals: [], votes: {}, posts: [], comments: [] };
+const empty: LocalData = { chat: [], proposals: [], votes: {}, posts: [], comments: [], likes: {} };
 
 let cacheRaw: string | null | undefined;
 let cache: LocalData = empty;
@@ -123,6 +126,31 @@ export function addPost(p: { text: string; newsId?: string }) {
   const id = newId();
   write({ ...d, posts: [...d.posts, { ...p, id, at: Date.now() }] });
   return id;
+}
+
+export function toggleLike(postId: string) {
+  const d = read();
+  const likes = { ...d.likes };
+  if (likes[postId]) delete likes[postId];
+  else likes[postId] = true;
+  write({ ...d, likes });
+}
+
+/** Reposts a post to your feed, or takes the repost back. */
+export function toggleRepost(postId: string) {
+  const d = read();
+  const has = d.posts.some((p) => p.repostOf === postId);
+  write({
+    ...d,
+    posts: has
+      ? d.posts.filter((p) => p.repostOf !== postId)
+      : [...d.posts, { id: newId(), at: Date.now(), text: "", repostOf: postId }],
+  });
+}
+
+export function markNotificationsSeen() {
+  const d = read();
+  write({ ...d, seenAt: Date.now() });
 }
 
 export function addComment(postId: string, text: string) {

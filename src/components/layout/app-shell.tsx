@@ -4,6 +4,8 @@ import { Wordmark } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/badge";
 import { SidebarNav, TabBar } from "./nav-links";
 import { MessagesButton } from "./messages-button";
+import { Island } from "@/components/islands/island";
+import { newCount } from "@/lib/sample-notifications";
 
 function PaperBadge() {
   return (
@@ -26,7 +28,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/individual" aria-label="Cactus home">
             <Wordmark />
           </Link>
-          <MessagesButton />
+          <div className="flex items-center">
+            <Island name="NotificationsButton" props={{ count: newCount }} />
+            <MessagesButton />
+          </div>
         </div>
         <Suspense>
           <SidebarNav />
@@ -46,7 +51,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <div className="flex items-center gap-2">
           <PaperBadge />
-          <MessagesButton />
+          <div className="flex items-center">
+            <Island name="NotificationsButton" props={{ count: newCount }} />
+            <MessagesButton />
+          </div>
         </div>
       </header>
 

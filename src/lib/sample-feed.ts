@@ -10,13 +10,28 @@ export type FeedPost = {
   text: string;
   club?: string;
   trade?: { action: "Bought" | "Sold"; symbol: string; shares: number };
+  /** A shared news story (see sample-news). */
+  newsId?: string;
   likes: number;
+  reposts: number;
   comments: number;
   /** A few sample replies shown when comments are opened. */
   replies?: { author: string; text: string; time: string }[];
 };
 
 export const feed: FeedPost[] = [
+  {
+    id: "5",
+    author: "Leo Park",
+    handle: "leo",
+    time: "4m",
+    newsId: "n1",
+    text: "$NVDA keeps doing this. Anyone in a club that holds it?",
+    likes: 12,
+    reposts: 2,
+    comments: 1,
+    replies: [{ author: "Maya Lin", text: "We're thinking about it. Proposal coming soon.", time: "2m" }],
+  },
   {
     id: "1",
     author: "Sam Carter",
@@ -25,6 +40,7 @@ export const feed: FeedPost[] = [
     club: "Weekend Ledger",
     text: "Proposed adding $QQQ next to our $SPY. We're heavy on the broad market and light on tech. Vote's open till tonight.",
     likes: 8,
+    reposts: 1,
     comments: 2,
     replies: [
       { author: "Maya Lin", text: "Voted yes. Makes sense to balance it out.", time: "8m" },
@@ -40,6 +56,7 @@ export const feed: FeedPost[] = [
     trade: { action: "Bought", symbol: "QQQ", shares: 3 },
     text: "Our first trade went through 3–0. Starting small with $QQQ.",
     likes: 14,
+    reposts: 3,
     comments: 1,
     replies: [{ author: "Omar Haddad", text: "Nice start 🎉", time: "50m" }],
   },
@@ -50,10 +67,25 @@ export const feed: FeedPost[] = [
     time: "3h",
     text: "Unpopular opinion: $VTI beats $SPY for a club that just wants to hold. You get small caps too and the fee is basically the same.",
     likes: 21,
+    reposts: 6,
     comments: 2,
     replies: [
       { author: "Sam Carter", text: "Fair, but SPY is easier to explain to new members.", time: "2h" },
       { author: "Priya Shah", text: "Didn't know VTI included small caps.", time: "1h" },
+    ],
+  },
+  {
+    id: "6",
+    author: "Nina Brooks",
+    handle: "nina",
+    time: "5h",
+    text: "Watching $AAPL and $MSFT into earnings. Which one would your club rather hold for a year?",
+    likes: 17,
+    reposts: 4,
+    comments: 2,
+    replies: [
+      { author: "Omar Haddad", text: "$MSFT. Cloud is steadier.", time: "4h" },
+      { author: "Leo Park", text: "AAPL for us, members actually use the products 😅", time: "4h" },
     ],
   },
   {
@@ -64,6 +96,7 @@ export const feed: FeedPost[] = [
     trade: { action: "Bought", symbol: "SPY", shares: 1 },
     text: "Opened my individual account with one share of $SPY. Keeping it simple while I learn.",
     likes: 9,
+    reposts: 0,
     comments: 0,
   },
 ];

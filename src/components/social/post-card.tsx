@@ -1,0 +1,71 @@
+import { Repeat2, Users } from "lucide-react";
+import { cn } from "@/lib/cn";
+import type { FeedPost } from "@/lib/sample-feed";
+import { getNews } from "@/lib/sample-news";
+import { NewsCard } from "@/components/news/news-card";
+import { PostText, TradeCard } from "@/components/activity/feed-list-parts";
+
+const tones = ["bg-navy", "bg-[#2F6B4F]", "bg-[#8A3A50]", "bg-[#3D4F8F]", "bg-[#7A5A1F]", "bg-[#5B3D8F]"];
+const tone = (name: string) => tones[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % tones.length];
+
+/**
+ * One post on Social. No state of its own, so pages and islands can both use
+ * it; the like / reply / repost row is passed in as `actions`.
+ */
+export function PostCard({
+  post,
+  actions,
+  repostedBy,
+}: {
+  post: Pick<FeedPost, "author" | "handle" | "time" | "text" | "club" | "trade" | "newsId">;
+  actions: React.ReactNode;
+  repostedBy?: string;
+}) {
+  const news = getNews(post.newsId);
+  const me = post.handle === "you";
+  return (
+    <li className="px-5 py-4">
+      {repostedBy && (
+        <p className="mb-1.5 ml-[52px] flex items-center gap-1 text-xs font-semibold text-muted">
+          <Repeat2 className="size-3.5" /> {repostedBy} reposted
+        </p>
+      )}
+      <div className="flex gap-3">
+        <span
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white",
+            me ? "bg-navy text-xs dark:bg-surface-raised dark:text-foreground" : tone(post.author),
+          )}
+        >
+          {me ? "Me" : post.author[0]}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
+            <span className="font-semibold">{post.author}</span>
+            <span className="text-muted">
+              @{post.handle} · {post.time}
+            </span>
+          </p>
+          {post.club && (
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+              <Users className="size-3.5" /> {post.club}
+            </p>
+          )}
+          {post.text && <PostText text={post.text} />}
+          {news && <NewsCard item={news} />}
+          {post.trade && <TradeCard trade={post.trade} />}
+          {actions}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** $TICKERs a post is about: tags in its text, its trade and its news. */
+export function postTickers(post: Pick<FeedPost, "text" | "trade" | "newsId">) {
+  const set = new Set((post.text.match(/\$[A-Z]{1,5}\b/g) ?? []).map((t) => t.slice(1)));
+  if (post.trade) set.add(post.trade.symbol);
+  const n = getNews(post.newsId);
+  if (n) set.add(n.symbol);
+  return [...set];
+}

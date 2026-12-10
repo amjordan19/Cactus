@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { PriceChart } from "@/components/chart/price-chart";
 import { SectionTitle } from "@/components/portfolio/sections";
-import { Post } from "@/components/activity/feed-list";
+import { PostCard } from "@/components/social/post-card";
+import { Island } from "@/components/islands/island";
+import { chatTargets } from "@/lib/sample-chats";
 import { getStock, stockSymbols } from "@/lib/sample-stocks";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -64,7 +66,16 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
               <SectionTitle>Posts about {s.symbol}</SectionTitle>
               <ul className="divide-y divide-border rounded-card border border-border bg-surface">
                 {s.posts.map((p) => (
-                  <Post key={p.id} post={p} />
+                  <PostCard
+                    key={p.id}
+                    post={p}
+                    actions={
+                      <Island
+                        name="PostActions"
+                        props={{ postId: p.id, likes: p.likes, reposts: p.reposts, replies: p.replies, targets: chatTargets }}
+                      />
+                    }
+                  />
                 ))}
               </ul>
             </section>

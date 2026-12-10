@@ -31,7 +31,7 @@ export function NewsList({ items }: { items: NewsItem[] }) {
               </p>
             </Link>
             {shared.includes(n.id) ? (
-              <Link href="/activity/feed" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-gain">
+              <Link href="/social" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-gain">
                 <Check className="size-3.5" /> Shared
               </Link>
             ) : (
