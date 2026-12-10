@@ -22,7 +22,10 @@ npm run lint
 News and quotes come from [Finnhub](https://finnhub.io). Copy `.env.example`
 to `.env.local` and set `FINNHUB_API_KEY`. The key is read on the server only
 and never sent to the browser. Without a key, or if a request fails, the app
-uses sample data. Charts, holdings and paper trades still use sample prices.
+uses sample data. `npm run dev` and `npm run build` first save a snapshot of
+real prices (`npm run quotes`, written to `src/lib/live-quotes.json`); charts,
+holdings, clubs and totals end at those real prices. Free Finnhub keys don't
+include price history, so the shape of past moves on the charts is approximate.
 
 ### Single-file mockup
 

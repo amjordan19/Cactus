@@ -1,4 +1,4 @@
-import { getPortfolioSeries, getSeries, getSymbolSeries, instruments } from "./sample-market";
+import { getPortfolioSeries, getSymbolSeries, instruments } from "./sample-market";
 import { holding, individualHoldings, type Holding } from "./holdings";
 
 /**
@@ -10,7 +10,7 @@ import { holding, individualHoldings, type Holding } from "./holdings";
 export const PAPER_START = 10_000;
 
 /** Price SPY was bought at: the close about two weeks ago. */
-const month = getSeries("1M");
+const month = getSymbolSeries("SPY", "1M");
 const spyBuy = month[Math.max(0, month.length - 11)];
 export const spyCost = spyBuy.v;
 

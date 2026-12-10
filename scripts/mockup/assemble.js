@@ -4,7 +4,8 @@ const OUT = process.env.MOCKUP_OUT || path.join(ROOT, '.mockup');
 const fs = require('fs');
 const cap = JSON.parse(fs.readFileSync(path.join(OUT, 'captured.json'), 'utf8'));
 const strip = (f) => fs.readFileSync(f, 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
-const data = strip(path.join(OUT, 'js/sample-market.js')) + '\n' + strip(path.join(OUT, 'js/chart-model.js')) + '\n' + strip(path.join(OUT, 'js/chart-gesture.js'));
+const liveJson = fs.readFileSync(path.join(ROOT, 'src/lib/live-quotes.json'), 'utf8');
+const data = 'const liveQuotesData = ' + liveJson + ';\n' + strip(path.join(OUT, 'js/sample-market.js')) + '\n' + strip(path.join(OUT, 'js/chart-model.js')) + '\n' + strip(path.join(OUT, 'js/chart-gesture.js'));
 const toHash = (h) => {
   if (h === '/' || h === '/individual') return '#individual';
   if (h === '/settings') return '#prefs';

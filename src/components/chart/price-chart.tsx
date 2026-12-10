@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { attachScrub } from "@/lib/chart-gesture";
 import { cn } from "@/lib/cn";
 import { CHART_H, CHART_W, buildChart, readout } from "@/lib/chart-model";
-import { timeframes, type Position, type Timeframe } from "@/lib/sample-market";
+import { pricesAsOf, timeframes, type Position, type Timeframe } from "@/lib/sample-market";
 
 /**
  * The centerpiece, in the style of modern trading apps: a big price, an open
@@ -58,7 +58,7 @@ export function PriceChart({
       <div>
         <div className="flex items-center gap-2">
           <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
-          <span className="text-xs text-subtle">· Sample data</span>
+          <span className="text-xs text-subtle">· {pricesAsOf ?? "Sample data"}</span>
         </div>
         <p
           data-c="price"

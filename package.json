@@ -3,10 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "quotes": "node scripts/fetch-quotes.mjs",
+    "predev": "node scripts/fetch-quotes.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/fetch-quotes.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "node scripts/fetch-quotes.mjs --if-missing"
   },
   "dependencies": {
     "clsx": "^2.1.1",

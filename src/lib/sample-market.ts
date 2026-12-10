@@ -7,7 +7,25 @@
  * daily close. Replace with a real market data feed in a later step.
  */
 
+import liveQuotesData from "./live-quotes.json";
+
 export type Point = { t: number; v: number };
+
+/** Real prices saved by scripts/fetch-quotes.mjs, when a Finnhub key is set. */
+type LiveQuote = { price: number; prevClose: number; open: number; high: number; low: number; t: number };
+const live = liveQuotesData as { fetchedAt?: number; quotes?: Record<string, LiveQuote> };
+export const liveQuotes: Record<string, LiveQuote> = live.quotes ?? {};
+
+/** "Prices as of 4:00 PM ET", or null when prices are sample. */
+export const pricesAsOf = live.quotes?.SPY
+  ? `Prices as of ${new Date(live.quotes.SPY.t).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "America/New_York",
+    })} ET`
+  : null;
 export type Timeframe = "1D" | "1W" | "1M" | "3M" | "YTD" | "1Y" | "5Y";
 export const timeframes: Timeframe[] = ["1D", "1W", "1M", "3M", "YTD", "1Y", "5Y"];
 
@@ -173,8 +191,27 @@ export function getSymbolSeries(symbol: string, tf: Timeframe): Point[] {
     const end = w[w.length - 1];
     s = base.map((p, i) => ({ t: p.t, v: +(p.v * inst.ratio * Math.exp(w[i] - end)).toFixed(2) }));
   }
+  const q = liveQuotes[symbol];
+  if (q) s = anchor(s, q, tf);
   symbolCache.set(key, s);
   return s;
+}
+
+/**
+ * Pins a sample series to a real quote: it ends at the real price, and the
+ * 1D line starts at the real previous close. Dates shift so the last point
+ * is the quote's time. The path in between stays approximate.
+ */
+function anchor(s: Point[], q: LiveQuote, tf: Timeframe): Point[] {
+  const n = s.length - 1;
+  const shift = q.t > s[n].t ? q.t - s[n].t : 0;
+  if (tf === "1D") {
+    const k = q.prevClose / s[0].v;
+    const c = Math.log(q.price / (s[n].v * k));
+    return s.map((p, i) => ({ t: p.t + shift, v: +(p.v * k * Math.exp((c * i) / n)).toFixed(2) }));
+  }
+  const k = q.price / s[n].v;
+  return s.map((p) => ({ t: p.t + shift, v: +(p.v * k).toFixed(2) }));
 }
 
 /** Combined value of positions over a timeframe. */

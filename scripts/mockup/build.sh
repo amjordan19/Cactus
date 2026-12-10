@@ -13,7 +13,7 @@ export NEXT_TELEMETRY_DISABLED=1
 if [ "${FINNHUB_PROXY_AUTH:-}" = "1" ]; then export NODE_USE_ENV_PROXY=1; fi
 mkdir -p "$OUT/js"
 npx tsc src/lib/sample-market.ts src/lib/chart-model.ts src/lib/chart-gesture.ts \
-  --target es2020 --module es2020 --outDir "$OUT/js" --noCheck --skipLibCheck
+  --target es2020 --module es2020 --moduleResolution bundler --resolveJsonModule --outDir "$OUT/js" --noCheck --skipLibCheck
 if curl -s -o /dev/null "http://localhost:$PORT"; then
   echo "Port $PORT is already in use; stop that server first" >&2
   exit 1

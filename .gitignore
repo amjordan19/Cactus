@@ -43,3 +43,6 @@ next-env.d.ts
 
 # single-file mockup output
 /.mockup
+
+# real-price snapshot (scripts/fetch-quotes.mjs)
+/src/lib/live-quotes.json
