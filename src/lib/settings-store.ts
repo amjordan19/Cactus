@@ -22,6 +22,8 @@ export function applyVisualSettings(values: Record<string, string>) {
   const root = document.documentElement;
   root.dataset.theme = values["me.mode"] === "dark" ? "dark" : "light";
   root.dataset.colorblind = values["me.colorblind"] === "on" ? "on" : "off";
+  // Club chat: hide proposal and vote cards when "Proposals in chat" is off.
+  root.dataset.chatProposals = values["club.chat.proposals"] === "no" ? "no" : "yes";
 }
 
 /**
@@ -30,4 +32,4 @@ export function applyVisualSettings(values: Record<string, string>) {
  */
 export const visualBootScript = `try{var v=JSON.parse(localStorage.getItem(${JSON.stringify(
   STORAGE_KEY,
-)})||"{}");var r=document.documentElement;r.dataset.theme=v["me.mode"]==="dark"?"dark":"light";r.dataset.colorblind=v["me.colorblind"]==="on"?"on":"off"}catch(e){}`;
+)})||"{}");var r=document.documentElement;r.dataset.theme=v["me.mode"]==="dark"?"dark":"light";r.dataset.colorblind=v["me.colorblind"]==="on"?"on":"off";r.dataset.chatProposals=v["club.chat.proposals"]==="no"?"no":"yes"}catch(e){}`;

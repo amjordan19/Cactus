@@ -121,3 +121,8 @@ body {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* Club chat setting "Proposals in chat: No" hides proposal and vote cards. */
+:root[data-chat-proposals="no"] [data-chat-event] {
+  display: none;
+}

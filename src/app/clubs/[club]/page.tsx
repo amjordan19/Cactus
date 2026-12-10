@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ClubHeader } from "@/components/club/club-header";
 import { PriceChart } from "@/components/chart/price-chart";
 import { HoldingsList } from "@/components/portfolio/holdings-list";
 import { ActivityList, BuyingPower } from "@/components/portfolio/sections";
@@ -24,13 +23,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[club]">) {
 
   return (
     <>
-      <Link
-        href="/clubs"
-        className="-ml-1 mb-5 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground"
-      >
-        <ChevronLeft className="size-4" />
-        All clubs
-      </Link>
+      <ClubHeader slug={club.slug} active="overview" />
       <div className="mb-10">
         <PriceChart title={club.name} positions={club.holdings} />
       </div>
