@@ -178,7 +178,7 @@ export function PriceChart({
               className={cn(
                 "rounded-full px-2.5 py-1.5 text-xs font-bold sm:px-4 sm:text-sm",
                 t !== tf && "text-muted hover:bg-surface-hover hover:text-foreground",
-                t === tf && (m.up ? "bg-gain text-white" : "bg-loss text-white"),
+                t === tf && (m.up ? "bg-gain text-white dark:text-black" : "bg-loss text-white dark:text-black"),
               )}
             >
               {t}

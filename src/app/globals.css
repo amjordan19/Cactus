@@ -41,28 +41,28 @@
 }
 
 /*
- * Dark mode, chosen in Settings > Visual. Near-black neutral greys, not navy.
- * Depth comes from lighter surfaces rather than shadows, text is off-white
- * to cut glare, and green/red are desaturated so they don't vibrate on black.
+ * Dark mode, chosen in Settings > Visual. Jet black, with cards only a hair
+ * lighter and thin borders to separate them. Brand green and red at full
+ * strength so gains and losses pop.
  */
 :root[data-theme="dark"] {
-  --background: #0b0b0d;
-  --sidebar: #0f0f12;
-  --surface: #141417;
-  --surface-raised: #1c1c20;
-  --surface-hover: #242429;
-  --border: #26262b;
-  --border-strong: #36363d;
-  --foreground: #e8e8ec;
-  --muted: #a0a0a9;
-  --subtle: #6e6e78;
-  --accent: #e8e8ec;
-  --accent-foreground: #0b0b0d;
-  --gain: #4ab878;
-  --loss: #e0605a;
-  --warning: #d4a548;
-  --info: #8b96f0;
-  --ring: #e8e8ec;
+  --background: #000000;
+  --sidebar: #000000;
+  --surface: #0a0a0a;
+  --surface-raised: #141414;
+  --surface-hover: #1c1c1c;
+  --border: #222222;
+  --border-strong: #333333;
+  --foreground: #f5f5f5;
+  --muted: #a3a3a3;
+  --subtle: #6b6b6b;
+  --accent: #f5f5f5;
+  --accent-foreground: #000000;
+  --gain: var(--brand-green);
+  --loss: var(--brand-red);
+  --warning: #f5b84a;
+  --info: #8f9bff;
+  --ring: #f5f5f5;
   color-scheme: dark;
 }
 
@@ -72,8 +72,8 @@
   --loss: #d97706;
 }
 :root[data-theme="dark"][data-colorblind="on"] {
-  --gain: #5b9be8;
-  --loss: #e29a45;
+  --gain: #4da3ff;
+  --loss: #ff9f1a;
 }
 
 @theme inline {

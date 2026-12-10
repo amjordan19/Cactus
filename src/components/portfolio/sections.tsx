@@ -93,7 +93,7 @@ export function Watchlist({ items }: { items: WatchItem[] }) {
                 <p className="tabular text-sm font-semibold">{usd.format(w.price)}</p>
                 <span
                   className={cn(
-                    "tabular mt-0.5 inline-block rounded-md px-1.5 py-0.5 text-xs font-semibold text-white",
+                    "tabular mt-0.5 inline-block rounded-md px-1.5 py-0.5 text-xs font-semibold text-white dark:text-black",
                     up ? "bg-gain" : "bg-loss",
                   )}
                 >

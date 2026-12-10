@@ -8,8 +8,8 @@ const variants: Record<Variant, string> = {
   secondary:
     "bg-surface-raised text-foreground ring-1 ring-inset ring-border hover:bg-surface-hover",
   ghost: "text-muted hover:bg-surface-hover hover:text-foreground",
-  danger: "bg-loss text-white hover:brightness-110",
-  gain: "bg-gain text-white hover:brightness-110",
+  danger: "bg-loss text-white hover:brightness-110 dark:text-black",
+  gain: "bg-gain text-white hover:brightness-110 dark:text-black",
 };
 
 const sizes: Record<Size, string> = {
