@@ -11,10 +11,14 @@ const BASE = process.env.FINNHUB_BASE_URL ?? "https://finnhub.io/api/v1";
 
 async function get<T>(path: string, params: Record<string, string>): Promise<T | null> {
   const key = process.env.FINNHUB_API_KEY;
-  if (!key) return null;
+  // FINNHUB_PROXY_AUTH=1: a network proxy adds the key header (cloud builds).
+  if (!key && process.env.FINNHUB_PROXY_AUTH !== "1") return null;
   try {
-    const qs = new URLSearchParams({ ...params, token: key });
-    const res = await fetch(`${BASE}${path}?${qs}`, { signal: AbortSignal.timeout(6000) });
+    const qs = new URLSearchParams(params);
+    const res = await fetch(`${BASE}${path}?${qs}`, {
+      headers: key ? { "X-Finnhub-Token": key } : {},
+      signal: AbortSignal.timeout(6000),
+    });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
