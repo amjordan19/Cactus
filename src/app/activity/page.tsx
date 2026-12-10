@@ -1,21 +1,21 @@
-import { Activity } from "lucide-react";
-import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { ActivityTabs } from "@/components/activity/activity-tabs";
+import { ActivityList } from "@/components/portfolio/sections";
+import { clubs, individualActivity } from "@/lib/sample-portfolio";
 
 export const metadata = { title: "Activity" };
 
+/** Your timeline: your own trades, then what happened in each club. */
 export default function ActivityPage() {
   return (
     <>
-      <PageHeader
-        title="Activity"
-        description="Everything that happens in your clubs: proposals, votes, trades and new members."
-      />
-      <EmptyState
-        icon={Activity}
-        title="No activity yet"
-        description="Your club's timeline will fill in as members propose, vote and trade."
-      />
+      <ActivityTabs active="activity" />
+      <div className="max-w-2xl space-y-10">
+        <ActivityList title="Individual" items={individualActivity} />
+        {clubs.map((c) => (
+          <ActivityList key={c.slug} title={c.name} items={c.activity} />
+        ))}
+        <p className="text-xs text-subtle">Sample activity.</p>
+      </div>
     </>
   );
 }
