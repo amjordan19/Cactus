@@ -19,9 +19,10 @@ if curl -s -o /dev/null "http://localhost:$PORT"; then
   exit 1
 fi
 npm run build >/dev/null
-npx next start -p "$PORT" >"$OUT/next.log" 2>&1 &
+# Own process group, so the server's child processes stop with it.
+setsid npx next start -p "$PORT" >"$OUT/next.log" 2>&1 &
 PID=$!
-trap 'kill $PID 2>/dev/null || true' EXIT
+trap 'kill -- -$PID 2>/dev/null || kill $PID 2>/dev/null || true' EXIT
 for _ in $(seq 1 60); do
   kill -0 "$PID" 2>/dev/null || { echo "next start failed; see $OUT/next.log" >&2; exit 1; }
   curl -sf "http://localhost:$PORT/individual" >/dev/null && break
