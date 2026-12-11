@@ -47,6 +47,21 @@ export type MyPost = {
 /** A comment you left on a feed post (sample or your own). */
 export type MyComment = { id: string; at: number; postId: string; text: string };
 
+/** A trade in your own account, filled right away at the last price. */
+export type MyTrade = { id: string; at: number; symbol: string; name: string; shares: number; price: number };
+
+/** A club you started or joined on this device. Base trades come with a joined club. */
+export type MyClub = {
+  slug: string;
+  name: string;
+  members: string[];
+  start: number;
+  at: number;
+  code: string;
+  trades?: { symbol: string; shares: number; price: number; at: number }[];
+  joinedFrom?: string;
+};
+
 export type LocalData = {
   chat: ChatAdd[];
   proposals: StoredProposal[];
@@ -56,11 +71,34 @@ export type LocalData = {
   likes: Record<string, true>;
   /** Notifications opened up to this time. */
   seenAt?: number;
+  /** Your own trades (buys positive shares, sells negative). */
+  trades: MyTrade[];
+  /** Your watchlist once you've changed it; until then the sample list. */
+  watchlist?: { symbol: string; name: string }[];
+  /** Clubs you started or joined here, and sample clubs you left. */
+  myClubs: MyClub[];
+  left: string[];
+  /** People you invited, by club. */
+  invites: Record<string, string[]>;
+  /** When each of your passed trade proposals was carried out. */
+  executed: Record<string, number>;
 };
 
 const KEY = "cactus.data.v1";
 const EVENT = "cactus-data";
-const empty: LocalData = { chat: [], proposals: [], votes: {}, posts: [], comments: [], likes: {} };
+const empty: LocalData = {
+  chat: [],
+  proposals: [],
+  votes: {},
+  posts: [],
+  comments: [],
+  likes: {},
+  trades: [],
+  myClubs: [],
+  left: [],
+  invites: {},
+  executed: {},
+};
 
 let cacheRaw: string | null | undefined;
 let cache: LocalData = empty;
@@ -124,6 +162,8 @@ export function addProposal(p: Omit<StoredProposal, "id" | "at">) {
     ...d,
     proposals: [...d.proposals, { ...p, id, at }],
     chat: [...d.chat, { id: newId(), convId: p.club, at, kind: "proposal", proposalId: id }],
+    // Proposing counts as your yes vote; you can still change it.
+    votes: { ...d.votes, [id]: "yes" },
   });
   return id;
 }
@@ -174,4 +214,65 @@ export function castVote(proposalId: string, choice: "yes" | "no") {
 
 export function timeLabel(at: number) {
   return new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+/** Fills a trade in your own account at the given price. */
+export function addTrade(t: Omit<MyTrade, "id" | "at">) {
+  const d = read();
+  write({ ...d, trades: [...d.trades, { ...t, id: newId(), at: Date.now() }] });
+}
+
+/** Adds or removes a stock from your watchlist. `current` is the list shown now. */
+export function toggleWatch(item: { symbol: string; name: string }, current: { symbol: string; name: string }[]) {
+  const d = read();
+  const list = d.watchlist ?? current;
+  const has = list.some((w) => w.symbol === item.symbol);
+  write({ ...d, watchlist: has ? list.filter((w) => w.symbol !== item.symbol) : [item, ...list] });
+}
+
+/** Starts or joins a club. Returns its slug. */
+export function addClub(c: Omit<MyClub, "at" | "code" | "slug"> & { slug?: string; code?: string }) {
+  const d = read();
+  const base = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "club";
+  const slug = c.slug ?? `${base}-${newId().slice(0, 4)}`;
+  const code = c.code ?? newId().slice(0, 6).toUpperCase();
+  write({
+    ...d,
+    myClubs: [...d.myClubs.filter((m) => m.slug !== slug), { ...c, slug, code, at: Date.now() }],
+    left: d.left.filter((l) => l !== slug),
+  });
+  return slug;
+}
+
+/** Leaves a club: a club you made here is removed, a sample club is hidden. */
+export function leaveClub(slug: string) {
+  const d = read();
+  const mine = d.myClubs.some((m) => m.slug === slug);
+  write({
+    ...d,
+    myClubs: d.myClubs.filter((m) => m.slug !== slug),
+    left: mine ? d.left : [...new Set([...d.left, slug])],
+  });
+}
+
+/** Comes back to a sample club you left. */
+export function rejoinClub(slug: string) {
+  const d = read();
+  write({ ...d, left: d.left.filter((l) => l !== slug) });
+}
+
+export function addInvite(slug: string, name: string) {
+  const d = read();
+  const list = d.invites[slug] ?? [];
+  if (list.includes(name)) return;
+  write({ ...d, invites: { ...d.invites, [slug]: [...list, name] } });
+}
+
+/** Notes when a passed trade proposal was carried out, so it stays put. */
+export function markExecuted(ids: string[]) {
+  const d = read();
+  const fresh = ids.filter((id) => !d.executed[id]);
+  if (!fresh.length) return;
+  const now = Date.now();
+  write({ ...d, executed: { ...d.executed, ...Object.fromEntries(fresh.map((id) => [id, now])) } });
 }

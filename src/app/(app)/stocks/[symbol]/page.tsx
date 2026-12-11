@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Plus } from "lucide-react";
 import { PriceChart } from "@/components/chart/price-chart";
 import { SectionTitle } from "@/components/portfolio/sections";
 import { PostCard } from "@/components/social/post-card";
@@ -69,12 +68,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
           {s.kind}
           {s.sector && ` · ${s.sector}`}
         </p>
-        <Link
-          href="/proposals/new"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white dark:bg-foreground dark:text-black"
-        >
-          <Plus className="size-4" /> Propose
-        </Link>
+        <Island name="WatchStar" props={{ symbol: s.symbol, name: s.name }} />
       </div>
       <div className="mb-10">
         <PriceChart title={s.name} positions={[{ symbol: s.symbol, shares: 1 }]} quotes={chartQuote} />
@@ -126,30 +120,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
           )}
         </div>
         <div className="order-first min-w-0 space-y-10 lg:order-none">
-          <section>
-            <SectionTitle>Who owns it</SectionTitle>
-            {s.positions.length ? (
-              <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
-                {s.positions.map((p) => (
-                  <li key={p.where}>
-                    <Link href={p.href} className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-surface-raised/60">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{p.where}</p>
-                        <p className="text-xs text-muted">
-                          {p.shares} {p.shares === 1 ? "share" : "shares"}
-                        </p>
-                      </div>
-                      <p className="tabular text-sm font-semibold">{usd.format(p.value)}</p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">
-                You and your clubs don&apos;t own {s.symbol} yet.
-              </p>
-            )}
-          </section>
+          <Island name="TradeBar" props={{ symbol: s.symbol, name: s.name, price: quote?.price ?? s.price }} className="block" />
         </div>
       </div>
     </>

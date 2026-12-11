@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { Island } from "@/components/islands/island";
-import { proposableStocks, proposalClubs } from "@/lib/sample-chats";
 
 export const metadata = { title: "New proposal" };
 
@@ -15,9 +14,9 @@ export default function NewProposalPage() {
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">New proposal</h1>
       <p className="mt-1.5 mb-8 text-sm text-muted">
-        It goes to the club chat, and members vote on it. Sample prices; saved on this device for now.
+        It goes to the club chat, and members vote on it. Saved on this device for now.
       </p>
-      <Island name="ProposalForm" props={{ clubs: proposalClubs(), stocks: proposableStocks() }} />
+      <Island name="ProposalForm" props={{}} />
     </>
   );
 }

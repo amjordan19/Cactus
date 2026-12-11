@@ -1,54 +1,43 @@
-import { PriceChart } from "@/components/chart/price-chart";
-import { HoldingsList } from "@/components/portfolio/holdings-list";
 import Link from "next/link";
-import { ActivityList, SectionTitle, Watchlist } from "@/components/portfolio/sections";
-import { ClubTile } from "@/components/portfolio/club-cards";
-import { TotalRow } from "@/components/portfolio/total-card";
+import { Island } from "@/components/islands/island";
+import { SectionTitle } from "@/components/portfolio/sections";
 import { NewsList } from "@/components/news/news-list";
 import { homeNewsSymbols } from "@/lib/news";
 import { news } from "@/lib/sample-news";
-import { liveNewsFor, liveQuote, updatedLabel } from "@/lib/finnhub";
+import { liveNewsFor, updatedLabel } from "@/lib/finnhub";
 import { individualHoldings } from "@/lib/holdings";
-import { clubs, individualAccount, individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
+import { pricesAsOf } from "@/lib/sample-market";
+import { individualAccount } from "@/lib/sample-portfolio";
 
 export const metadata = { title: "Home" };
 
 /** Your own paper portfolio, separate from any club. */
 export default async function IndividualPage() {
-  const [liveNews, quotes] = await Promise.all([
-    liveNewsFor(homeNewsSymbols),
-    Promise.all(watchlist.map((w) => liveQuote(w.symbol))),
-  ]);
-  const firstQuote = quotes.find(Boolean);
-  const watch = watchlist.map((w, i) => {
-    const q = quotes[i];
-    return q ? { ...w, price: q.price, changePct: q.changePct } : w;
-  });
+  const liveNews = await liveNewsFor(homeNewsSymbols);
   return (
     <>
       <div className="mb-8">
-        <PriceChart title="Individual" positions={individualHoldings} account={individualAccount} />
+        <Island
+          name="PriceChart"
+          props={{ title: "Individual", positions: individualHoldings, account: individualAccount, book: "me" }}
+        />
       </div>
       <div className="mb-10">
-        <TotalRow buyingPower={individualCash} />
+        <Island name="TotalRow" props={{}} className="block" />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0 space-y-10">
-          <HoldingsList holdings={individualHoldings} />
-          <ActivityList items={individualActivity} />
+          <Island name="BookHoldings" props={{ book: "me" }} className="block" />
+          <Island name="BookActivity" props={{ book: "me" }} className="block" />
           <section>
             <SectionTitle aside={<Link href="/clubs" className="font-medium hover:text-foreground">See all</Link>}>
               Your clubs
             </SectionTitle>
-            <div className="-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
-              {clubs.map((c) => (
-                <ClubTile key={c.slug} club={c} />
-              ))}
-            </div>
+            <Island name="ClubTiles" props={{}} className="block" />
           </section>
         </div>
         <div className="min-w-0 space-y-10">
-          <Watchlist items={watch} live={firstQuote ? updatedLabel(firstQuote.at) : undefined} />
+          <Island name="WatchlistLive" props={{ live: pricesAsOf ?? undefined }} className="block" />
           <section>
             <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : "Sample data"}>News</SectionTitle>
             <NewsList items={liveNews?.items ?? news} />

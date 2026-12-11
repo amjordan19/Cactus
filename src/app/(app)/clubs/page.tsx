@@ -1,8 +1,5 @@
-import { Plus, Ticket } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { ClubCard } from "@/components/portfolio/club-cards";
-import { clubs } from "@/lib/sample-portfolio";
+import { Island } from "@/components/islands/island";
 
 export const metadata = { title: "Clubs" };
 
@@ -13,24 +10,9 @@ export default function ClubsPage() {
       <PageHeader
         title="Clubs"
         description="Every club you're in. Open one to see its portfolio, votes and members."
-        actions={
-          <>
-            <Button variant="secondary" disabled>
-              <Ticket className="size-4" />
-              Join
-            </Button>
-            <Button disabled>
-              <Plus className="size-4" />
-              New club
-            </Button>
-          </>
-        }
+        actions={<Island name="ClubActions" props={{}} />}
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
-        {clubs.map((c) => (
-          <ClubCard key={c.slug} club={c} />
-        ))}
-      </div>
+      <Island name="ClubList" props={{}} className="block" />
       <p className="mt-6 text-xs text-subtle">Sample clubs and data.</p>
     </>
   );

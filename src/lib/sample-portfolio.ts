@@ -193,7 +193,9 @@ export function getClub(slug: string) {
 }
 
 /** Today's value, change and a small sparkline for a club. */
-export function clubSummary(c: Club) {
+export function clubSummary(c: Pick<Club, "holdings" | "cash">) {
+  if (!c.holdings.length)
+    return { value: 0, change: 0, pct: 0, total: c.cash, totalPct: 0, up: true, spark: [c.cash, c.cash] };
   const day = getPortfolioSeries(c.holdings, "1D");
   const value = day[day.length - 1].v;
   const prev = day[0].v;

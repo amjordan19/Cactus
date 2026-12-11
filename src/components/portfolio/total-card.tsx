@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronDown, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { combinedTotal, type TotalPart } from "@/lib/sample-portfolio";
+import { totalsOf, useBooks } from "@/lib/books";
+import type { TotalPart } from "@/lib/sample-portfolio";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const signed = (n: number) => `${n >= 0 ? "+" : "−"}${usd.format(Math.abs(n))}`;
@@ -12,8 +15,10 @@ const signed = (n: number) => `${n >= 0 ? "+" : "−"}${usd.format(Math.abs(n))}
  * Tap the total to open the breakdown underneath. A checkbox toggles it, so
  * it works without JavaScript.
  */
-export function TotalRow({ buyingPower }: { buyingPower: number }) {
-  const t = combinedTotal();
+export function TotalRow() {
+  const books = useBooks();
+  const t = totalsOf(books);
+  const buyingPower = books.me.cash;
   return (
     <div className="group/total flex flex-wrap rounded-card border border-border bg-surface">
       <input id="total-breakdown" type="checkbox" className="peer sr-only" />

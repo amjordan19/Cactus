@@ -9,6 +9,12 @@ for (const s of sections) routes['prefs-' + s] = '/settings/' + s;
 for (const c of ['weekend-ledger','dorm-room-fund','sunday-brunch']) { routes['club-' + c] = '/clubs/' + c; routes['propose-' + c] = '/clubs/' + c + '/propose'; routes['clubset-' + c] = '/clubs/' + c + '/settings'; }
 routes.messages = '/messages';
 routes.welcome = '/welcome';
+routes['club-new'] = '/clubs/new';
+routes['club-join'] = '/clubs/join';
+// Templates for clubs started or joined in the browser (see assemble.js).
+routes['club-__local'] = '/clubs/__local';
+routes['propose-__local'] = '/clubs/__local/propose';
+routes['clubset-__local'] = '/clubs/__local/settings';
 routes.login = '/login';
 routes['proposal-new'] = '/proposals/new';
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/lib/catalog.json'), 'utf8'));

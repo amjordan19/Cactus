@@ -435,7 +435,7 @@ export const individualVisual: SettingsCard[] = [
       {
         id: "me.mode",
         label: "Mode",
-        choices: [c("light", "Light"), c("dark", "Dark")],
+        choices: [c("light", "Light"), c("dark", "Dark"), c("desert", "Desert")],
         default: "light",
       },
       {

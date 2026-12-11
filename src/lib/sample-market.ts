@@ -247,10 +247,12 @@ export function getAccountSeries(account: Account, tf: Timeframe): Point[] {
   const symbols = [...new Set(account.trades.map((t) => t.symbol))];
   const base = getSymbolSeries(symbols[0] ?? "SPY", tf);
   const parts = symbols.map((s) => getSymbolSeries(s, tf));
+  const last = base.length - 1;
   return base.map((pt, i) => {
     let v = account.start;
     for (const tr of account.trades) {
-      if (tr.t > pt.t) continue;
+      // A trade after the latest price (e.g. one you just made) shows at the end.
+      if (tr.t > pt.t && !(i === last && tr.t > base[last].t)) continue;
       const j = symbols.indexOf(tr.symbol);
       v += tr.shares * (parts[j][i].v - tr.price);
     }

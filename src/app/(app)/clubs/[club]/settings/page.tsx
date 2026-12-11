@@ -1,6 +1,3 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
 import { Island } from "@/components/islands/island";
 import { clubSettingsSections } from "@/lib/settings-sections";
 import { clubs, getClub } from "@/lib/sample-portfolio";
@@ -17,14 +14,12 @@ export async function generateMetadata({ params }: PageProps<"/clubs/[club]/sett
 /** One club's own rules: voting, purchasing, general and chat. */
 export default async function ClubSettingsPage({ params }: PageProps<"/clubs/[club]/settings">) {
   const { club: slug } = await params;
-  const club = getClub(slug);
-  if (!club) notFound();
+  // Clubs started on this device aren't known here: default rules, members from the device.
+  const c = getClub(slug);
+  const club = { slug, name: c?.name ?? "Club", members: c?.members ?? [] };
   return (
     <div className="max-w-2xl">
-      <Link href={`/clubs/${club.slug}`} className="-ml-1 mb-5 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
-        <ChevronLeft className="size-4" />
-        {club.name}
-      </Link>
+      <Island name="ClubBackLink" props={{ slug }} />
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Club settings</h1>
       <p className="mt-1.5 text-sm text-muted">
         Settings are locked. To change one, propose it and the club votes.

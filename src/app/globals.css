@@ -78,6 +78,40 @@
   color-scheme: dark;
 }
 
+/*
+ * Desert, a try-out theme: warm sand and cream, deep rust where navy would
+ * be, cactus green for gains and terracotta for losses.
+ */
+:root[data-theme="desert"] {
+  --brand-navy: #5a2e1a;
+  --background: #f6ecd9;
+  --sidebar: #f0e2c6;
+  --surface: #fffaf0;
+  --surface-raised: #f4e6cc;
+  --surface-hover: #ecdabb;
+  --border: #e5d1ae;
+  --border-strong: #d4ba8f;
+  --foreground: #3a2416;
+  --muted: #7b5b43;
+  --subtle: #a6876b;
+  --accent: #2f6b3c;
+  --accent-foreground: #fffaf0;
+  --gain: #2f8a3f;
+  --loss: #c2452d;
+  --warning: #b45309;
+  --info: #3f6f8f;
+  --ring: #2f6b3c;
+  --art-bg: #f3e1c1;
+  --art-ink: #5a2e1a;
+  --art-ink-2: #a5552e;
+  --art-soft: #e9d1a6;
+  --art-cut: #fffaf0;
+}
+:root[data-theme="desert"] body {
+  background-image: radial-gradient(120% 60% at 50% 115%, #edd3a8 0%, transparent 70%);
+  background-attachment: fixed;
+}
+
 /* Colorblind filter: blue for gains, orange for losses. */
 :root[data-colorblind="on"] {
   --gain: #1f6fd1;
@@ -145,34 +179,33 @@ body {
 .art-line-green { fill: none; stroke: var(--brand-green); stroke-linecap: round; stroke-linejoin: round; }
 .art-line-red { fill: none; stroke: var(--brand-red); stroke-linecap: round; stroke-linejoin: round; }
 
-/* Splash screen: bars rise from their centers, then the name fades up. */
+/* Splash screen: bars rise from their centers, then the name fades up.
+   Only transform and opacity animate, so it stays smooth. */
 @keyframes splash-bar {
-  from { transform: scaleY(0); opacity: 0; }
-  60% { opacity: 1; }
+  from { transform: scaleY(0.04); opacity: 0; }
+  35% { opacity: 1; }
   to { transform: scaleY(1); opacity: 1; }
 }
 @keyframes splash-fade {
-  from { transform: translateY(8px); opacity: 0; }
+  from { transform: translateY(10px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
+@keyframes splash-halo {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
 .splash-bar {
-  transform-box: fill-box;
   transform-origin: center;
-  animation: splash-bar 520ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  will-change: transform, opacity;
+  animation: splash-bar 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.splash-fade { animation: splash-fade 450ms ease-out both; }
-/* Background: candles fade in and drift up; the chart line draws itself. */
-@keyframes splash-candle {
-  from { transform: translateY(40px); visibility: visible; }
-  to { transform: translateY(-30px); visibility: visible; }
-}
-@keyframes splash-candle-in {
-  from { filter: opacity(0); }
-  to { filter: opacity(1); }
-}
-.splash-candle {
-  animation: splash-candle-in 700ms ease-out both, splash-candle 4s linear both;
-}
+.splash-fade { animation: splash-fade 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.splash-halo { will-change: transform, opacity; animation: splash-halo 1.2s cubic-bezier(0.16, 1, 0.3, 1) 150ms both; }
+/* Background: candles fade in, the whole field drifts up; the chart line draws itself. */
+@keyframes splash-candle { from { opacity: 0; } to { opacity: 1; } }
+@keyframes splash-drift { from { transform: translateY(30px); } to { transform: translateY(-30px); } }
+.splash-candle { animation: splash-candle 900ms ease-out both; }
+.splash-drift { will-change: transform; animation: splash-drift 4s linear both; }
 @keyframes splash-line {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
@@ -182,5 +215,5 @@ body {
   animation: splash-line 1.6s cubic-bezier(0.4, 0, 0.2, 1) 200ms both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash-bar, .splash-fade, .splash-candle, .splash-line { animation: none; }
+  .splash-bar, .splash-fade, .splash-candle, .splash-line, .splash-drift, .splash-halo { animation: none; }
 }

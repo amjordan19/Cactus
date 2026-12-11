@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import type { Setting, SettingsCard, ShowIf } from "@/lib/settings-schema";
 import { clubSettingsKey, readSaved } from "@/lib/settings-store";
 import { addProposal, useLocalData } from "@/lib/local-store";
+import { othersVotes, useNow } from "@/lib/vote-sim";
 import { settingsChangeNeeded, valueLabel } from "@/lib/club-rules";
 
 type Values = Record<string, string>;
@@ -35,6 +36,7 @@ export function LockedSettings({
   const key = clubSettingsKey(club.slug);
   const [values, setValues] = useState<Values>({});
   const data = useLocalData();
+  const now = useNow();
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setValues(readSaved(key));
@@ -44,7 +46,7 @@ export function LockedSettings({
   const pending = new Set(
     data.proposals
       .filter((p) => p.club === club.slug && p.change)
-      .filter((p) => p.yes + (data.votes[p.id] === "yes" ? 1 : 0) < p.needed)
+      .filter((p) => othersVotes(p, club.members, now).yes + (data.votes[p.id] === "yes" ? 1 : 0) < p.needed)
       .map((p) => p.change!.settingId),
   );
 

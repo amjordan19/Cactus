@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useLocalData } from "@/lib/local-store";
+import { useNow } from "@/lib/vote-sim";
 import { ChatVote, isDone, type VoteCardProposal } from "@/components/messages/chat-vote";
 
 type Row = VoteCardProposal & { members: number };
@@ -9,8 +10,9 @@ type Row = VoteCardProposal & { members: number };
 /** Open votes first; finished ones fold into a collapsed Completed section. */
 function SplitList({ rows, showClub, grid }: { rows: Row[]; showClub?: boolean; grid: string }) {
   const { votes } = useLocalData();
-  const open = rows.filter((p) => !isDone(p, p.members, votes[p.id]));
-  const done = rows.filter((p) => isDone(p, p.members, votes[p.id]));
+  const now = useNow();
+  const open = rows.filter((p) => !isDone(p, p.members, votes[p.id], now));
+  const done = rows.filter((p) => isDone(p, p.members, votes[p.id], now));
   return (
     <div>
       {open.length ? (

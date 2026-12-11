@@ -65,25 +65,36 @@ export function Splash() {
             <stop offset="0.35" stopColor="var(--brand-green)" stopOpacity="0.9" />
             <stop offset="1" stopColor="var(--brand-green)" stopOpacity="1" />
           </linearGradient>
-          <filter id="splash-blur" x="-10%" y="-50%" width="120%" height="200%">
-            <feGaussianBlur stdDeviation="6" />
-          </filter>
         </defs>
         <circle cx="200" cy="380" r="230" fill="url(#splash-glow)" />
-        {candles.map((c, i) => (
-          <g key={i} className="splash-candle" style={{ animationDelay: `${c.delay}ms`, opacity: c.o }}>
-            <rect x={c.x + 6} y={c.y - c.wick / 2} width="2" height={c.h + c.wick} rx="1" fill="var(--brand-green)" />
-            <rect x={c.x} y={c.y} width="14" height={c.h} rx="4.5" fill="var(--brand-green)" />
-          </g>
-        ))}
-        <path d={line} className="splash-line" stroke="var(--brand-green)" strokeWidth="10" fill="none" filter="url(#splash-blur)" opacity="0.5" pathLength="1" />
+        <g className="splash-drift">
+          {candles.map((c, i) => (
+            <g key={i} opacity={c.o.toFixed(2)}>
+              <g className="splash-candle" style={{ animationDelay: `${c.delay}ms` }}>
+                <rect x={c.x + 6} y={c.y - c.wick / 2} width="2" height={c.h + c.wick} rx="1" fill="var(--brand-green)" />
+                <rect x={c.x} y={c.y} width="14" height={c.h} rx="4.5" fill="var(--brand-green)" />
+              </g>
+            </g>
+          ))}
+        </g>
+        <path d={line} className="splash-line" stroke="var(--brand-green)" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.12" pathLength="1" />
         <path d={line} className="splash-line" stroke="url(#splash-fade-line)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" fill="none" pathLength="1" />
       </svg>
-      <svg viewBox="275 125 450 750" className="relative h-28 w-auto drop-shadow-[0_0_24px_rgba(97,232,99,0.35)]" aria-hidden="true">
-        <rect className="splash-bar" style={{ animationDelay: "0ms" }} x="275" y="401" width="124" height="310" rx="37" fill="var(--brand-red)" />
-        <rect className="splash-bar" style={{ animationDelay: "140ms" }} x="438" y="125" width="124" height="750" rx="37" fill="var(--brand-green)" />
-        <rect className="splash-bar" style={{ animationDelay: "280ms" }} x="601" y="275" width="124" height="311" rx="37" fill="var(--brand-red)" />
-      </svg>
+      {/* The mark as plain boxes: transforms on these stay smooth on phones. */}
+      <span className="relative block h-28 w-[67px]" aria-hidden="true">
+        <span className="splash-halo absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgba(97,232,99,0.28),transparent)]" />
+        {[
+          { left: "0%", top: "36.8%", height: "41.33%", color: "var(--brand-red)", delay: 0 },
+          { left: "36.22%", top: "0%", height: "100%", color: "var(--brand-green)", delay: 120 },
+          { left: "72.44%", top: "20%", height: "41.47%", color: "var(--brand-red)", delay: 240 },
+        ].map((b) => (
+          <span
+            key={b.left}
+            className="splash-bar absolute w-[27.56%] rounded-[6px]"
+            style={{ left: b.left, top: b.top, height: b.height, background: b.color, animationDelay: `${b.delay}ms` }}
+          />
+        ))}
+      </span>
       <span className="splash-fade relative mt-7 text-3xl font-semibold tracking-tight" style={{ animationDelay: "550ms" }}>
         Cactus
       </span>

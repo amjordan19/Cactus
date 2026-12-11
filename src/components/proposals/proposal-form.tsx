@@ -1,28 +1,67 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { addProposal } from "@/lib/local-store";
+import { majority, nameOf, priceOf, useBooks } from "@/lib/books";
+import { catalogSymbols } from "@/lib/catalog";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 type Stock = { symbol: string; name: string; price: number };
 type ClubInfo = { slug: string; name: string; cash: number; needed: number; holdings: { symbol: string; shares: number }[] };
 
+/** Every stock you can propose: the catalog plus anything a club owns. */
+function stockList(held: string[]): Stock[] {
+  const syms = [...new Set(["SPY", "QQQ", "VTI", ...catalogSymbols, ...held])];
+  return syms.map((symbol) => ({ symbol, name: nameOf(symbol), price: priceOf(symbol) })).sort((a, b) => a.symbol.localeCompare(b.symbol));
+}
+
+/** A trade picked on a stock page, waiting to be proposed. */
+const DRAFT_KEY = "cactus.draft.v1";
+export function saveDraft(d: { symbol: string; action: "Buy" | "Sell"; club?: string }) {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  } catch {}
+}
+function takeDraft(): { symbol: string; action: "Buy" | "Sell"; club?: string } | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    sessionStorage.removeItem(DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * New proposal. Buys are capped by the club's cash on hand; sells only offer
  * what the club owns, up to the shares it holds. Posts to the club chat.
+ * `only` limits it to one club (the club's own New proposal page).
  */
-export function ProposalForm({ clubs, stocks, initialClub }: { clubs: ClubInfo[]; stocks: Stock[]; initialClub?: string }) {
+export function ProposalForm({ only }: { only?: string }) {
   const router = useRouter();
-  const [slug, setSlug] = useState(initialClub ?? clubs[0].slug);
-  const [action, setAction] = useState<"Buy" | "Sell">("Buy");
-  const [symbol, setSymbol] = useState(stocks[0].symbol);
+  const books = useBooks();
+  const clubs: ClubInfo[] = books.clubs
+    .filter((c) => !only || c.slug === only)
+    .map((c) => ({ slug: c.slug, name: c.name, cash: c.cash, needed: majority(c.members.length), holdings: c.holdings }));
+  const stocks = useMemo(() => stockList(books.clubs.flatMap((c) => c.holdings.map((h) => h.symbol))), [books.clubs]);
+  const [draft] = useState(() => (typeof window === "undefined" ? null : takeDraft()));
+  const [slug, setSlug] = useState(only ?? draft?.club ?? clubs[0]?.slug ?? "");
+  const [action, setAction] = useState<"Buy" | "Sell">(draft?.action ?? "Buy");
+  const [symbol, setSymbol] = useState(draft?.symbol ?? "SPY");
   const [shares, setShares] = useState("1");
   const [note, setNote] = useState("");
   const [reviewing, setReviewing] = useState(false);
 
-  const club = clubs.find((c) => c.slug === slug)!;
+  if (!clubs.length)
+    return (
+      <p className="max-w-lg rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
+        Join or start a club to propose trades.
+      </p>
+    );
+
+  const club = clubs.find((c) => c.slug === slug) ?? clubs[0];
   const owned = club.holdings.filter((h) => h.shares > 0);
   const choices = action === "Buy" ? stocks : stocks.filter((s) => owned.some((h) => h.symbol === s.symbol));
   const stock = choices.find((s) => s.symbol === symbol) ?? choices[0];
@@ -53,7 +92,7 @@ export function ProposalForm({ clubs, stocks, initialClub }: { clubs: ClubInfo[]
           <dl className="mt-4 space-y-2 text-sm">
             {[
               ["Club", club.name],
-              ["Price (sample)", usd.format(stock.price)],
+              ["Price", usd.format(stock.price)],
               [action === "Buy" ? "Estimated cost" : "Estimated proceeds", usd.format(total)],
               [action === "Buy" ? "Cash left after" : "Shares left after", action === "Buy" ? usd.format(club.cash - total) : String(held - n)],
               ["Needs to pass", `${club.needed} yes votes`],
@@ -77,8 +116,8 @@ export function ProposalForm({ clubs, stocks, initialClub }: { clubs: ClubInfo[]
           <button
             type="button"
             onClick={() => {
-              addProposal({ club: slug, action, symbol: stock.symbol, shares: n, price: stock.price, note: note.trim(), yes: 0, no: 0, needed: club.needed });
-              router.push(`/messages/${slug}`);
+              addProposal({ club: club.slug, action, symbol: stock.symbol, shares: n, price: stock.price, note: note.trim(), yes: 0, no: 0, needed: club.needed });
+              router.push(books.get(club.slug)?.chat ? `/messages/${club.slug}` : `/clubs/${club.slug}`);
             }}
             className="rounded-full bg-navy py-3 text-sm font-semibold text-white dark:bg-foreground dark:text-black"
           >
@@ -171,7 +210,7 @@ export function ProposalForm({ clubs, stocks, initialClub }: { clubs: ClubInfo[]
       </label>
       <div className="rounded-xl bg-surface-raised/60 px-4 py-3 text-sm">
         <div className="flex justify-between">
-          <span className="text-muted">Price (sample)</span>
+          <span className="text-muted">Price</span>
           <span className="tabular">{stock ? usd.format(stock.price) : "—"}</span>
         </div>
         <div className="mt-1 flex justify-between font-semibold">

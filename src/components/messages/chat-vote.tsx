@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { useEffect, useState } from "react";
 import { applyClubSetting } from "@/lib/settings-store";
 import { castVote, useLocalData } from "@/lib/local-store";
+import { othersVotes, useNow } from "@/lib/vote-sim";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -34,12 +35,15 @@ export type VoteCardProposal = {
   needed: number;
   closesIn?: string;
   club?: string;
+  /** When you posted it (your proposals): other members then vote on their own. */
+  at?: number;
 };
 
 /** True once a proposal has passed or can no longer pass. */
-export function isDone(p: VoteCardProposal, members: number, mine?: "yes" | "no" | null) {
-  const yes = p.yes + (mine === "yes" ? 1 : 0);
-  const no = p.no + (mine === "no" ? 1 : 0);
+export function isDone(p: VoteCardProposal, members: number, mine?: "yes" | "no" | null, now = 0) {
+  const o = othersVotes(p, members, now);
+  const yes = o.yes + (mine === "yes" ? 1 : 0);
+  const no = o.no + (mine === "no" ? 1 : 0);
   return yes >= p.needed || no > members - p.needed;
 }
 
@@ -51,8 +55,10 @@ export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal
   const mine = useLocalData().votes[p.id] ?? null;
   const [pick, setPick] = useState<"yes" | "no" | null>(null);
   const [changing, setChanging] = useState(false);
-  const yes = p.yes + (mine === "yes" ? 1 : 0);
-  const no = p.no + (mine === "no" ? 1 : 0);
+  const now = useNow();
+  const others = othersVotes(p, members, now);
+  const yes = others.yes + (mine === "yes" ? 1 : 0);
+  const no = others.no + (mine === "no" ? 1 : 0);
   const left = Math.max(0, members - yes - no);
   const passed = yes >= p.needed;
   const failed = !passed && no > members - p.needed;

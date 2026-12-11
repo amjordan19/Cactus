@@ -2,6 +2,9 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { clubSummary, type Club } from "@/lib/sample-portfolio";
+
+/** What a club card needs: a sample club or one from your books. */
+type ClubLike = Pick<Club, "slug" | "name" | "members" | "holdings" | "cash"> & { openVotes?: number };
 import { Spark } from "./sections";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -20,7 +23,7 @@ function Change({ up, pct }: { up: boolean; pct: number }) {
 }
 
 /** Full card on the Clubs page: name, members, value, today's move, chart. */
-export function ClubCard({ club }: { club: Club }) {
+export function ClubCard({ club }: { club: ClubLike }) {
   const s = clubSummary(club);
   return (
     <Link
@@ -31,8 +34,12 @@ export function ClubCard({ club }: { club: Club }) {
         <div className="min-w-0">
           <p className="truncate text-base font-semibold">{club.name}</p>
           <p className="text-sm text-muted">
-            {club.members.length} members
-            {club.proposal && <span className="text-foreground"> · 1 open vote</span>}
+            {club.members.length} {club.members.length === 1 ? "member" : "members"}
+            {!!club.openVotes && (
+              <span className="text-foreground">
+                {" "}· {club.openVotes} open {club.openVotes === 1 ? "vote" : "votes"}
+              </span>
+            )}
           </p>
         </div>
         <ChevronRight className="mt-0.5 size-5 shrink-0 text-subtle transition-transform group-hover:translate-x-0.5" />
@@ -50,7 +57,7 @@ export function ClubCard({ club }: { club: Club }) {
 }
 
 /** Compact tile for the home page: name, value, today's move, mini chart. */
-export function ClubTile({ club }: { club: Club }) {
+export function ClubTile({ club }: { club: ClubLike }) {
   const s = clubSummary(club);
   return (
     <Link

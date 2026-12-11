@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { attachScrub } from "@/lib/chart-gesture";
 import { cn } from "@/lib/cn";
 import { CHART_H, CHART_W, buildChart, readout } from "@/lib/chart-model";
+import { useBooks } from "@/lib/books";
 import { pricesAsOf, registerQuote, timeframes, type Account, type LiveQuote, type Position, type Timeframe } from "@/lib/sample-market";
 
 /**
@@ -17,7 +18,8 @@ export function PriceChart({
   title,
   positions,
   quotes,
-  account,
+  account: givenAccount,
+  book,
 }: {
   /** Shown above the value, e.g. "Individual" or a club's name. */
   title: string;
@@ -28,14 +30,21 @@ export function PriceChart({
   /** For an account or club: its cash and trades, so the chart shows what it
    *  was really worth (just cash before the first buy). */
   account?: Account;
+  /** Read the account from your books ("me" or a club), so new trades show. */
+  book?: string;
 }) {
+  const books = useBooks();
+  const live = book ? books.get(book) : undefined;
+  const account = live?.account ?? givenAccount;
   // Before anything reads the series for these tickers.
   for (const [sym, q] of Object.entries(quotes ?? {})) registerQuote(sym, q);
   const [tf, setTf] = useState<Timeframe>("1D");
   const [hover, setHover] = useState<number | null>(null);
   const gradId = useId();
 
-  const m = useMemo(() => buildChart(tf, positions, account), [tf, positions, account]);
+  const accountKey = JSON.stringify(account ?? null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const m = useMemo(() => buildChart(tf, positions, account), [tf, positions, accountKey]);
   const r = readout(m, hover);
 
   const plotRef = useRef<HTMLDivElement>(null);

@@ -75,7 +75,7 @@ function mountChart(sec) {
 const SKEY = "cactus.settings.v1";
 function loadS() { try { return JSON.parse(localStorage.getItem(SKEY) || "{}"); } catch (e) { return {}; } }
 function saveS(v) { try { localStorage.setItem(SKEY, JSON.stringify(v)); } catch (e) {} }
-function applyVisual(v) { const r = document.documentElement; r.dataset.theme = v["me.mode"] === "dark" ? "dark" : "light"; r.dataset.colorblind = v["me.colorblind"] === "on" ? "on" : "off"; }
+function applyVisual(v) { const r = document.documentElement; r.dataset.theme = ["dark", "desert"].includes(v["me.mode"]) ? v["me.mode"] : "light"; r.dataset.colorblind = v["me.colorblind"] === "on" ? "on" : "off"; }
 function mountVote(el) {
   const base = { yes: +el.dataset.yes, no: +el.dataset.no }, total = +el.dataset.total, needed = +el.dataset.needed;
   let mine = null;
@@ -143,12 +143,21 @@ function newsPage(key) {
   [...isl.parentElement.children].forEach((c) => { if (c !== isl) c.remove(); });
   return (PAGES[key] = { title: story.headline, body: box.innerHTML });
 }
+// A club started or joined in the browser: its pages come from the __local templates.
+function localClubPage(key) {
+  const m = key.match(/^(club|propose|clubset)-(.+)$/);
+  const tpl = m && PAGES[m[1] + "-__local"];
+  if (!tpl) return null;
+  const slug = m[2].replace(/[^a-z0-9-]/g, "");
+  return { title: tpl.title, body: tpl.body.split("__local").join(slug) };
+}
 function route() {
   const key = location.hash.slice(1) || "welcome";
-  const pg = PAGES[key] || newsPage(key) || PAGES.individual;
+  const pg = PAGES[key] || newsPage(key) || localClubPage(key) || PAGES.individual;
   document.getElementById("app").innerHTML = pg.body;
   document.title = pg.title;
-  const sec = document.querySelector('[data-chart]');
+  // Charts inside islands are drawn by React; the rest are mounted here.
+  const sec = [...document.querySelectorAll('[data-chart]')].find((el) => !el.closest('[data-island]'));
   if (sec) mountChart(sec);
   window.mountIslands(document.getElementById('app'));
   window.scrollTo(0, 0);
