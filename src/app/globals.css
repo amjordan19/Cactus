@@ -190,30 +190,29 @@ body {
   from { transform: translateY(10px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
-@keyframes splash-halo {
-  from { transform: scale(0.6); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
 .splash-bar {
   transform-origin: center;
   will-change: transform, opacity;
   animation: splash-bar 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .splash-fade { animation: splash-fade 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.splash-halo { will-change: transform, opacity; animation: splash-halo 1.2s cubic-bezier(0.16, 1, 0.3, 1) 150ms both; }
-/* Background: candles fade in, the whole field drifts up; the chart line draws itself. */
-@keyframes splash-candle { from { opacity: 0; } to { opacity: 1; } }
-@keyframes splash-drift { from { transform: translateY(30px); } to { transform: translateY(-30px); } }
-.splash-candle { animation: splash-candle 900ms ease-out both; }
-.splash-drift { will-change: transform; animation: splash-drift 4s linear both; }
-@keyframes splash-line {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+/* Wordmark settles from slightly wider tracking; the glows breathe slowly. */
+@keyframes splash-word {
+  from { opacity: 0; letter-spacing: 0.04em; filter: blur(4px); }
+  to { opacity: 1; letter-spacing: -0.03em; filter: blur(0); }
 }
-.splash-line {
-  stroke-dasharray: 1;
-  animation: splash-line 1.6s cubic-bezier(0.4, 0, 0.2, 1) 200ms both;
+.splash-word { animation: splash-word 800ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes splash-aurora-a {
+  from { transform: translate(-50%, -46%) scale(0.7); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
+@keyframes splash-aurora-b {
+  from { transform: translate(-56%, -44%) scale(0.85); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+.splash-aurora-a { will-change: transform, opacity; animation: splash-aurora-a 2.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.splash-aurora-b,
+.splash-aurora-c { will-change: transform, opacity; animation: splash-aurora-b 3s cubic-bezier(0.16, 1, 0.3, 1) 200ms both; }
 @media (prefers-reduced-motion: reduce) {
-  .splash-bar, .splash-fade, .splash-candle, .splash-line, .splash-drift, .splash-halo { animation: none; }
+  .splash-bar, .splash-fade, .splash-word, .splash-aurora-a, .splash-aurora-b, .splash-aurora-c { animation: none; }
 }

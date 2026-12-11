@@ -1,6 +1,6 @@
 # Cactus
 
-Invest together. Cactus is a platform for investment clubs: join a club with friends, propose trades, and vote on them as a group. Trading is simulated (paper trading) for now.
+Money doesn't grow on trees, it grows on Cactus. Cactus is a platform for investment clubs: join a club with friends, propose trades, and vote on them as a group. Trading is simulated (paper trading) for now.
 
 ## Stack
 

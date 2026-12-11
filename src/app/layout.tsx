@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: { default: "Cactus", template: "%s · Cactus" },
-  description: "Invest together. Propose trades, vote as a club, track results.",
+  description: "Money doesn't grow on trees, it grows on Cactus. Social investing: propose trades, vote as a club, track results.",
   applicationName: "Cactus",
   appleWebApp: { title: "Cactus", statusBarStyle: "black-translucent" },
 };

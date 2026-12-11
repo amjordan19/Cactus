@@ -4,46 +4,20 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { signedIn } from "@/lib/session";
 
-/** Small seeded random numbers, so the background is the same every time. */
-function seeded(seed: number) {
-  return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-}
-
-// Faint green candlesticks drifting up behind the logo, and a rising chart line.
-const rand = seeded(11);
-const candles = Array.from({ length: 13 }, (_, i) => {
-  const h = 50 + rand() * 130;
-  return {
-    x: 10 + i * 30 + rand() * 10,
-    y: 60 + rand() * (640 - h),
-    h,
-    wick: 14 + rand() * 30,
-    o: 0.07 + rand() * 0.14,
-    delay: Math.round(rand() * 700),
-  };
-  // Keep the middle clear for the logo and name.
-}).filter((c) => c.x < 150 || c.x > 240 || c.y > 560 || c.y + c.h < 260);
-const linePts: string[] = [];
-for (let i = 0, v = 760; i <= 20; i++) {
-  v += rand() * 40 - 30;
-  linePts.push(`${i * 20},${Math.max(560, Math.min(780, v)).toFixed(0)}`);
-}
-const line = `M${linePts.join("L")}`;
+// Fine film grain, drawn once as a tiny tiled image (no animation, so it costs nothing).
+const grain =
+  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 
 /**
- * Opening screen on jet black: the three candlestick bars rise one after
- * another over a field of faint green candles and a glowing chart line, then
- * the name fades in. Moves on to Home if you're signed in, or to sign in if
- * not. Tap to skip.
+ * Opening screen on jet black: a soft green glow with fine grain, the three
+ * logo bars rise one after another, then the name and tagline come in.
+ * Moves on to Home if you're signed in, or to sign in if not. Tap to skip.
  */
 export function Splash() {
   const router = useRouter();
   const next = () => router.replace(signedIn() ? "/individual" : "/login");
   useEffect(() => {
-    const t = setTimeout(next, 2200);
+    const t = setTimeout(next, 2400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -54,35 +28,16 @@ export function Splash() {
       aria-label="Continue"
       className="fixed inset-0 flex cursor-default flex-col items-center justify-center overflow-hidden bg-black text-white"
     >
-      <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden="true">
-        <defs>
-          <radialGradient id="splash-glow">
-            <stop offset="0" stopColor="var(--brand-green)" stopOpacity="0.22" />
-            <stop offset="1" stopColor="var(--brand-green)" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="splash-fade-line" x1="0" x2="1">
-            <stop offset="0" stopColor="var(--brand-green)" stopOpacity="0" />
-            <stop offset="0.35" stopColor="var(--brand-green)" stopOpacity="0.9" />
-            <stop offset="1" stopColor="var(--brand-green)" stopOpacity="1" />
-          </linearGradient>
-        </defs>
-        <circle cx="200" cy="380" r="230" fill="url(#splash-glow)" />
-        <g className="splash-drift">
-          {candles.map((c, i) => (
-            <g key={i} opacity={c.o.toFixed(2)}>
-              <g className="splash-candle" style={{ animationDelay: `${c.delay}ms` }}>
-                <rect x={c.x + 6} y={c.y - c.wick / 2} width="2" height={c.h + c.wick} rx="1" fill="var(--brand-green)" />
-                <rect x={c.x} y={c.y} width="14" height={c.h} rx="4.5" fill="var(--brand-green)" />
-              </g>
-            </g>
-          ))}
-        </g>
-        <path d={line} className="splash-line" stroke="var(--brand-green)" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.12" pathLength="1" />
-        <path d={line} className="splash-line" stroke="url(#splash-fade-line)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" fill="none" pathLength="1" />
-      </svg>
+      {/* Soft green aurora: two large glows that slowly breathe and drift. */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <span className="splash-aurora-a absolute top-[44%] left-1/2 size-[150vmin] rounded-full bg-[radial-gradient(closest-side,rgba(97,232,99,0.34),rgba(97,232,99,0.1)_45%,transparent_72%)]" />
+        <span className="splash-aurora-b absolute top-[88%] left-[12%] size-[120vmax] rounded-full bg-[radial-gradient(closest-side,rgba(22,163,94,0.3),transparent_70%)]" />
+        <span className="splash-aurora-c absolute top-[6%] left-[92%] size-[90vmax] rounded-full bg-[radial-gradient(closest-side,rgba(45,212,191,0.14),transparent_70%)]" />
+        <span className="absolute inset-0 bg-[radial-gradient(130%_90%_at_50%_45%,transparent_55%,rgba(0,0,0,0.7)_100%)]" />
+        <span className="absolute inset-0 opacity-[0.07] mix-blend-overlay" style={{ backgroundImage: grain }} />
+      </span>
       {/* The mark as plain boxes: transforms on these stay smooth on phones. */}
       <span className="relative block h-28 w-[67px]" aria-hidden="true">
-        <span className="splash-halo absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgba(97,232,99,0.28),transparent)]" />
         {[
           { left: "0%", top: "36.8%", height: "41.33%", color: "var(--brand-red)", delay: 0 },
           { left: "36.22%", top: "0%", height: "100%", color: "var(--brand-green)", delay: 120 },
@@ -95,11 +50,11 @@ export function Splash() {
           />
         ))}
       </span>
-      <span className="splash-fade relative mt-7 text-3xl font-semibold tracking-tight" style={{ animationDelay: "550ms" }}>
+      <span className="splash-word relative mt-8 text-[34px] leading-none font-semibold tracking-[-0.03em]" style={{ animationDelay: "520ms" }}>
         Cactus
       </span>
-      <span className="splash-fade relative mt-2 text-sm text-white/60" style={{ animationDelay: "700ms" }}>
-        Invest together
+      <span className="splash-fade relative mt-3 max-w-[17rem] px-4 text-center text-[13px] leading-snug text-balance text-white/55" style={{ animationDelay: "760ms" }}>
+        Money doesn&apos;t grow on trees, it grows on Cactus.
       </span>
     </button>
   );

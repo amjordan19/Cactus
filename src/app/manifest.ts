@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Cactus",
     short_name: "Cactus",
-    description: "Invest together with your club.",
+    description: "Money doesn't grow on trees, it grows on Cactus. Social investing with your club.",
     start_url: "/welcome",
     display: "standalone",
     background_color: "#ffffff",
