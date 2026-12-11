@@ -9,6 +9,7 @@ for (const s of sections) routes['prefs-' + s] = '/settings/' + s;
 for (const c of ['weekend-ledger','dorm-room-fund','sunday-brunch']) { routes['club-' + c] = '/clubs/' + c; routes['propose-' + c] = '/clubs/' + c + '/propose'; routes['clubset-' + c] = '/clubs/' + c + '/settings'; }
 routes.messages = '/messages';
 routes.welcome = '/welcome';
+routes['welcome-black'] = '/welcome-black';
 routes['club-new'] = '/clubs/new';
 routes['social/new'] = '/social/new';
 for (const h of ['you', ...new Set([...fs.readFileSync(path.join(ROOT, 'src/lib/sample-feed.ts'), 'utf8').matchAll(/handle: "([a-z]+)"/g)].map((m) => m[1]))]) routes['people/' + h] = '/people/' + h;
