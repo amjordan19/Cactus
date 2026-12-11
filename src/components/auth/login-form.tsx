@@ -32,7 +32,8 @@ export function LoginForm() {
     if (password.length < (mode === "up" ? 8 : 1)) return setError(mode === "up" ? "Use at least 8 characters." : "Enter your password.");
     const fallback = email.trim().split("@")[0];
     signIn({ name: name.trim() || fallback, email: email.trim() });
-    router.replace("/individual");
+    // New accounts go on to redeem their paper money.
+    router.replace(mode === "up" ? "/redeem" : "/individual");
   };
 
   const swap = () => {

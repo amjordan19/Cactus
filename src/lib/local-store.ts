@@ -84,6 +84,8 @@ export type LocalData = {
   invites: Record<string, string[]>;
   /** When each of your passed trade proposals was carried out. */
   executed: Record<string, number>;
+  /** When you redeemed your paper-money code (once per account). */
+  redeemedAt?: number;
   /** People you follow on Social, once you've changed it. */
   follows?: string[];
 };
@@ -286,4 +288,17 @@ export function toggleFollow(handle: string, current: string[]) {
   const d = read();
   const list = d.follows ?? current;
   write({ ...d, follows: list.includes(handle) ? list.filter((h) => h !== handle) : [...list, handle] });
+}
+
+/** The tester code for $10,000 in paper money. Checked on the device until accounts exist. */
+export const PAPER_CODE = "CACTUS10K";
+export const PAPER_AMOUNT = 10_000;
+
+/** Redeems the paper-money code: once per account. */
+export function redeemCode(code: string): "ok" | "used" | "invalid" {
+  const d = read();
+  if (d.redeemedAt) return "used";
+  if (code.trim().toUpperCase().replace(/\s+/g, "") !== PAPER_CODE) return "invalid";
+  write({ ...d, redeemedAt: Date.now() });
+  return "ok";
 }

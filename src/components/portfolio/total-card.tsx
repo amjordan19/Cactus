@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { totalsOf, useBooks } from "@/lib/books";
+import { RedeemButton } from "./redeem";
 import type { TotalPart } from "@/lib/sample-portfolio";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -41,15 +42,7 @@ export function TotalRow() {
           <p className="text-sm text-muted">Buying power</p>
           <p className="tabular mt-0.5 text-lg font-semibold tracking-tight">{usd.format(buyingPower)}</p>
         </div>
-        <button
-          type="button"
-          disabled
-          aria-label="Add funds"
-          title="Add funds"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-raised text-muted disabled:opacity-60"
-        >
-          <Plus className="size-4" />
-        </button>
+        <RedeemButton className="mt-0.5" />
       </div>
       <div className="hidden basis-full border-t border-border px-5 pt-4 pb-5 peer-checked:block">
         <p className={cn("tabular mb-3 text-sm font-semibold", t.up ? "text-gain" : "text-loss")}>

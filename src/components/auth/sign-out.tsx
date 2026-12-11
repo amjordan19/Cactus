@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { signOut, useSession } from "@/lib/session";
+import { RedeemStatus } from "@/components/portfolio/redeem";
 
 /** Who's signed in, with a Sign out button. Shown under the settings list. */
 export function SignOut() {
@@ -10,6 +11,7 @@ export function SignOut() {
   const s = useSession();
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface lg:rounded-none lg:border-0 lg:border-t lg:bg-transparent lg:pt-4">
+      <RedeemStatus />
       {s && (
         <p className="truncate px-4 pt-3 text-xs text-subtle lg:px-3 lg:pt-0">
           Signed in as {s.email}

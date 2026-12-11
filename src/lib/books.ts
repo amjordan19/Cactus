@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { findInCatalog } from "./catalog";
 import { quote, type Holding } from "./holdings";
-import { markExecuted, useLocalData, type LocalData } from "./local-store";
+import { markExecuted, PAPER_AMOUNT, useLocalData, type LocalData } from "./local-store";
 import { conversations, majority, sampleVotes } from "./sample-chats";
 import { getSymbolSeries, inSnapshot, instruments, liveQuotes, registerQuote, type Account, type Trade } from "./sample-market";
 import { clubs as sampleClubs, individualAccount, individualActivity, type ActivityItem, type TotalPart } from "./sample-portfolio";
@@ -99,16 +99,22 @@ export function computeBooks(data: LocalData, now: number) {
     return { symbol: t.symbol, shares: t.shares, price: t.price, t: t.at };
   });
   const meTrades = [...individualAccount.trades, ...myTrades];
+  const deposits = data.redeemedAt ? [{ amount: PAPER_AMOUNT, t: data.redeemedAt }] : [];
+  const deposited = deposits.reduce((a, d) => a + d.amount, 0);
   const me: Book = {
     slug: "me",
     name: "Individual",
     members: ["You"],
     invited: [],
     start: individualAccount.start,
-    account: { start: individualAccount.start, trades: meTrades },
+    account: { start: individualAccount.start, trades: meTrades, deposits },
     holdings: holdingsOf(meTrades),
-    cash: cashAfter(individualAccount.start, meTrades),
-    activity: [...myTrades.slice().reverse().map((t) => tradeItem(t, "")), ...individualActivity],
+    cash: cashAfter(individualAccount.start + deposited, meTrades),
+    activity: [
+      ...myTrades.slice().reverse().map((t) => tradeItem(t, "")),
+      ...deposits.map((d): ActivityItem => ({ kind: "deposit", title: "Redeemed code", detail: `Paper money · ${day(d.t)}`, amount: `+${usd.format(d.amount)}` })),
+      ...individualActivity,
+    ],
     openVotes: 0,
     local: false,
     chat: false,

@@ -206,7 +206,15 @@ function TradeSheet({
               </dd>
             </div>
           </dl>
-          {n > max && (
+          {buy && cash < price && (
+            <p className="mt-2 text-xs text-muted">
+              Not enough buying power.{" "}
+              <Link href="/individual" className="font-semibold text-foreground underline">
+                Redeem your code on Home
+              </Link>
+            </p>
+          )}
+          {n > max && cash >= price && (
             <p className="mt-2 text-xs font-semibold text-loss">
               {buy ? `Your buying power covers ${max} ${max === 1 ? "share" : "shares"}.` : `You own ${owned} ${owned === 1 ? "share" : "shares"}.`}
             </p>

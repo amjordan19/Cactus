@@ -21,7 +21,7 @@ export function BookHoldings({ book }: { book: string }) {
       <section>
         <SectionTitle>What you own</SectionTitle>
         <div className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
-          {book === "me" ? "Nothing yet. " : "The club doesn't own anything yet. "}
+          {book === "me" ? (b.cash > 0 ? "Nothing yet. " : "Redeem your code to get $10,000, then pick a stock. ") : "The club doesn't own anything yet. "}
           <Link href="/search" className="font-semibold text-foreground underline">
             Find a stock
           </Link>
@@ -34,6 +34,13 @@ export function BookHoldings({ book }: { book: string }) {
 export function BookActivity({ book, title }: { book: string; title?: string }) {
   const b = useBooks().get(book);
   if (!b) return null;
+  if (!b.activity.length)
+    return (
+      <section>
+        <SectionTitle>{title ?? "Recent activity"}</SectionTitle>
+        <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">No activity yet.</p>
+      </section>
+    );
   return <ActivityList items={b.activity.slice(0, 8)} title={title} />;
 }
 

@@ -236,7 +236,7 @@ function anchor(s: Point[], q: LiveQuote, tf: Timeframe): Point[] {
 export type Trade = { symbol: string; shares: number; price: number; t: number };
 
 /** An account's real history: the cash it started with and every trade since. */
-export type Account = { start: number; trades: Trade[] };
+export type Account = { start: number; trades: Trade[]; deposits?: { amount: number; t: number }[] };
 
 /**
  * Value of an account over a timeframe: cash plus what it owned at each point.
@@ -255,6 +255,9 @@ export function getAccountSeries(account: Account, tf: Timeframe): Point[] {
       if (tr.t > pt.t && !(i === last && tr.t > base[last].t)) continue;
       const j = symbols.indexOf(tr.symbol);
       v += tr.shares * (parts[j][i].v - tr.price);
+    }
+    for (const d of account.deposits ?? []) {
+      if (d.t <= pt.t || (i === last && d.t > base[last].t)) v += d.amount;
     }
     return { t: pt.t, v };
   });

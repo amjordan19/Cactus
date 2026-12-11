@@ -14,13 +14,10 @@ const month = getSymbolSeries("SPY", "1M");
 const spyBuy = month[Math.max(0, month.length - 11)];
 export const spyCost = spyBuy.v;
 
-export const individualCash = PAPER_START - spyCost;
+/** Your own account starts empty: you get paper money by redeeming a code. */
+export const individualCash = 0;
 
-/** Your own account's history, for the chart: just cash until the SPY buy. */
-export const individualAccount: Account = {
-  start: PAPER_START,
-  trades: [{ symbol: "SPY", shares: 1, price: spyCost, t: spyBuy.t }],
-};
+export const individualAccount: Account = { start: 0, trades: [] };
 
 export type WatchItem = {
   symbol: string;
@@ -54,10 +51,7 @@ const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
 const day = (t: number) =>
   new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 
-export const individualActivity: ActivityItem[] = [
-  { kind: "buy", title: "Bought SPY", detail: `1 share at ${usd.format(spyCost)} · ${day(spyBuy.t)}`, amount: `−${usd.format(spyCost)}` },
-  { kind: "deposit", title: "Paper account opened", detail: `Starting balance · ${day(spyBuy.t - 86_400_000)}`, amount: `+${usd.format(PAPER_START)}` },
-];
+export const individualActivity: ActivityItem[] = [];
 
 export type Proposal = {
   action: "Buy" | "Sell";

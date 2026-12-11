@@ -9,7 +9,8 @@ export const holding = (symbol: string, shares: number): Holding => ({
   name: instruments[symbol]?.name ?? symbol,
 });
 
-export const individualHoldings: Holding[] = [holding("SPY", 1)];
+/** Your own account starts with nothing; trades you make live in books.ts. */
+export const individualHoldings: Holding[] = [];
 
 /** Latest price and today's change for a sample holding. */
 export function quote(h: Position) {

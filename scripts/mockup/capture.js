@@ -18,6 +18,7 @@ routes['club-__local'] = '/clubs/__local';
 routes['propose-__local'] = '/clubs/__local/propose';
 routes['clubset-__local'] = '/clubs/__local/settings';
 routes.login = '/login';
+routes.redeem = '/redeem';
 routes['proposal-new'] = '/proposals/new';
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/lib/catalog.json'), 'utf8'));
 routes.search = '/search';
