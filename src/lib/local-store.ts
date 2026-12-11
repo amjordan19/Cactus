@@ -42,6 +42,8 @@ export type MyPost = {
   /** A copy of a shared story, so live news still shows after it rolls off. */
   news?: import("./sample-news").NewsItem;
   repostOf?: string;
+  /** A stock card attached to the post. */
+  stock?: string;
 };
 
 /** A comment you left on a feed post (sample or your own). */
@@ -82,6 +84,8 @@ export type LocalData = {
   invites: Record<string, string[]>;
   /** When each of your passed trade proposals was carried out. */
   executed: Record<string, number>;
+  /** People you follow on Social, once you've changed it. */
+  follows?: string[];
 };
 
 const KEY = "cactus.data.v1";
@@ -275,4 +279,11 @@ export function markExecuted(ids: string[]) {
   if (!fresh.length) return;
   const now = Date.now();
   write({ ...d, executed: { ...d.executed, ...Object.fromEntries(fresh.map((id) => [id, now])) } });
+}
+
+/** Follows or unfollows someone. `current` is who you follow now. */
+export function toggleFollow(handle: string, current: string[]) {
+  const d = read();
+  const list = d.follows ?? current;
+  write({ ...d, follows: list.includes(handle) ? list.filter((h) => h !== handle) : [...list, handle] });
 }

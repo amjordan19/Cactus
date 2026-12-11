@@ -81,7 +81,7 @@ function passedTrades(list: Proposalish[], members: number, data: LocalData, now
   const out: { id: string; trade: Trade; tally: string }[] = [];
   for (const p of list) {
     if (!p.action || !p.symbol || !p.shares) continue;
-    const v = othersVotes(p, members, now);
+    const v = othersVotes(p, members, now, data.votes[p.id]);
     const yes = v.yes + (data.votes[p.id] === "yes" ? 1 : 0);
     const no = v.no + (data.votes[p.id] === "no" ? 1 : 0);
     if (yes < p.needed) continue;
@@ -129,15 +129,30 @@ export function computeBooks(data: LocalData, now: number) {
     const n = members.length;
     const mine = data.proposals.filter((p) => p.club === slug);
     const all: Proposalish[] = [...mine, ...samples];
-    const passed = passedTrades(all, n, data, now);
+    // Fill passed trades in order; skip one the club can't cover by then
+    // (two buys that each fit the cash, but not together).
+    let cashLeft = cashAfter(start, base);
+    const held = new Map<string, number>();
+    for (const t of base) held.set(t.symbol, (held.get(t.symbol) ?? 0) + t.shares);
+    const passed = passedTrades(all, n, data, now)
+      .sort((a, b) => a.trade.t - b.trade.t)
+      .filter(({ trade }) => {
+        const cost = trade.shares * trade.price;
+        const have = held.get(trade.symbol) ?? 0;
+        if (cost > cashLeft + 1e-6 || have + trade.shares < -1e-9) return false;
+        cashLeft -= cost;
+        held.set(trade.symbol, have + trade.shares);
+        return true;
+      });
     passedIds.push(...passed.map((p) => p.id));
     const trades = [...base, ...passed.map((p) => p.trade).sort((a, b) => a.t - b.t)];
-    const open = all.filter((p) => {
-      const v = othersVotes(p, n, now);
+    const isOpen = (p: Proposalish) => {
+      const v = othersVotes(p, n, now, data.votes[p.id]);
       const yes = v.yes + (data.votes[p.id] === "yes" ? 1 : 0);
       const no = v.no + (data.votes[p.id] === "no" ? 1 : 0);
       return yes < p.needed && no <= n - p.needed;
-    }).length;
+    };
+    const open = all.filter(isOpen).length;
     return {
       slug,
       name,
@@ -152,7 +167,8 @@ export function computeBooks(data: LocalData, now: number) {
           .slice()
           .sort((a, b) => b.trade.t - a.trade.t)
           .map((p) => tradeItem(p.trade, "Club", ` · passed ${p.tally}`)),
-        ...baseActivity,
+        // A sample "voting open" line goes once that vote is decided.
+        ...baseActivity.filter((a) => a.kind !== "vote" || all.some((p) => p.id === `${slug}-sample` && isOpen(p))),
       ],
       openVotes: open,
       local,

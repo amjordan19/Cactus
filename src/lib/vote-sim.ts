@@ -15,14 +15,22 @@ function hash(s: string) {
 }
 
 /** Other members' votes on a proposal of yours, as of `now`. */
-export function othersVotes(p: { id: string; at?: number; yes: number; no: number; needed: number }, members: number, now: number) {
+export function othersVotes(
+  p: { id: string; at?: number; yes: number; no: number; needed: number },
+  members: number,
+  now: number,
+  mine?: "yes" | "no" | null,
+) {
   if (!p.at) return { yes: p.yes, no: p.no };
+  // Your own vote counts toward the result, so others stop once it's decided.
+  const myYes = mine === "yes" ? 1 : 0;
+  const myNo = mine === "no" ? 1 : 0;
   const others = Math.max(0, members - 1);
   const cast = Math.min(others, Math.max(0, Math.floor((now - p.at) / STEP_MS)));
   let yes = p.yes;
   let no = p.no;
   for (let i = 0; i < cast; i++) {
-    if (yes >= p.needed || no > members - p.needed) break;
+    if (yes + myYes >= p.needed || no + myNo > members - p.needed) break;
     if (hash(`${p.id}:${i}`) % 5 === 0) no++;
     else yes++;
   }

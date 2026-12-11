@@ -10,6 +10,8 @@ for (const c of ['weekend-ledger','dorm-room-fund','sunday-brunch']) { routes['c
 routes.messages = '/messages';
 routes.welcome = '/welcome';
 routes['club-new'] = '/clubs/new';
+routes['social/new'] = '/social/new';
+for (const h of ['you', ...new Set([...fs.readFileSync(path.join(ROOT, 'src/lib/sample-feed.ts'), 'utf8').matchAll(/handle: "([a-z]+)"/g)].map((m) => m[1]))]) routes['people/' + h] = '/people/' + h;
 routes['club-join'] = '/clubs/join';
 // Templates for clubs started or joined in the browser (see assemble.js).
 routes['club-__local'] = '/clubs/__local';

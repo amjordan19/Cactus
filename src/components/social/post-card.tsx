@@ -3,7 +3,8 @@ import { cn } from "@/lib/cn";
 import type { FeedPost } from "@/lib/sample-feed";
 import { getNews } from "@/lib/sample-news";
 import { NewsCard } from "@/components/news/news-card";
-import { PostText, TradeCard } from "@/components/activity/feed-list-parts";
+import Link from "next/link";
+import { PostText, StockCard, TradeCard } from "@/components/activity/feed-list-parts";
 
 const tones = ["bg-navy", "bg-[#2F6B4F]", "bg-[#8A3A50]", "bg-[#3D4F8F]", "bg-[#7A5A1F]", "bg-[#5B3D8F]"];
 const tone = (name: string) => tones[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % tones.length];
@@ -17,7 +18,7 @@ export function PostCard({
   actions,
   repostedBy,
 }: {
-  post: Pick<FeedPost, "author" | "handle" | "time" | "text" | "club" | "trade" | "newsId" | "news">;
+  post: Pick<FeedPost, "author" | "handle" | "time" | "text" | "club" | "trade" | "newsId" | "news" | "stock">;
   actions: React.ReactNode;
   repostedBy?: string;
 }) {
@@ -41,7 +42,9 @@ export function PostCard({
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-            <span className="font-semibold">{post.author}</span>
+            <Link href={`/people/${post.handle}`} className="font-semibold hover:underline">
+              {post.author}
+            </Link>
             <span className="text-muted">
               @{post.handle} · {post.time}
             </span>
@@ -54,6 +57,7 @@ export function PostCard({
           {post.text && <PostText text={post.text} />}
           {news && <NewsCard item={news} />}
           {post.trade && <TradeCard trade={post.trade} />}
+          {post.stock && !post.trade && <StockCard symbol={post.stock} />}
           {actions}
         </div>
       </div>
@@ -62,9 +66,10 @@ export function PostCard({
 }
 
 /** $TICKERs a post is about: tags in its text, its trade and its news. */
-export function postTickers(post: Pick<FeedPost, "text" | "trade" | "newsId" | "news">) {
+export function postTickers(post: Pick<FeedPost, "text" | "trade" | "newsId" | "news" | "stock">) {
   const set = new Set((post.text.match(/\$[A-Z]{1,5}\b/g) ?? []).map((t) => t.slice(1)));
   if (post.trade) set.add(post.trade.symbol);
+  if (post.stock) set.add(post.stock);
   const n = post.news ?? getNews(post.newsId);
   if (n?.symbol) set.add(n.symbol);
   return [...set];

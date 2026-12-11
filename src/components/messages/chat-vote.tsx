@@ -41,7 +41,7 @@ export type VoteCardProposal = {
 
 /** True once a proposal has passed or can no longer pass. */
 export function isDone(p: VoteCardProposal, members: number, mine?: "yes" | "no" | null, now = 0) {
-  const o = othersVotes(p, members, now);
+  const o = othersVotes(p, members, now, mine);
   const yes = o.yes + (mine === "yes" ? 1 : 0);
   const no = o.no + (mine === "no" ? 1 : 0);
   return yes >= p.needed || no > members - p.needed;
@@ -56,7 +56,7 @@ export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal
   const [pick, setPick] = useState<"yes" | "no" | null>(null);
   const [changing, setChanging] = useState(false);
   const now = useNow();
-  const others = othersVotes(p, members, now);
+  const others = othersVotes(p, members, now, mine);
   const yes = others.yes + (mine === "yes" ? 1 : 0);
   const no = others.no + (mine === "no" ? 1 : 0);
   const left = Math.max(0, members - yes - no);

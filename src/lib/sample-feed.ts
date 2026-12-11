@@ -14,6 +14,8 @@ export type FeedPost = {
   newsId?: string;
   /** A shared story copied into the post (your own shares). */
   news?: import("./sample-news").NewsItem;
+  /** A stock card attached to the post. */
+  stock?: string;
   likes: number;
   reposts: number;
   comments: number;
@@ -99,6 +101,69 @@ export const feed: FeedPost[] = [
     text: "Opened my individual account with one share of $SPY. Keeping it simple while I learn.",
     likes: 9,
     reposts: 0,
+    comments: 0,
+  },
+  {
+    id: "7",
+    author: "Jordan Reyes",
+    handle: "jordan",
+    time: "Yesterday",
+    text: "$NVDA down again today. Waiting for a better entry before I pitch it to the club.",
+    likes: 11,
+    reposts: 1,
+    comments: 1,
+    replies: [{ author: "Sam Carter", text: "Same. Watching $AMD too.", time: "20h" }],
+  },
+  {
+    id: "8",
+    author: "Grace Kim",
+    handle: "grace",
+    time: "Yesterday",
+    club: "Sunday Brunch Investors",
+    text: "Brunch club is thinking $SCHD for some steady dividends. Any $VTI fans want to argue?",
+    likes: 7,
+    reposts: 0,
+    comments: 0,
+  },
+  {
+    id: "9",
+    author: "Alex Rivera",
+    handle: "alex",
+    time: "2d",
+    text: "Paper trading $TSLA is the only way I can stomach $TSLA.",
+    likes: 22,
+    reposts: 4,
+    comments: 0,
+  },
+  {
+    id: "10",
+    author: "Theo Grant",
+    handle: "theo",
+    time: "2d",
+    trade: { action: "Bought", symbol: "MSFT", shares: 2 },
+    text: "Added two $MSFT. Boring on purpose.",
+    likes: 5,
+    reposts: 0,
+    comments: 0,
+  },
+  {
+    id: "11",
+    author: "Ivy Chen",
+    handle: "ivy",
+    time: "3d",
+    text: "Banks held up better than tech this week. $JPM and $BAC both on my watchlist now.",
+    likes: 8,
+    reposts: 1,
+    comments: 0,
+  },
+  {
+    id: "12",
+    author: "Marcus Bell",
+    handle: "marcus",
+    time: "3d",
+    text: "Unpopular take: $NVDA still isn't cheap after the drop. $AAPL looks better to me.",
+    likes: 14,
+    reposts: 2,
     comments: 0,
   },
 ];

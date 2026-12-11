@@ -46,7 +46,7 @@ export function LockedSettings({
   const pending = new Set(
     data.proposals
       .filter((p) => p.club === club.slug && p.change)
-      .filter((p) => othersVotes(p, club.members, now).yes + (data.votes[p.id] === "yes" ? 1 : 0) < p.needed)
+      .filter((p) => othersVotes(p, club.members, now, data.votes[p.id]).yes + (data.votes[p.id] === "yes" ? 1 : 0) < p.needed)
       .map((p) => p.change!.settingId),
   );
 
