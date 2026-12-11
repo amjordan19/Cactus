@@ -1,5 +1,6 @@
 import { clubs, watchlist, type ChatItem, type Proposal } from "./sample-portfolio";
 import { getSymbolSeries } from "./sample-market";
+import { people } from "./people";
 import type { VoteCardProposal } from "@/components/messages/chat-vote";
 
 /** One conversation in Messages: a club's group chat or a one-on-one chat. */
@@ -53,8 +54,13 @@ const clubChats: Conversation[] = clubs.map((c, i) => ({
 /** Most recent first: the club with a live vote, then DMs, then the rest. */
 export const conversations: Conversation[] = [clubChats[0], dms[0], clubChats[1], dms[1], ...clubChats.slice(2)];
 
+/** A one-on-one you haven't started yet, for every other person on Cactus. Id = their handle. */
+export const newDms: Conversation[] = people
+  .filter((p) => !conversations.some((c) => c.id === p.handle))
+  .map((p) => ({ id: p.handle, kind: "dm", name: p.name, members: ["You", p.name.split(" ")[0]], items: [], unread: 0 }));
+
 export function getConversation(id: string) {
-  return conversations.find((c) => c.id === id);
+  return conversations.find((c) => c.id === id) ?? newDms.find((c) => c.id === id);
 }
 
 export const unreadTotal = conversations.reduce((a, c) => a + c.unread, 0);
@@ -62,6 +68,7 @@ export const unreadTotal = conversations.reduce((a, c) => a + c.unread, 0);
 /** Short preview of the last line, for the inbox list. */
 export function preview(c: Conversation) {
   const last = c.items[c.items.length - 1];
+  if (!last) return { text: "", time: "" };
   const who = (from: string) => (from === "You" ? "You: " : c.kind === "club" ? `${from}: ` : "");
   if (last.type === "msg") return { text: who(last.from) + last.text, time: last.time };
   if (last.type === "post") return { text: `${who(last.from)}Shared a post`, time: last.time };

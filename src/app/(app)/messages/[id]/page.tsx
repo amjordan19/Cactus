@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { ChatView } from "@/components/messages/chat-view";
-import { conversations, getConversation } from "@/lib/sample-chats";
+import { conversations, getConversation, newDms } from "@/lib/sample-chats";
 
 export function generateStaticParams() {
-  return conversations.map((c) => ({ id: c.id }));
+  return [...conversations, ...newDms].map((c) => ({ id: c.id }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/messages/[id]">) {

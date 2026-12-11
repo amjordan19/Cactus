@@ -8,11 +8,11 @@ import { timeLabel, useLocalData } from "@/lib/local-store";
 export type InboxRow = { id: string; name: string; kind: "club" | "dm"; unread: number; text: string; time: string; tone: string };
 
 /** Every chat in one list. Your latest message on this device updates the preview. */
-export function InboxList({ rows }: { rows: InboxRow[] }) {
+export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: InboxRow[] }) {
   const { chat, proposals } = useLocalData();
   const latest = new Map<string, (typeof chat)[number]>();
   for (const c of chat) latest.set(c.convId, c);
-  const view = rows
+  const view = [...rows, ...extra.filter((r) => latest.has(r.id))]
     .map((r, i) => {
       const l = latest.get(r.id);
       if (!l) return { ...r, order: -i, unread: r.unread };

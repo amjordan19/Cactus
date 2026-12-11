@@ -45,7 +45,9 @@ export default async function SettingsSectionPage({
         <p className="mt-1 text-sm text-muted">{section.description}</p>
       </div>
 
-      {section.cards ? (
+      {section.island ? (
+        <Island name={section.island} props={{}} />
+      ) : section.cards ? (
         <Island name="SettingsForm" props={{ cards: section.cards }} />
       ) : section.planned && section.planned.length > 0 ? (
         <SettingsGroupCard>

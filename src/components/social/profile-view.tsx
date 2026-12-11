@@ -11,6 +11,7 @@ import { useBooks } from "@/lib/books";
 import { PostActions } from "@/components/activity/post-actions";
 import { PostCard } from "./post-card";
 import { Avatar } from "./social-feed";
+import { MyAvatar } from "@/components/settings/account-settings";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
@@ -39,7 +40,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
       </Link>
       <div className="flex items-start gap-4">
         {me ? (
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-navy text-lg font-semibold text-white dark:bg-surface-raised dark:text-foreground">Me</span>
+          <MyAvatar />
         ) : (
           <Avatar name={person.name} size="size-16 text-xl" />
         )}
@@ -47,6 +48,16 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
           <h1 className="truncate text-2xl font-semibold tracking-tight">{name}</h1>
           <p className="text-sm text-muted">@{person.handle}</p>
         </div>
+        {me && (
+          <Link href="/settings/profile" className="shrink-0 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-surface-raised">
+            Edit profile
+          </Link>
+        )}
+        {!me && (
+          <Link href={`/messages/${person.handle}`} className="shrink-0 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-surface-raised">
+            Message
+          </Link>
+        )}
         {!me && (
           <button
             type="button"

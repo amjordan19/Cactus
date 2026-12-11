@@ -7,7 +7,13 @@ import { useSyncExternalStore } from "react";
  * is checked and no password is ever saved: signing in just records a name
  * and email so the app can greet you.
  */
-export type Session = { name: string; email: string };
+export type Session = {
+  name: string;
+  email: string;
+  /** Small square photo as a data URL (resized on this device). */
+  photo?: string;
+  twoFactor?: boolean;
+};
 
 const KEY = "cactus.session.v1";
 const listeners = new Set<() => void>();
@@ -57,4 +63,10 @@ export function signOut() {
     localStorage.removeItem(KEY);
   } catch {}
   listeners.forEach((l) => l());
+}
+
+/** Changes some fields of the signed-in session. */
+export function updateSession(patch: Partial<Session>) {
+  const s = read();
+  if (s) signIn({ ...s, ...patch });
 }

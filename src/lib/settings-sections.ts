@@ -34,6 +34,8 @@ export type SettingsSection = {
   /** Club rules apply to a club, not just you. */
   scope?: "club";
   cards?: SettingsCard[];
+  /** A custom client form instead of cards. */
+  island?: "ProfileSettings" | "SecuritySettings";
   planned?: { label: string; description: string }[];
 };
 
@@ -77,27 +79,14 @@ export const settingsGroups: SettingsGroup[] = [
         title: "Profile",
         description: "Your name, photo and how clubmates see you.",
         icon: User,
-        planned: [
-          {
-            label: "Display name",
-            description: "Shown on votes and proposals.",
-          },
-          { label: "Photo", description: "Appears next to your activity." },
-        ],
+        island: "ProfileSettings",
       },
       {
         slug: "security",
         title: "Sign-in & security",
-        description: "Email, password, two-factor and active sessions.",
+        description: "Email, password and two-factor.",
         icon: ShieldCheck,
-        planned: [
-          { label: "Email", description: "Used to sign in and for notices." },
-          { label: "Password", description: "Change your password." },
-          {
-            label: "Two-factor authentication",
-            description: "Add a second step at sign-in.",
-          },
-        ],
+        island: "SecuritySettings",
       },
     ],
   },

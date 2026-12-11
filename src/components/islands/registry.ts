@@ -23,6 +23,8 @@ import { ChatLive } from "@/components/messages/chat-live";
 import { ChatComposer } from "@/components/messages/chat-composer";
 import { ChatVote } from "@/components/messages/chat-vote";
 import { InboxList } from "@/components/messages/inbox-list";
+import { NewMessage } from "@/components/messages/new-message";
+import { ProfileSettings, SecuritySettings } from "@/components/settings/account-settings";
 import { ProposalForm } from "@/components/proposals/proposal-form";
 import { AllProposals, ClubProposals } from "@/components/proposals/club-proposals";
 import { SettingsForm } from "@/components/settings/settings-form";
@@ -33,5 +35,5 @@ import { LockedSettings } from "@/components/settings/locked-settings";
  * Interactive pieces of a page. In the app they are normal client components;
  * the single-file mockup mounts the same components from data-island markers.
  */
-export const islands = { SendToChat, PostActions, SocialFeed, NotificationsList, NotificationsButton, ShareNews, NewsArticle, StockSearch, SectorStocks, Splash, LoginForm, SignOut, PriceChart, ClubView, ClubBackLink, TradeBar, WatchStar, NewClubForm, JoinClub, ComposePost, ProfileView, RedeemScreen, TotalRow, BookHoldings, BookActivity, ClubTiles, ClubList, ClubActions, WatchlistLive, ChatLive, ChatComposer, ChatVote, InboxList, ProposalForm, ClubProposals, AllProposals, SettingsForm, ChatRules, LockedSettings };
+export const islands = { SendToChat, PostActions, SocialFeed, NotificationsList, NotificationsButton, ShareNews, NewsArticle, StockSearch, SectorStocks, Splash, LoginForm, SignOut, PriceChart, ClubView, ClubBackLink, TradeBar, WatchStar, NewClubForm, JoinClub, ComposePost, ProfileView, RedeemScreen, TotalRow, BookHoldings, BookActivity, ClubTiles, ClubList, ClubActions, WatchlistLive, ChatLive, ChatComposer, ChatVote, InboxList, ProposalForm, ClubProposals, AllProposals, SettingsForm, ChatRules, LockedSettings, NewMessage, ProfileSettings, SecuritySettings };
 export type IslandName = keyof typeof islands;

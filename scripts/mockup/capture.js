@@ -25,7 +25,8 @@ routes.search = '/search';
 for (const sec of catalog.sectors) routes['sector-' + sec.slug] = '/search/' + sec.slug;
 const stockList = [...new Set(['SPY','QQQ','VTI','AAPL','MSFT','NVDA', ...catalog.sectors.flatMap((x) => x.stocks.map((st) => st[0]))])];
 for (const s of stockList) routes['stock-' + s] = '/stocks/' + s;
-for (const id of ['weekend-ledger','maya','dorm-room-fund','omar','sunday-brunch']) routes['msg-' + id] = '/messages/' + id;
+for (const id of ['weekend-ledger','maya','dorm-room-fund','omar','sunday-brunch', 'new']) routes['msg-' + id] = '/messages/' + id;
+for (const h of new Set([...fs.readFileSync(path.join(ROOT, 'src/lib/sample-feed.ts'), 'utf8').matchAll(/handle: "([a-z]+)"/g)].map((m) => m[1]))) routes['msg-' + h] = '/messages/' + h;
 (async () => {
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();

@@ -85,7 +85,9 @@ export function ChatView({ c }: { c: Conversation }) {
                 {c.name}
               </Link>
             ) : (
-              <p className="truncate font-semibold">{c.name}</p>
+              <Link href={`/people/${c.id}`} className="block truncate font-semibold hover:underline">
+                {c.name}
+              </Link>
             )}
             <p className="truncate text-xs text-muted">{club ? c.members.join(", ") : "Direct message"}</p>
           </div>
@@ -101,6 +103,16 @@ export function ChatView({ c }: { c: Conversation }) {
       </header>
       <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain">
         <div>
+          {!c.items.length && !club && (
+            <div className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-10 pb-4 text-center">
+              <span className={cn("flex size-16 items-center justify-center rounded-full text-xl font-semibold text-white", avatarTones[2])}>{c.name[0]}</span>
+              <p className="mt-3 font-semibold">{c.name}</p>
+              <Link href={`/people/${c.id}`} className="text-sm text-muted hover:underline">
+                @{c.id} · View profile
+              </Link>
+              <p className="mt-4 max-w-xs text-xs text-subtle">Say hi. This is a sample person, so replies will start once Cactus has real accounts.</p>
+            </div>
+          )}
           <ul className="mx-auto w-full max-w-3xl px-4 pt-4 pb-2 sm:px-6">
             {c.items.map((item, i) => (
               <Line key={i} item={item} c={c} prev={c.items[i - 1]} />
