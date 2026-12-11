@@ -13,7 +13,7 @@ const bars = [
 ];
 
 /**
- * Opening screen: the Cactus mark on jet black, nothing else. Its bars rise
+ * Opening screen: the Cactus mark on brand navy (#11113A, fixed so themes never change it), nothing else. Its bars rise
  * one at a time, left to right. Colors are fixed, so it looks
  * the same in every theme. Moves on to Home if you're signed in, or to sign in
  * if not (the name and tagline are there). Tap to skip.
@@ -31,7 +31,7 @@ export function Splash() {
       type="button"
       onClick={next}
       aria-label="Continue"
-      className="fixed inset-0 flex cursor-default items-center justify-center bg-black"
+      className="fixed inset-0 flex cursor-default items-center justify-center bg-[#11113A]"
     >
       {/* Plain boxes: transforms on these stay smooth on phones. */}
       <span className="relative block h-36 w-[86px]" aria-hidden="true">

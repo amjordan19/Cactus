@@ -35,6 +35,14 @@ const html = `<!DOCTYPE html>
 <style>${cap.css}</style>
 </head>
 <body class="font-sans"><div id="app"></div>
+<script>
+/* Fresh start: bump FRESH to wipe every device's saved Cactus data once (Andrew asked for a clean slate, Dec 11). */
+window.__cactusMockup = true;
+(function () { var FRESH = "2026-12-11a"; try { if (localStorage.getItem("cactus.fresh") !== FRESH) {
+  Object.keys(localStorage).forEach(function (k) { if (k.indexOf("cactus.") === 0) localStorage.removeItem(k); });
+  Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf("cactus.") === 0) sessionStorage.removeItem(k); });
+  localStorage.setItem("cactus.fresh", FRESH); } } catch (e) {} })();
+</script>
 <script>${fs.readFileSync(path.join(OUT, 'islands.js'),'utf8').replace(/<\/script/gi,'<\\/script')}</script>
 <script>
 {
