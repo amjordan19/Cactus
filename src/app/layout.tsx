@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { AppShell } from "@/components/layout/app-shell";
 import { visualBootScript } from "@/lib/settings-store";
 import "./globals.css";
 
@@ -37,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: visualBootScript }} />
       </head>
       <body className="font-sans">
-        <AppShell>{children}</AppShell>
+        {children}
       </body>
     </html>
   );

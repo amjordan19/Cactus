@@ -47,10 +47,13 @@ const art: Record<string, ReactNode> = {
         </g>
       ))}
       <rect x="50" y="24" width="60" height="52" rx="11" className="art-ink" />
-      <rect x="62" y="35" width="36" height="30" rx="7" className="art-green" />
-      <rect x="69" y="47" width="5" height="10" rx="2.5" className="art-red" />
-      <rect x="77.5" y="40" width="5" height="20" rx="2.5" className="art-ink" />
-      <rect x="86" y="44" width="5" height="10" rx="2.5" className="art-red" />
+      <rect x="61" y="33" width="38" height="34" rx="8" fill="var(--brand-navy)" stroke="var(--art-ink-2)" strokeWidth="2.5" />
+      {/* The Cactus mark on the chip */}
+      <g transform="translate(80 50) scale(0.04) translate(-500 -500)">
+        <rect x="275" y="401" width="124" height="310" rx="37" className="art-red" />
+        <rect x="438" y="125" width="124" height="750" rx="37" className="art-green" />
+        <rect x="601" y="275" width="124" height="311" rx="37" className="art-red" />
+      </g>
     </>
   ),
   communication: (
@@ -134,11 +137,15 @@ const art: Record<string, ReactNode> = {
   ),
   materials: (
     <>
-      <path d="M58 36 71 22h26l13 14-26 38z" className="art-ink" stroke="var(--art-ink)" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M58 36h52L84 74z" className="art-ink-2" />
-      <path d="m71 22 7 14h12l7-14z" className="art-green" />
-      <path d="m36 70 7-10h11l7 10-12.5 14z" className="art-red" stroke="var(--brand-red)" strokeWidth="2" strokeLinejoin="round" />
-      <rect x="112" y="64" width="18" height="18" rx="4" className="art-green" />
+      {/* A stack of metal ingots with a raw nugget */}
+      <path d="M38 82 43.5 64h31L80 82z" className="art-ink" />
+      <path d="M82 82 87.5 64h31l5.5 18z" className="art-ink-2" />
+      <path d="M59.5 62 65 44h31l5.5 18z" className="art-green" />
+      <rect x="46" y="68" width="25" height="2.5" rx="1.25" className="art-cut" opacity="0.3" />
+      <rect x="90" y="68" width="25" height="2.5" rx="1.25" className="art-cut" opacity="0.3" />
+      <rect x="67.5" y="48" width="25" height="2.5" rx="1.25" className="art-cut" opacity="0.45" />
+      <path d="m112 40 6-9h9l5 9-10 10z" className="art-red" stroke="var(--brand-red)" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M118 31l4 9h10M122 40v10" strokeWidth="1.5" stroke="var(--art-cut)" opacity="0.4" fill="none" />
     </>
   ),
   "real-estate": (

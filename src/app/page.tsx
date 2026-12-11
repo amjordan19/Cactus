@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Your individual portfolio is the home screen. */
-export default function Home() {
-  redirect("/individual");
+/** Opening the app starts at the splash screen. */
+export default function Root() {
+  redirect("/welcome");
 }

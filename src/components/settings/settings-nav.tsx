@@ -10,7 +10,7 @@ import { settingsGroups } from "@/lib/settings-sections";
  * Settings section list. On desktop it is a sticky side column. On phones it
  * is the whole /settings screen, and hides once a section is open.
  */
-export function SettingsNav() {
+export function SettingsNav({ footer }: { footer?: React.ReactNode }) {
   const pathname = usePathname();
   const atIndex = pathname === "/settings";
 
@@ -58,6 +58,7 @@ export function SettingsNav() {
           </ul>
         </div>
       ))}
+      {footer}
     </nav>
   );
 }

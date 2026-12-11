@@ -8,6 +8,8 @@ const routes = { individual: '/individual', clubs: '/clubs', proposals: '/propos
 for (const s of sections) routes['prefs-' + s] = '/settings/' + s;
 for (const c of ['weekend-ledger','dorm-room-fund','sunday-brunch']) { routes['club-' + c] = '/clubs/' + c; routes['propose-' + c] = '/clubs/' + c + '/propose'; routes['clubset-' + c] = '/clubs/' + c + '/settings'; }
 routes.messages = '/messages';
+routes.welcome = '/welcome';
+routes.login = '/login';
 routes['proposal-new'] = '/proposals/new';
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/lib/catalog.json'), 'utf8'));
 routes.search = '/search';

@@ -144,7 +144,7 @@ function newsPage(key) {
   return (PAGES[key] = { title: story.headline, body: box.innerHTML });
 }
 function route() {
-  const key = location.hash.slice(1) || "individual";
+  const key = location.hash.slice(1) || "welcome";
   const pg = PAGES[key] || newsPage(key) || PAGES.individual;
   document.getElementById("app").innerHTML = pg.body;
   document.title = pg.title;
