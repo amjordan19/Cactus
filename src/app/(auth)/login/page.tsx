@@ -14,9 +14,9 @@ export default function LoginPage() {
         </span>
         <div className="max-w-md">
           <p className="text-4xl leading-tight font-semibold tracking-tight text-balance">
-            Start a club. Pitch a trade. Vote on it together.
+            Money doesn&apos;t grow on trees, it grows on Cactus.
           </p>
-          <p className="mt-4 text-white/60">Paper trading with friends, so you can learn without risking real money.</p>
+          <p className="mt-4 text-white/60">Start a club, pitch a trade, vote on it together. Paper trading, so you learn without risking real money.</p>
         </div>
         <svg viewBox="275 125 450 750" className="pointer-events-none absolute -right-24 -bottom-40 h-[560px] w-auto opacity-[0.07]" aria-hidden="true">
           <rect x="275" y="401" width="124" height="310" rx="37" fill="#fff" />

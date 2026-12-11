@@ -10,7 +10,7 @@ const grain =
 
 /**
  * Opening screen on jet black: a soft green glow with fine grain, the three
- * logo bars rise one after another, then the name and tagline come in.
+ * logo bars rise one after another. Just the mark: the name and tagline are on the sign-in screen.
  * Moves on to Home if you're signed in, or to sign in if not. Tap to skip.
  */
 export function Splash({ variant = "green" }: { variant?: "green" | "black" }) {
@@ -27,12 +27,12 @@ export function Splash({ variant = "green" }: { variant?: "green" | "black" }) {
       type="button"
       onClick={next}
       aria-label="Continue"
-      className={`fixed inset-0 flex cursor-default flex-col items-center justify-center overflow-hidden ${green ? "bg-[#61E863] text-[#0b0b26]" : "bg-black text-white"}`}
+      className={`fixed inset-0 flex cursor-default flex-col items-center justify-center overflow-hidden ${green ? "bg-[#61E863] text-[#11113A]" : "bg-black text-white"}`}
     >
       {green ? (
         // Bold brand green: a gentle light-to-deep sweep and fine grain, nothing else.
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <span className="splash-aurora-a absolute top-[40%] left-1/2 size-[160vmin] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.2),transparent_70%)]" />
+          <span className="splash-aurora-a absolute top-1/2 left-1/2 size-[160vmin] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.2),transparent_70%)]" />
           <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(20,120,50,0.35)_100%)]" />
           <span className="absolute inset-0 opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: grain }} />
         </span>
@@ -49,12 +49,13 @@ export function Splash({ variant = "green" }: { variant?: "green" | "black" }) {
         </>
       )}
       {/* The mark as plain boxes: transforms on these stay smooth on phones. */}
-      <span className="relative block h-28 w-[67px]" aria-hidden="true">
+      <span className="relative block h-36 w-[86px]" aria-hidden="true">
         {[
-          // On green the mark goes navy, one tone like the type.
-          { left: "0%", top: "36.8%", height: "41.33%", color: green ? "var(--brand-navy)" : "var(--brand-red)", delay: 0 },
-          { left: "36.22%", top: "0%", height: "100%", color: green ? "var(--brand-navy)" : "var(--brand-green)", delay: 120 },
-          { left: "72.44%", top: "20%", height: "41.47%", color: green ? "var(--brand-navy)" : "var(--brand-red)", delay: 240 },
+          // On green the mark goes navy, one tone like the type. A fixed color, so
+        // themes that change --brand-navy (Desert) don't turn it brown.
+          { left: "0%", top: "36.8%", height: "41.33%", color: green ? "#11113A" : "var(--brand-red)", delay: 0 },
+          { left: "36.22%", top: "0%", height: "100%", color: green ? "#11113A" : "var(--brand-green)", delay: 120 },
+          { left: "72.44%", top: "20%", height: "41.47%", color: green ? "#11113A" : "var(--brand-red)", delay: 240 },
         ].map((b) => (
           <span
             key={b.left}
@@ -62,12 +63,6 @@ export function Splash({ variant = "green" }: { variant?: "green" | "black" }) {
             style={{ left: b.left, top: b.top, height: b.height, background: b.color, animationDelay: `${b.delay}ms` }}
           />
         ))}
-      </span>
-      <span className="splash-word relative mt-8 text-[34px] leading-none font-semibold tracking-[-0.03em]" style={{ animationDelay: "520ms" }}>
-        Cactus
-      </span>
-      <span className={`splash-fade relative mt-3 max-w-[17rem] px-4 text-center text-[13px] leading-snug text-balance ${green ? "text-[#0b0b26]/70" : "text-white/55"}`} style={{ animationDelay: "760ms" }}>
-        Money doesn&apos;t grow on trees, it grows on Cactus.
       </span>
     </button>
   );

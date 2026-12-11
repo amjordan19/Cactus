@@ -42,7 +42,13 @@ export function LoginForm() {
 
   return (
     <div>
-      <LogoMark className="h-10 lg:hidden" />
+      <div className="lg:hidden">
+        <span className="flex items-center gap-2.5">
+          <LogoMark className="h-10" />
+          <span className="text-2xl font-semibold tracking-tight">Cactus</span>
+        </span>
+        <p className="mt-4 text-[15px] leading-snug font-medium text-balance text-muted">Money doesn&apos;t grow on trees, it grows on Cactus.</p>
+      </div>
       <h1 className="mt-6 text-2xl font-semibold tracking-tight lg:mt-0">{mode === "in" ? "Welcome back" : "Create your account"}</h1>
       <p className="mt-1 text-sm text-muted">{mode === "in" ? "Sign in to see your clubs." : "Start paper trading with friends."}</p>
 
