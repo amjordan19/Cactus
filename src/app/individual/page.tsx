@@ -1,9 +1,9 @@
 import { PriceChart } from "@/components/chart/price-chart";
 import { HoldingsList } from "@/components/portfolio/holdings-list";
 import Link from "next/link";
-import { ActivityList, BuyingPower, SectionTitle, Watchlist } from "@/components/portfolio/sections";
+import { ActivityList, SectionTitle, Watchlist } from "@/components/portfolio/sections";
 import { ClubTile } from "@/components/portfolio/club-cards";
-import { TotalCard } from "@/components/portfolio/total-card";
+import { TotalRow } from "@/components/portfolio/total-card";
 import { NewsList } from "@/components/news/news-list";
 import { homeNewsSymbols } from "@/lib/news";
 import { news } from "@/lib/sample-news";
@@ -11,7 +11,7 @@ import { liveNewsFor, liveQuote, updatedLabel } from "@/lib/finnhub";
 import { individualHoldings } from "@/lib/holdings";
 import { clubs, individualAccount, individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
 
-export const metadata = { title: "Individual" };
+export const metadata = { title: "Home" };
 
 /** Your own paper portfolio, separate from any club. */
 export default async function IndividualPage() {
@@ -27,13 +27,10 @@ export default async function IndividualPage() {
   return (
     <>
       <div className="mb-8">
-        <TotalCard />
-      </div>
-      <div className="mb-10">
         <PriceChart title="Individual" positions={individualHoldings} account={individualAccount} />
       </div>
       <div className="mb-10">
-        <BuyingPower amount={individualCash} />
+        <TotalRow buyingPower={individualCash} />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0 space-y-10">

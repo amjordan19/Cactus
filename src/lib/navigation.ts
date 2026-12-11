@@ -1,7 +1,7 @@
 import {
+  House,
   MessagesSquare,
   Settings,
-  User,
   Users,
   Vote,
   type LucideIcon,
@@ -15,7 +15,7 @@ export type NavItem = {
 
 /** Primary app navigation, shared by the desktop sidebar and mobile tab bar. */
 export const primaryNav: NavItem[] = [
-  { href: "/individual", label: "Individual", icon: User },
+  { href: "/individual", label: "Home", icon: House },
   { href: "/clubs", label: "Clubs", icon: Users },
   { href: "/proposals", label: "Proposals", icon: Vote },
   { href: "/social", label: "Social", icon: MessagesSquare },

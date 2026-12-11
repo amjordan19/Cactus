@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { combinedTotal, type TotalPart } from "@/lib/sample-portfolio";
 
@@ -7,31 +7,49 @@ const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
 const signed = (n: number) => `${n >= 0 ? "+" : "−"}${usd.format(Math.abs(n))}`;
 
 /**
- * Everything you have: your own account plus your share of each club.
- * Tap to open the breakdown. Uses <details> so it works without JavaScript.
+ * The slim row under the Home chart: Total on Cactus (everything you have,
+ * your own account plus your share of each club) beside your buying power.
+ * Tap the total to open the breakdown underneath. A checkbox toggles it, so
+ * it works without JavaScript.
  */
-export function TotalCard() {
+export function TotalRow({ buyingPower }: { buyingPower: number }) {
   const t = combinedTotal();
   return (
-    <details className="group rounded-card border border-border bg-surface">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
-        <div className="min-w-0">
-          <p className="text-sm text-muted">Total on Cactus</p>
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="tabular text-2xl font-semibold tracking-tight">{usd.format(t.value)}</span>
-            <span className={cn("tabular whitespace-nowrap text-sm font-semibold", t.up ? "text-gain" : "text-loss")}>
-              {t.up ? "▲" : "▼"} {signed(t.change)} ({Math.abs(t.pct).toFixed(2)}%)
-              <span className="ml-1.5 font-normal text-muted">Today</span>
-            </span>
-          </div>
-        </div>
-        <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-muted">
-          <span className="hidden sm:inline sm:group-open:hidden">Breakdown</span>
-          <span className="hidden sm:group-open:inline">Hide</span>
-          <ChevronDown className="size-5 transition-transform group-open:rotate-180" />
+    <div className="group/total flex flex-wrap rounded-card border border-border bg-surface">
+      <input id="total-breakdown" type="checkbox" className="peer sr-only" />
+      <label
+        htmlFor="total-breakdown"
+        className="min-w-0 flex-1 cursor-pointer rounded-l-card px-4 py-3.5 hover:bg-surface-raised/40 peer-focus-visible:ring-2 peer-focus-visible:ring-ring sm:px-5"
+      >
+        <span className="flex items-center gap-1 text-sm text-muted">
+          Total on Cactus
+          <ChevronDown className="size-4 transition-transform group-has-checked/total:rotate-180" />
         </span>
-      </summary>
-      <div className="border-t border-border px-5 pt-4 pb-5">
+        <span className="tabular mt-0.5 block text-lg font-semibold tracking-tight">{usd.format(t.value)}</span>
+        <span className={cn("tabular block text-xs font-semibold whitespace-nowrap", t.up ? "text-gain" : "text-loss")}>
+          {t.up ? "▲" : "▼"} {Math.abs(t.pct).toFixed(2)}%<span className="ml-1 font-normal text-muted">today</span>
+        </span>
+      </label>
+      <span className="my-3 w-px bg-border" aria-hidden="true" />
+      <div className="flex min-w-0 flex-1 items-start justify-between gap-2 px-4 py-3.5 sm:px-5">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">Buying power</p>
+          <p className="tabular mt-0.5 text-lg font-semibold tracking-tight">{usd.format(buyingPower)}</p>
+        </div>
+        <button
+          type="button"
+          disabled
+          aria-label="Add funds"
+          title="Add funds"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-raised text-muted disabled:opacity-60"
+        >
+          <Plus className="size-4" />
+        </button>
+      </div>
+      <div className="hidden basis-full border-t border-border px-5 pt-4 pb-5 peer-checked:block">
+        <p className={cn("tabular mb-3 text-sm font-semibold", t.up ? "text-gain" : "text-loss")}>
+          {signed(t.change)} today
+        </p>
         <div className="flex h-1.5 overflow-hidden rounded-full bg-surface-raised" aria-hidden="true">
           <span className="bg-navy dark:bg-foreground" style={{ width: `${(t.investedTotal / t.value) * 100}%` }} />
         </div>
@@ -41,7 +59,7 @@ export function TotalCard() {
         </div>
         <p className="mt-3 text-xs text-subtle">Club amounts are your even share. Sample data.</p>
       </div>
-    </details>
+    </div>
   );
 }
 
