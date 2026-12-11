@@ -7,7 +7,6 @@ import { CheckCircle2, Minus, Plus, Star, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useBooks } from "@/lib/books";
 import { addTrade, toggleWatch, useLocalData } from "@/lib/local-store";
-import { watchlist as sampleWatch } from "@/lib/sample-portfolio";
 import { saveDraft } from "@/components/proposals/proposal-form";
 import { Sheet } from "@/components/club/club-view";
 
@@ -16,7 +15,7 @@ const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" 
 /** Star to add or remove the stock from your watchlist. */
 export function WatchStar({ symbol, name }: { symbol: string; name: string }) {
   const saved = useLocalData().watchlist;
-  const list = saved ?? sampleWatch.map((w) => ({ symbol: w.symbol, name: w.name }));
+  const list = saved ?? [];
   const on = list.some((w) => w.symbol === symbol);
   return (
     <button

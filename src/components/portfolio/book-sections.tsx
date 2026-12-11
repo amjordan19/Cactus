@@ -7,7 +7,6 @@ import { cn } from "@/lib/cn";
 import { useBooks } from "@/lib/books";
 import { toggleWatch, useLocalData } from "@/lib/local-store";
 import { boardRow } from "@/lib/market-board";
-import { watchlist as sampleWatch } from "@/lib/sample-portfolio";
 import { HoldingsList } from "./holdings-list";
 import { ActivityList, SectionTitle, Watchlist } from "./sections";
 import { ClubCard, ClubTile } from "./club-cards";
@@ -113,8 +112,7 @@ export function ClubActions() {
 export function WatchlistLive({ live }: { live?: string }) {
   const saved = useLocalData().watchlist;
   const [editing, setEditing] = useState(false);
-  const current = sampleWatch.map((w) => ({ symbol: w.symbol, name: w.name }));
-  const list = saved ?? current;
+  const list = saved ?? [];
   const rows = list.map((w) => boardRow(w.symbol, w.name));
   if (!rows.length)
     return (

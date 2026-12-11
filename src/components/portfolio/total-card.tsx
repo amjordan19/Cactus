@@ -37,12 +37,10 @@ export function TotalRow() {
         </span>
       </label>
       <span className="my-3 w-px bg-border" aria-hidden="true" />
-      <div className="flex min-w-0 flex-1 items-start justify-between gap-2 px-4 py-3.5 sm:px-5">
-        <div className="min-w-0">
-          <p className="text-sm text-muted">Buying power</p>
-          <p className="tabular mt-0.5 text-lg font-semibold tracking-tight">{usd.format(buyingPower)}</p>
-        </div>
-        <RedeemButton className="mt-0.5" />
+      <div className="min-w-0 flex-1 px-4 py-3.5 sm:px-5">
+        <p className="text-sm text-muted">Buying power</p>
+        <p className="tabular mt-0.5 text-lg font-semibold tracking-tight">{usd.format(buyingPower)}</p>
+        <RedeemButton className="mt-1.5" />
       </div>
       <div className="hidden basis-full border-t border-border px-5 pt-4 pb-5 peer-checked:block">
         <p className={cn("tabular mb-3 text-sm font-semibold", t.up ? "text-gain" : "text-loss")}>

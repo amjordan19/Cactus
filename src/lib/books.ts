@@ -197,8 +197,10 @@ export function computeBooks(data: LocalData, now: number) {
     ];
     return club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code);
   });
-  const clubs = [...samples.filter((b) => !data.left.includes(b.slug)), ...made];
-  return { me, clubs, left: samples.filter((b) => data.left.includes(b.slug)), passedIds };
+  // A fresh account is in no clubs: sample clubs exist (other people's) but
+  // you only see clubs you made or joined here. Kept for their chats/routes.
+  void samples;
+  return { me, clubs: made, left: [] as Book[], passedIds };
 }
 
 export type Books = ReturnType<typeof computeBooks> & { get: (slug: string) => Book | undefined };

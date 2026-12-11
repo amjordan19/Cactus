@@ -85,11 +85,18 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
       </div>
       {clubs.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
-          {clubs.map((c) => (
-            <Link key={c.slug} href={`/clubs/${c.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1 text-sm font-medium hover:bg-surface-hover">
-              <Users className="size-3.5" /> {c.name}
-            </Link>
-          ))}
+          {clubs.map((c) =>
+            me ? (
+              <Link key={c.slug} href={`/clubs/${c.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1 text-sm font-medium hover:bg-surface-hover">
+                <Users className="size-3.5" /> {c.name}
+              </Link>
+            ) : (
+              // Someone else's club: you can't open it unless you're a member.
+              <span key={c.slug} className="inline-flex items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1 text-sm font-medium">
+                <Users className="size-3.5" /> {c.name}
+              </span>
+            ),
+          )}
         </div>
       )}
       <h2 className="mt-8 mb-3 text-lg font-semibold tracking-tight">Posts</h2>

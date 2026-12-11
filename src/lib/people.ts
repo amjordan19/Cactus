@@ -33,4 +33,4 @@ export const findPerson = (handle: string) => people.find((p) => p.handle === ha
 export const handleFor = (name: string) => people.find((p) => p.name === name || firstName(p.name) === name)?.handle;
 
 /** Who you follow until you change it. */
-export const defaultFollows = ["sam", "maya", "leo"];
+export const defaultFollows: string[] = [];

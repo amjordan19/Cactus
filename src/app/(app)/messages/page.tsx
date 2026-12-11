@@ -18,7 +18,7 @@ export default function MessagesPage() {
         </Link>
       </div>
       <Inbox />
-      <p className="mt-3 text-xs text-subtle">Sample chats. Club chats show proposals, votes and trades as they happen.</p>
+      
     </div>
   );
 }

@@ -16,6 +16,12 @@ export function NotificationsList({ items, newCount }: { items: Notice[]; newCou
   useEffect(() => {
     markNotificationsSeen();
   }, []);
+  if (!items.length)
+    return (
+      <p className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
+        Nothing yet. Votes, replies and new followers will show up here.
+      </p>
+    );
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
       {items.map((n, i) => {

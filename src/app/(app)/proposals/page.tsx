@@ -2,14 +2,11 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Island } from "@/components/islands/island";
 import { PageHeader } from "@/components/ui/page-header";
-import { sampleVotes } from "@/lib/sample-chats";
-import { clubs } from "@/lib/sample-portfolio";
 
 export const metadata = { title: "Proposals" };
 
 /** Every open vote across your clubs. New ones are made from a club page or chat. */
 export default function ProposalsPage() {
-  const samples = clubs.flatMap((c) => sampleVotes(c.slug).map((v) => ({ ...v, slug: c.slug })));
   return (
     <>
       <PageHeader
@@ -26,7 +23,7 @@ export default function ProposalsPage() {
       />
       <Island
         name="AllProposals"
-        props={{ clubs: clubs.map((c) => ({ slug: c.slug, name: c.name, members: c.members.length })), samples }}
+        props={{ clubs: [], samples: [] }}
       />
     </>
   );

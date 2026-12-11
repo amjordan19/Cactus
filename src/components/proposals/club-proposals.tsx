@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useLocalData } from "@/lib/local-store";
+import { useBooks } from "@/lib/books";
 import { useNow } from "@/lib/vote-sim";
 import { ChatVote, isDone, type VoteCardProposal } from "@/components/messages/chat-vote";
 
@@ -54,14 +55,18 @@ export function ClubProposals({ slug, members, samples }: { slug: string; member
 
 /** Every vote across your clubs, for the Proposals page. */
 export function AllProposals({
-  clubs,
+  clubs: given,
   samples,
 }: {
   clubs: { slug: string; name: string; members: number }[];
   samples: (VoteCardProposal & { slug: string })[];
 }) {
   const data = useLocalData();
+  const books = useBooks();
+  // Your clubs on this device, plus any passed in (none for a fresh account).
+  const clubs = [...given, ...books.clubs.map((c) => ({ slug: c.slug, name: c.name, members: c.members.length }))];
   const mine = data.proposals
+    .filter((p) => clubs.some((c) => c.slug === p.club))
     .slice()
     .reverse()
     .map((p) => ({ ...p, proposer: "You", closesIn: "New", slug: p.club, club: clubs.find((c) => c.slug === p.club)?.name }));
