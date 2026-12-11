@@ -12,6 +12,7 @@ const toHash = (h) => {
   if (h === '/proposals/new') return '#proposal-new';
   if (h.startsWith('/stocks/')) return '#stock-' + h.slice(8);
   if (h.startsWith('/news/')) return '#news-' + h.slice(6);
+  if (h.startsWith('/search/')) return '#sector-' + h.slice(8);
   if (h.startsWith('/settings/')) return '#prefs-' + h.slice(10);
   if (h.startsWith('/messages/')) return '#msg-' + h.slice(10);
   if (/^\/clubs\/[^/]+\/propose$/.test(h)) return '#propose-' + h.slice(7, -8);

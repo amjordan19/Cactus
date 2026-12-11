@@ -7,29 +7,48 @@ import { PostCard } from "@/components/social/post-card";
 import { Island } from "@/components/islands/island";
 import { NewsList } from "@/components/news/news-list";
 import { chatTargets } from "@/lib/sample-chats";
-import { getStock, stockSymbols } from "@/lib/sample-stocks";
-import { liveCompanyNews, liveQuote, updatedLabel } from "@/lib/finnhub";
+import { getStock } from "@/lib/sample-stocks";
+import { catalogSymbols } from "@/lib/catalog";
+import { liveCompanyNews, liveProfile, liveQuote, updatedLabel } from "@/lib/finnhub";
+import { inSnapshot } from "@/lib/sample-market";
 import { news as sampleNews } from "@/lib/sample-news";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export function generateStaticParams() {
-  return stockSymbols.map((symbol) => ({ symbol }));
+  return catalogSymbols.map((symbol) => ({ symbol }));
+}
+
+/** A known stock right away; any other ticker after looking it up. */
+async function loadStock(raw: string) {
+  const symbol = decodeURIComponent(raw).toUpperCase();
+  const snap = inSnapshot(symbol);
+  const known = getStock(symbol);
+  if (known) return { s: known, quote: await liveQuote(symbol), snap };
+  const [profile, quote] = await Promise.all([liveProfile(symbol), liveQuote(symbol)]);
+  if (!quote) return null;
+  return { s: getStock(symbol, profile ?? { name: symbol }, quote)!, quote, snap };
 }
 
 export async function generateMetadata({ params }: PageProps<"/stocks/[symbol]">) {
   const { symbol } = await params;
-  const s = getStock(symbol);
-  return { title: s ? `${s.symbol} · ${s.name}` : "Stock" };
+  const s = getStock(decodeURIComponent(symbol).toUpperCase());
+  return { title: s ? `${s.symbol} · ${s.name}` : symbol.toUpperCase() };
 }
 
 /** One stock or ETF: chart, standard stats, what it is, who holds it, and posts about it. */
 export default async function StockPage({ params }: PageProps<"/stocks/[symbol]">) {
   const { symbol } = await params;
-  const s = getStock(symbol.toUpperCase());
-  if (!s) notFound();
-  const [quote, liveNews] = await Promise.all([liveQuote(s.symbol), liveCompanyNews(s.symbol)]);
+  const found = await loadStock(symbol);
+  if (!found) notFound();
+  const { s, quote, snap } = found;
+  const liveNews = await liveCompanyNews(s.symbol, s.sample ? 5 : 3);
   const stockNews = liveNews?.items ?? sampleNews.filter((n) => n.symbol === s.symbol);
+  // A ticker outside the price snapshot: hand its price to the chart.
+  const chartQuote =
+    quote && !snap
+      ? { [s.symbol]: { price: quote.price, prevClose: quote.prevClose, open: quote.open, high: quote.high, low: quote.low, t: quote.at } }
+      : undefined;
   const stats: [string, string][] = quote
     ? [
         ["Price", usd.format(quote.price)],
@@ -47,7 +66,8 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm text-muted">
           <span className="rounded-md bg-navy px-1.5 py-0.5 text-xs font-bold tracking-wide text-white dark:bg-surface-hover">{s.symbol}</span>
-          {s.kind} · {s.sector}
+          {s.kind}
+          {s.sector && ` · ${s.sector}`}
         </p>
         <Link
           href="/proposals/new"
@@ -57,7 +77,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
         </Link>
       </div>
       <div className="mb-10">
-        <PriceChart title={s.name} positions={[{ symbol: s.symbol, shares: 1 }]} />
+        <PriceChart title={s.name} positions={[{ symbol: s.symbol, shares: 1 }]} quotes={chartQuote} />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
@@ -79,10 +99,12 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
               <NewsList items={stockNews} />
             </section>
           )}
-          <section>
-            <SectionTitle>About</SectionTitle>
-            <p className="text-[15px] leading-relaxed text-foreground">{s.about}</p>
-          </section>
+          {s.about && (
+            <section>
+              <SectionTitle>About</SectionTitle>
+              <p className="text-[15px] leading-relaxed text-foreground">{s.about}</p>
+            </section>
+          )}
           {s.posts.length > 0 && (
             <section>
               <SectionTitle>Posts about {s.symbol}</SectionTitle>

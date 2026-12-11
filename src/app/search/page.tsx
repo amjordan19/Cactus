@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { cn } from "@/lib/cn";
+import { Island } from "@/components/islands/island";
+import { SectionTitle } from "@/components/portfolio/sections";
+import { catalog } from "@/lib/catalog";
+import { pricesAsOf, sectorChange, sectors } from "@/lib/market-board";
+
+export const metadata = { title: "Search" };
+
+/** Look up any stock, or browse by sector. */
+export default function SearchPage() {
+  const known = [...new Map(catalog.map((c) => [c.symbol, { symbol: c.symbol, name: c.name, sector: c.sector }])).values()];
+  return (
+    <div className="max-w-3xl">
+      <h1 className="mb-5 text-2xl font-semibold tracking-tight sm:text-3xl">Search</h1>
+      <Island name="StockSearch" props={{ known }} />
+      <section className="mt-10">
+        <SectionTitle aside={pricesAsOf ?? "Sample data"}>Sectors</SectionTitle>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {sectors.map((s) => {
+            const ch = sectorChange(s);
+            const up = ch >= 0;
+            return (
+              <Link
+                key={s.slug}
+                href={`/search/${s.slug}`}
+                className="flex min-w-0 flex-col justify-between rounded-card border border-border bg-surface p-3.5 sm:p-4 transition-colors hover:border-border-strong"
+              >
+                <p className="text-[15px] leading-snug font-semibold">{s.name}</p>
+                <div className="mt-6 flex items-end justify-between gap-2">
+                  <p className="text-xs whitespace-nowrap text-muted">{s.stocks.length} stocks</p>
+                  <p className={cn("tabular text-sm font-semibold", up ? "text-gain" : "text-loss")}>
+                    {up ? "+" : "−"}
+                    {Math.abs(ch).toFixed(2)}%
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-xs text-subtle">Average move today of the stocks in each sector.</p>
+      </section>
+    </div>
+  );
+}

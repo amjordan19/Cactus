@@ -4,13 +4,16 @@ import { Wordmark } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/badge";
 import { SidebarNav, TabBar } from "./nav-links";
 import { MessagesButton } from "./messages-button";
+import { SearchButton } from "./search-button";
 import { Island } from "@/components/islands/island";
 import { newCount } from "@/lib/sample-notifications";
 
 function PaperBadge() {
   return (
     <Badge tone="warning" dot>
-      Paper trading
+      <span className="whitespace-nowrap">
+        Paper<span className="max-[399px]:hidden"> trading</span>
+      </span>
     </Badge>
   );
 }
@@ -29,6 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Wordmark />
           </Link>
           <div className="flex items-center">
+            <SearchButton />
             <Island name="NotificationsButton" props={{ count: newCount }} />
             <MessagesButton />
           </div>
@@ -52,6 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2">
           <PaperBadge />
           <div className="flex items-center">
+            <SearchButton />
             <Island name="NotificationsButton" props={{ count: newCount }} />
             <MessagesButton />
           </div>

@@ -1,4 +1,5 @@
-import { getSymbolSeries, instruments } from "./sample-market";
+import { getSymbolSeries, inSnapshot, instruments, registerQuote } from "./sample-market";
+import { findInCatalog } from "./catalog";
 import { clubs } from "./sample-portfolio";
 import { individualHoldings } from "./holdings";
 import { feed } from "./sample-feed";
@@ -91,33 +92,51 @@ export const stockSymbols = Object.keys(profiles);
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-/** Everything a stock page shows: price facts from the sample series plus the static profile. */
-export function getStock(symbol: string) {
+/** Facts fetched for a ticker the app has no profile for. */
+export type ExtraProfile = { name?: string; industry?: string; marketCap?: number; exchange?: string };
+
+/**
+ * Everything a stock page shows. The six sample stocks have full profiles;
+ * any other ticker gets prices and whatever facts are known about it.
+ */
+export function getStock(symbol: string, extra?: ExtraProfile | null, quote?: { price: number; prevClose: number; open: number; high: number; low: number; at: number }) {
   const prof = profiles[symbol];
-  if (!prof) return undefined;
+  const cat = findInCatalog(symbol);
+  if (!prof && !cat && !extra && !inSnapshot(symbol)) return undefined;
+  if (quote && !inSnapshot(symbol)) registerQuote(symbol, { ...quote, t: quote.at });
   const vals = getSymbolSeries(symbol, "1D").map((p) => p.v);
   const yVals = getSymbolSeries(symbol, "1Y").map((p) => p.v);
   const price = vals[vals.length - 1];
-  const etf = prof.kind === "ETF";
+  const kind: "ETF" | "Stock" = prof?.kind ?? (cat?.sectorSlug === "funds" ? "ETF" : "Stock");
+  const etf = kind === "ETF";
+  const name = prof ? instruments[symbol].name : (cat?.name ?? extra?.name ?? symbol);
+  const sector = prof?.sector ?? cat?.sector ?? extra?.industry ?? "";
 
   const stats: [string, string][] = [
     ["Open", usd.format(vals[0])],
     ["Today's high", usd.format(Math.max(...vals))],
     ["Today's low", usd.format(Math.min(...vals))],
     ["Previous close", usd.format(vals[0])],
-    ["52-week high", usd.format(Math.max(...yVals, price))],
-    ["52-week low", usd.format(Math.min(...yVals, price))],
-    ["Volume", compact.format(prof.avgVolume * 0.87)],
-    ["Avg. volume", compact.format(prof.avgVolume)],
-    [etf ? "Net assets" : "Market cap", "$" + compact.format(prof.marketCap)],
-    ["P/E ratio", prof.pe ? prof.pe.toFixed(1) : "—"],
-    ["Dividend yield", `${prof.divYield.toFixed(2)}%`],
   ];
-  if (etf) {
-    stats.push(["Expense ratio", `${prof.expenseRatio}%`]);
-    stats.push(["Holdings", (prof.holdings ?? 0).toLocaleString("en-US")]);
+  if (prof) {
+    stats.push(
+      ["52-week high", usd.format(Math.max(...yVals, price))],
+      ["52-week low", usd.format(Math.min(...yVals, price))],
+      ["Volume", compact.format(prof.avgVolume * 0.87)],
+      ["Avg. volume", compact.format(prof.avgVolume)],
+      [etf ? "Net assets" : "Market cap", "$" + compact.format(prof.marketCap)],
+      ["P/E ratio", prof.pe ? prof.pe.toFixed(1) : "—"],
+      ["Dividend yield", `${prof.divYield.toFixed(2)}%`],
+    );
+    if (etf) {
+      stats.push(["Expense ratio", `${prof.expenseRatio}%`]);
+      stats.push(["Holdings", (prof.holdings ?? 0).toLocaleString("en-US")]);
+    } else {
+      stats.push(["Beta", prof.beta.toFixed(2)]);
+    }
   } else {
-    stats.push(["Beta", prof.beta.toFixed(2)]);
+    if (extra?.marketCap) stats.push(["Market cap", "$" + compact.format(extra.marketCap)]);
+    if (extra?.exchange) stats.push(["Exchange", extra.exchange.replace(/ .*$/, "")]);
   }
 
   const positions = [
@@ -133,5 +152,5 @@ export function getStock(symbol: string) {
 
   const posts = feed.filter((p) => p.text.includes(`$${symbol}`) || p.trade?.symbol === symbol);
 
-  return { symbol, name: instruments[symbol].name, price, ...prof, stats, positions, posts };
+  return { symbol, name, price, kind, sector, about: prof?.about, stats, positions, posts, sample: !!prof };
 }

@@ -1,0 +1,12 @@
+{
+  "sectors": [
+    { "slug": "technology", "name": "Technology", "stocks": [["AAPL", "Apple"], ["MSFT", "Microsoft"], ["NVDA", "NVIDIA"], ["AVGO", "Broadcom"], ["ORCL", "Oracle"], ["AMD", "Advanced Micro Devices"], ["CRM", "Salesforce"]] },
+    { "slug": "communication", "name": "Media & telecom", "stocks": [["GOOGL", "Alphabet"], ["META", "Meta Platforms"], ["NFLX", "Netflix"], ["DIS", "Walt Disney"], ["T", "AT&T"], ["VZ", "Verizon"]] },
+    { "slug": "consumer", "name": "Consumer", "stocks": [["AMZN", "Amazon"], ["TSLA", "Tesla"], ["HD", "Home Depot"], ["MCD", "McDonald's"], ["NKE", "Nike"], ["COST", "Costco"], ["WMT", "Walmart"]] },
+    { "slug": "financials", "name": "Financials", "stocks": [["JPM", "JPMorgan Chase"], ["BAC", "Bank of America"], ["V", "Visa"], ["MA", "Mastercard"], ["GS", "Goldman Sachs"], ["WFC", "Wells Fargo"]] },
+    { "slug": "healthcare", "name": "Healthcare", "stocks": [["LLY", "Eli Lilly"], ["UNH", "UnitedHealth"], ["JNJ", "Johnson & Johnson"], ["ABBV", "AbbVie"], ["MRK", "Merck"], ["PFE", "Pfizer"]] },
+    { "slug": "energy", "name": "Energy", "stocks": [["XOM", "Exxon Mobil"], ["CVX", "Chevron"], ["COP", "ConocoPhillips"], ["SLB", "SLB"]] },
+    { "slug": "industrials", "name": "Industrials", "stocks": [["GE", "GE Aerospace"], ["CAT", "Caterpillar"], ["BA", "Boeing"], ["HON", "Honeywell"], ["UPS", "UPS"]] },
+    { "slug": "funds", "name": "Index funds", "stocks": [["SPY", "SPDR S&P 500 ETF Trust"], ["QQQ", "Invesco QQQ Trust"], ["VTI", "Vanguard Total Stock Market ETF"], ["DIA", "SPDR Dow Jones Industrial Average ETF"], ["IWM", "iShares Russell 2000 ETF"]] }
+  ]
+}

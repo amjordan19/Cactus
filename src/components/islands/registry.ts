@@ -4,6 +4,7 @@ import { SocialFeed } from "@/components/social/social-feed";
 import { NotificationsList } from "@/components/notifications/notifications-list";
 import { NotificationsButton } from "@/components/layout/notifications-button";
 import { ShareNews } from "@/components/news/share-news";
+import { StockSearch } from "@/components/search/stock-search";
 import { NewsArticle } from "@/components/news/news-article";
 import { ChatLive } from "@/components/messages/chat-live";
 import { ChatComposer } from "@/components/messages/chat-composer";
@@ -19,5 +20,5 @@ import { LockedSettings } from "@/components/settings/locked-settings";
  * Interactive pieces of a page. In the app they are normal client components;
  * the single-file mockup mounts the same components from data-island markers.
  */
-export const islands = { SendToChat, PostActions, SocialFeed, NotificationsList, NotificationsButton, ShareNews, NewsArticle, ChatLive, ChatComposer, ChatVote, InboxList, ProposalForm, ClubProposals, AllProposals, SettingsForm, ChatRules, LockedSettings };
+export const islands = { SendToChat, PostActions, SocialFeed, NotificationsList, NotificationsButton, ShareNews, NewsArticle, StockSearch, ChatLive, ChatComposer, ChatVote, InboxList, ProposalForm, ClubProposals, AllProposals, SettingsForm, ChatRules, LockedSettings };
 export type IslandName = keyof typeof islands;

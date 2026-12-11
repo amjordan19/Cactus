@@ -12,9 +12,20 @@ import liveQuotesData from "./live-quotes.json";
 export type Point = { t: number; v: number };
 
 /** Real prices saved by scripts/fetch-quotes.mjs, when a Finnhub key is set. */
-type LiveQuote = { price: number; prevClose: number; open: number; high: number; low: number; t: number };
+export type LiveQuote = { price: number; prevClose: number; open: number; high: number; low: number; t: number };
 const live = liveQuotesData as { fetchedAt?: number; quotes?: Record<string, LiveQuote> };
-export const liveQuotes: Record<string, LiveQuote> = live.quotes ?? {};
+export const liveQuotes: Record<string, LiveQuote> = { ...(live.quotes ?? {}) };
+
+/** True for tickers in the saved snapshot (not ones added later by lookup). */
+export const inSnapshot = (symbol: string) => !!live.quotes?.[symbol];
+
+/** Adds a price fetched for a ticker outside the snapshot (e.g. from Search). */
+export function registerQuote(symbol: string, q: LiveQuote) {
+  const had = liveQuotes[symbol];
+  if (had && had.t === q.t && had.price === q.price) return;
+  liveQuotes[symbol] = q;
+  for (const k of [...symbolCache.keys()]) if (k.startsWith(`${symbol}:`)) symbolCache.delete(k);
+}
 
 /** "Prices as of 4:00 PM ET", or null when prices are sample. */
 export const pricesAsOf = live.quotes?.SPY
@@ -181,7 +192,7 @@ export function getSymbolSeries(symbol: string, tf: Timeframe): Point[] {
   const hit = symbolCache.get(key);
   if (hit) return hit;
   const base = getSeries(tf);
-  const inst = instruments[symbol] ?? instruments.SPY;
+  const inst = instruments[symbol] ?? { name: symbol, ratio: 1, seed: hashSeed(symbol), vol: 1.5 };
   let s = base;
   if (inst.seed) {
     const rand = mulberry32(inst.seed * 97 + timeframes.indexOf(tf));
@@ -195,6 +206,12 @@ export function getSymbolSeries(symbol: string, tf: Timeframe): Point[] {
   if (q) s = anchor(s, q, tf);
   symbolCache.set(key, s);
   return s;
+}
+
+function hashSeed(symbol: string) {
+  let h = 17;
+  for (const ch of symbol) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+  return h + 101;
 }
 
 /**

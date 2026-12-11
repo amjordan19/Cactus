@@ -9,7 +9,11 @@ for (const s of sections) routes['prefs-' + s] = '/settings/' + s;
 for (const c of ['weekend-ledger','dorm-room-fund','sunday-brunch']) { routes['club-' + c] = '/clubs/' + c; routes['propose-' + c] = '/clubs/' + c + '/propose'; routes['clubset-' + c] = '/clubs/' + c + '/settings'; }
 routes.messages = '/messages';
 routes['proposal-new'] = '/proposals/new';
-for (const s of ['SPY','QQQ','VTI','AAPL','MSFT','NVDA']) routes['stock-' + s] = '/stocks/' + s;
+const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/lib/catalog.json'), 'utf8'));
+routes.search = '/search';
+for (const sec of catalog.sectors) routes['sector-' + sec.slug] = '/search/' + sec.slug;
+const stockList = [...new Set(['SPY','QQQ','VTI','AAPL','MSFT','NVDA', ...catalog.sectors.flatMap((x) => x.stocks.map((st) => st[0]))])];
+for (const s of stockList) routes['stock-' + s] = '/stocks/' + s;
 for (const id of ['weekend-ledger','maya','dorm-room-fund','omar','sunday-brunch']) routes['msg-' + id] = '/messages/' + id;
 (async () => {
   const b = await chromium.launch();

@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { attachScrub } from "@/lib/chart-gesture";
 import { cn } from "@/lib/cn";
 import { CHART_H, CHART_W, buildChart, readout } from "@/lib/chart-model";
-import { pricesAsOf, timeframes, type Position, type Timeframe } from "@/lib/sample-market";
+import { pricesAsOf, registerQuote, timeframes, type LiveQuote, type Position, type Timeframe } from "@/lib/sample-market";
 
 /**
  * The centerpiece, in the style of modern trading apps: a big price, an open
@@ -16,12 +16,17 @@ import { pricesAsOf, timeframes, type Position, type Timeframe } from "@/lib/sam
 export function PriceChart({
   title,
   positions,
+  quotes,
 }: {
   /** Shown above the value, e.g. "Individual" or a club's name. */
   title: string;
   /** What's held; the chart shows its combined value. */
   positions: Position[];
+  /** Prices for tickers outside the saved snapshot (looked up on the server). */
+  quotes?: Record<string, LiveQuote>;
 }) {
+  // Before anything reads the series for these tickers.
+  for (const [sym, q] of Object.entries(quotes ?? {})) registerQuote(sym, q);
   const [tf, setTf] = useState<Timeframe>("1D");
   const [hover, setHover] = useState<number | null>(null);
   const gradId = useId();
