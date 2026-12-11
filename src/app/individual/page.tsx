@@ -9,7 +9,7 @@ import { homeNewsSymbols } from "@/lib/news";
 import { news } from "@/lib/sample-news";
 import { liveNewsFor, liveQuote, updatedLabel } from "@/lib/finnhub";
 import { individualHoldings } from "@/lib/holdings";
-import { clubs, individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
+import { clubs, individualAccount, individualActivity, individualCash, watchlist } from "@/lib/sample-portfolio";
 
 export const metadata = { title: "Individual" };
 
@@ -30,7 +30,7 @@ export default async function IndividualPage() {
         <TotalCard />
       </div>
       <div className="mb-10">
-        <PriceChart title="Individual" positions={individualHoldings} />
+        <PriceChart title="Individual" positions={individualHoldings} account={individualAccount} />
       </div>
       <div className="mb-10">
         <BuyingPower amount={individualCash} />

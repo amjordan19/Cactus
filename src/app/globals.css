@@ -38,6 +38,13 @@
   --info: #4f5bd5;
 
   --ring: var(--brand-navy);
+
+  /* Sector art: navy ink on a soft panel, light ink on black in dark mode. */
+  --art-bg: #f1f1f8;
+  --art-ink: #11113a;
+  --art-ink-2: #34347a;
+  --art-soft: #dcdcec;
+  --art-cut: #ffffff;
 }
 
 /*
@@ -63,6 +70,11 @@
   --warning: #f5b84a;
   --info: #8f9bff;
   --ring: #f5f5f5;
+  --art-bg: #121212;
+  --art-ink: #ebebf3;
+  --art-ink-2: #a9a9c4;
+  --art-soft: #262630;
+  --art-cut: #121212;
   color-scheme: dark;
 }
 
@@ -121,3 +133,14 @@ body {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* Sector art fills (see components/search/sector-art.tsx). */
+.art-ink { fill: var(--art-ink); }
+.art-ink-2 { fill: var(--art-ink-2); }
+.art-soft { fill: var(--art-soft); }
+.art-cut { fill: var(--art-cut); }
+.art-green { fill: var(--brand-green); }
+.art-red { fill: var(--brand-red); }
+.art-line { fill: none; stroke: var(--art-ink); stroke-linecap: round; stroke-linejoin: round; }
+.art-line-green { fill: none; stroke: var(--brand-green); stroke-linecap: round; stroke-linejoin: round; }
+.art-line-red { fill: none; stroke: var(--brand-red); stroke-linecap: round; stroke-linejoin: round; }

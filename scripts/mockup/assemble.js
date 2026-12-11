@@ -46,7 +46,7 @@ function mountChart(sec) {
   const tip = $("tip"), chip = $("chip"), arrow = $("arrow"), cursor = $("cursor"), dot = $("dot"), base = $("baseline");
   const stops = sec.querySelectorAll("stop");
   const offCls = ["text-muted", "hover:bg-surface-hover", "hover:text-foreground"], allOn = ["bg-gain", "bg-loss", "text-white", "dark:text-black"];
-  let tf = "1D", m, hover = null; const positions = JSON.parse(sec.dataset.positions || "[]");
+  let tf = "1D", m, hover = null; const positions = JSON.parse(sec.dataset.positions || "[]"), account = sec.dataset.account ? JSON.parse(sec.dataset.account) : undefined;
   function paint() {
     const r = readout(m, hover);
     $("price").textContent = r.price; $("change").textContent = r.change; $("pct").textContent = r.pct; $("label").textContent = r.label;
@@ -58,7 +58,7 @@ function mountChart(sec) {
     cursor.style.left = dot.style.left = r.xPct + "%"; dot.style.top = r.yPct + "%";
   }
   function draw() {
-    m = buildChart(tf, positions);
+    m = buildChart(tf, positions, account);
     $("line").setAttribute("d", m.line); $("line").setAttribute("stroke", m.stroke); $("area").setAttribute("d", m.area);
     stops.forEach((st) => st.setAttribute("stop-color", m.fill));
     dot.style.background = m.stroke;
@@ -116,9 +116,36 @@ function mountSettings(root) {
   sync();
 }
 applyVisual(loadS());
+// A news story that wasn't captured as a page: rebuild it from the story data
+// carried by a Share button that links to it, inside a captured story's layout.
+function newsPage(key) {
+  if (!key.startsWith("news-")) return null;
+  const id = decodeURIComponent(key.slice(5));
+  const tpl = Object.keys(PAGES).find((k) => k.startsWith("news-"));
+  if (!tpl) return null;
+  let story = null;
+  const box = document.createElement("div");
+  for (const pg of Object.values(PAGES)) {
+    if (!pg.body.includes(id)) continue;
+    box.innerHTML = pg.body;
+    for (const el of box.querySelectorAll('[data-island="ShareNews"]')) {
+      const p = JSON.parse(el.dataset.props || "{}");
+      if (p.item && p.item.id === id) { story = p.item; break; }
+    }
+    if (story) break;
+  }
+  if (!story) return null;
+  box.innerHTML = PAGES[tpl].body;
+  const isl = box.querySelector('[data-island="NewsArticle"]');
+  if (!isl) return null;
+  isl.dataset.props = JSON.stringify({ id, story });
+  isl.innerHTML = "";
+  [...isl.parentElement.children].forEach((c) => { if (c !== isl) c.remove(); });
+  return (PAGES[key] = { title: story.headline, body: box.innerHTML });
+}
 function route() {
   const key = location.hash.slice(1) || "individual";
-  const pg = PAGES[key] || PAGES.individual;
+  const pg = PAGES[key] || newsPage(key) || PAGES.individual;
   document.getElementById("app").innerHTML = pg.body;
   document.title = pg.title;
   const sec = document.querySelector('[data-chart]');

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { Island } from "@/components/islands/island";
 import { SectionTitle } from "@/components/portfolio/sections";
+import { SectorArt } from "@/components/search/sector-art";
 import { catalog } from "@/lib/catalog";
 import { pricesAsOf, sectorChange, sectors } from "@/lib/market-board";
 
@@ -24,10 +25,11 @@ export default function SearchPage() {
               <Link
                 key={s.slug}
                 href={`/search/${s.slug}`}
-                className="flex min-w-0 flex-col justify-between rounded-card border border-border bg-surface p-3.5 sm:p-4 transition-colors hover:border-border-strong"
+                className="group flex min-w-0 flex-col justify-between rounded-card border border-border bg-surface p-2.5 transition-colors hover:border-border-strong"
               >
-                <p className="text-[15px] leading-snug font-semibold">{s.name}</p>
-                <div className="mt-6 flex items-end justify-between gap-2">
+                <SectorArt slug={s.slug} className="w-full transition-transform duration-300 group-hover:scale-[1.02]" />
+                <p className="mt-3 px-1 text-[15px] leading-snug font-semibold">{s.name}</p>
+                <div className="mt-2 flex px-1 pb-1 items-end justify-between gap-2">
                   <p className="text-xs whitespace-nowrap text-muted">{s.stocks.length} stocks</p>
                   <p className={cn("tabular text-sm font-semibold", up ? "text-gain" : "text-loss")}>
                     {up ? "+" : "−"}

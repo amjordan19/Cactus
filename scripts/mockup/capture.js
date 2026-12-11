@@ -28,10 +28,16 @@ for (const id of ['weekend-ledger','maya','dorm-room-fund','omar','sunday-brunch
     }) };
   };
   for (const [k, r] of Object.entries(routes)) await grab(k, r);
-  // Every news story linked from a captured page gets its own page too.
+  // News stories linked from the main pages get their own page too. Stories
+  // only linked from the many catalog stock pages are built in the browser
+  // from the story data on the link (assemble.js), to keep the file small.
   const stories = new Set();
+  const sampleStocks = new Set(['SPY','QQQ','VTI','AAPL','MSFT','NVDA'].map((s) => 'stock-' + s));
   for (let pass = 0; pass < 2; pass++) {
-    for (const v of Object.values(out.pages)) for (const m of v.body.matchAll(/href="\/news\/([^"]+)"/g)) stories.add(m[1]);
+    for (const [k, v] of Object.entries(out.pages)) {
+      if (k.startsWith('stock-') && !sampleStocks.has(k)) continue;
+      for (const m of v.body.matchAll(/href="\/news\/([^"]+)"/g)) stories.add(m[1]);
+    }
     for (const id of stories) if (!out.pages['news-' + id]) await grab('news-' + id, '/news/' + id);
   }
   // CSS + fonts

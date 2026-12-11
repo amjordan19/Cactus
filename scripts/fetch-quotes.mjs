@@ -33,8 +33,8 @@ async function quote(symbol, attempt = 0) {
     headers: key ? { "X-Finnhub-Token": key } : {},
     signal: AbortSignal.timeout(8000),
   });
-  if (res.status === 429 && attempt < 4) {
-    await sleep(2000 * (attempt + 1));
+  if (res.status === 429 && attempt < 6) {
+    await sleep(5000 * (attempt + 1));
     return quote(symbol, attempt + 1);
   }
   if (!res.ok) throw new Error(`${symbol}: HTTP ${res.status}`);
@@ -46,10 +46,11 @@ async function quote(symbol, attempt = 0) {
 let data = {};
 if (key || viaProxy) {
   try {
-    // Free keys allow 60 calls a minute: go a few at a time.
+    // Free keys allow 60 calls a minute: about 50 a minute leaves room for others.
     const quotes = {};
-    for (let i = 0; i < symbols.length; i += 8) {
-      const batch = symbols.slice(i, i + 8);
+    for (let i = 0; i < symbols.length; i += 10) {
+      if (i) await sleep(12000);
+      const batch = symbols.slice(i, i + 10);
       const got = await Promise.allSettled(batch.map((s) => quote(s)));
       got.forEach((r, j) => {
         if (r.status === "fulfilled") quotes[batch[j]] = r.value;

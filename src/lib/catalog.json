@@ -1,12 +1,235 @@
 {
   "sectors": [
-    { "slug": "technology", "name": "Technology", "stocks": [["AAPL", "Apple"], ["MSFT", "Microsoft"], ["NVDA", "NVIDIA"], ["AVGO", "Broadcom"], ["ORCL", "Oracle"], ["AMD", "Advanced Micro Devices"], ["CRM", "Salesforce"]] },
-    { "slug": "communication", "name": "Media & telecom", "stocks": [["GOOGL", "Alphabet"], ["META", "Meta Platforms"], ["NFLX", "Netflix"], ["DIS", "Walt Disney"], ["T", "AT&T"], ["VZ", "Verizon"]] },
-    { "slug": "consumer", "name": "Consumer", "stocks": [["AMZN", "Amazon"], ["TSLA", "Tesla"], ["HD", "Home Depot"], ["MCD", "McDonald's"], ["NKE", "Nike"], ["COST", "Costco"], ["WMT", "Walmart"]] },
-    { "slug": "financials", "name": "Financials", "stocks": [["JPM", "JPMorgan Chase"], ["BAC", "Bank of America"], ["V", "Visa"], ["MA", "Mastercard"], ["GS", "Goldman Sachs"], ["WFC", "Wells Fargo"]] },
-    { "slug": "healthcare", "name": "Healthcare", "stocks": [["LLY", "Eli Lilly"], ["UNH", "UnitedHealth"], ["JNJ", "Johnson & Johnson"], ["ABBV", "AbbVie"], ["MRK", "Merck"], ["PFE", "Pfizer"]] },
-    { "slug": "energy", "name": "Energy", "stocks": [["XOM", "Exxon Mobil"], ["CVX", "Chevron"], ["COP", "ConocoPhillips"], ["SLB", "SLB"]] },
-    { "slug": "industrials", "name": "Industrials", "stocks": [["GE", "GE Aerospace"], ["CAT", "Caterpillar"], ["BA", "Boeing"], ["HON", "Honeywell"], ["UPS", "UPS"]] },
-    { "slug": "funds", "name": "Index funds", "stocks": [["SPY", "SPDR S&P 500 ETF Trust"], ["QQQ", "Invesco QQQ Trust"], ["VTI", "Vanguard Total Stock Market ETF"], ["DIA", "SPDR Dow Jones Industrial Average ETF"], ["IWM", "iShares Russell 2000 ETF"]] }
+    {
+      "slug": "technology",
+      "name": "Technology",
+      "stocks": [
+        ["AAPL","Apple"],
+        ["MSFT","Microsoft"],
+        ["NVDA","NVIDIA"],
+        ["AVGO","Broadcom"],
+        ["ORCL","Oracle"],
+        ["CRM","Salesforce"],
+        ["AMD","Advanced Micro Devices"],
+        ["CSCO","Cisco"],
+        ["ADBE","Adobe"],
+        ["IBM","IBM"],
+        ["ACN","Accenture"],
+        ["QCOM","Qualcomm"],
+        ["TXN","Texas Instruments"],
+        ["INTU","Intuit"],
+        ["NOW","ServiceNow"],
+        ["MU","Micron Technology"],
+        ["AMAT","Applied Materials"],
+        ["INTC","Intel"],
+        ["PLTR","Palantir"],
+        ["PANW","Palo Alto Networks"]
+      ]
+    },
+    {
+      "slug": "communication",
+      "name": "Media & telecom",
+      "stocks": [
+        ["GOOGL","Alphabet"],
+        ["META","Meta Platforms"],
+        ["NFLX","Netflix"],
+        ["DIS","Walt Disney"],
+        ["TMUS","T-Mobile US"],
+        ["T","AT&T"],
+        ["VZ","Verizon"],
+        ["CMCSA","Comcast"],
+        ["CHTR","Charter Communications"],
+        ["PINS","Pinterest"],
+        ["TTWO","Take-Two Interactive"],
+        ["SNAP","Snap"],
+        ["SPOT","Spotify"],
+        ["RBLX","Roblox"]
+      ]
+    },
+    {
+      "slug": "consumer",
+      "name": "Shopping & travel",
+      "stocks": [
+        ["AMZN","Amazon"],
+        ["TSLA","Tesla"],
+        ["HD","Home Depot"],
+        ["MCD","McDonald's"],
+        ["BKNG","Booking Holdings"],
+        ["LOW","Lowe's"],
+        ["TJX","TJX Companies"],
+        ["NKE","Nike"],
+        ["SBUX","Starbucks"],
+        ["CMG","Chipotle"],
+        ["ABNB","Airbnb"],
+        ["MAR","Marriott"],
+        ["GM","General Motors"],
+        ["F","Ford"],
+        ["UBER","Uber"]
+      ]
+    },
+    {
+      "slug": "staples",
+      "name": "Everyday goods",
+      "stocks": [
+        ["WMT","Walmart"],
+        ["COST","Costco"],
+        ["PG","Procter & Gamble"],
+        ["KO","Coca-Cola"],
+        ["PEP","PepsiCo"],
+        ["PM","Philip Morris"],
+        ["MDLZ","Mondelez"],
+        ["CL","Colgate-Palmolive"],
+        ["MO","Altria"],
+        ["TGT","Target"],
+        ["KDP","Keurig Dr Pepper"],
+        ["GIS","General Mills"],
+        ["KHC","Kraft Heinz"],
+        ["HSY","Hershey"]
+      ]
+    },
+    {
+      "slug": "financials",
+      "name": "Financials",
+      "stocks": [
+        ["JPM","JPMorgan Chase"],
+        ["V","Visa"],
+        ["MA","Mastercard"],
+        ["BAC","Bank of America"],
+        ["WFC","Wells Fargo"],
+        ["GS","Goldman Sachs"],
+        ["MS","Morgan Stanley"],
+        ["AXP","American Express"],
+        ["BLK","BlackRock"],
+        ["SCHW","Charles Schwab"],
+        ["C","Citigroup"],
+        ["PYPL","PayPal"],
+        ["SPGI","S&P Global"],
+        ["COF","Capital One"],
+        ["HOOD","Robinhood"]
+      ]
+    },
+    {
+      "slug": "healthcare",
+      "name": "Healthcare",
+      "stocks": [
+        ["LLY","Eli Lilly"],
+        ["UNH","UnitedHealth"],
+        ["JNJ","Johnson & Johnson"],
+        ["ABBV","AbbVie"],
+        ["MRK","Merck"],
+        ["TMO","Thermo Fisher"],
+        ["ABT","Abbott"],
+        ["ISRG","Intuitive Surgical"],
+        ["AMGN","Amgen"],
+        ["PFE","Pfizer"],
+        ["DHR","Danaher"],
+        ["GILD","Gilead"],
+        ["VRTX","Vertex"],
+        ["CVS","CVS Health"],
+        ["MRNA","Moderna"]
+      ]
+    },
+    {
+      "slug": "industrials",
+      "name": "Industrials",
+      "stocks": [
+        ["GE","GE Aerospace"],
+        ["CAT","Caterpillar"],
+        ["RTX","RTX"],
+        ["HON","Honeywell"],
+        ["UNP","Union Pacific"],
+        ["BA","Boeing"],
+        ["DE","Deere"],
+        ["LMT","Lockheed Martin"],
+        ["UPS","UPS"],
+        ["ETN","Eaton"],
+        ["ADP","ADP"],
+        ["WM","Waste Management"],
+        ["FDX","FedEx"],
+        ["DAL","Delta Air Lines"]
+      ]
+    },
+    {
+      "slug": "energy",
+      "name": "Energy",
+      "stocks": [
+        ["XOM","Exxon Mobil"],
+        ["CVX","Chevron"],
+        ["COP","ConocoPhillips"],
+        ["EOG","EOG Resources"],
+        ["SLB","SLB"],
+        ["PSX","Phillips 66"],
+        ["MPC","Marathon Petroleum"],
+        ["OXY","Occidental"],
+        ["KMI","Kinder Morgan"],
+        ["WMB","Williams"],
+        ["VLO","Valero"],
+        ["HAL","Halliburton"]
+      ]
+    },
+    {
+      "slug": "utilities",
+      "name": "Utilities",
+      "stocks": [
+        ["NEE","NextEra Energy"],
+        ["SO","Southern Company"],
+        ["DUK","Duke Energy"],
+        ["CEG","Constellation Energy"],
+        ["AEP","American Electric Power"],
+        ["D","Dominion Energy"],
+        ["SRE","Sempra"],
+        ["EXC","Exelon"],
+        ["XEL","Xcel Energy"],
+        ["VST","Vistra"]
+      ]
+    },
+    {
+      "slug": "materials",
+      "name": "Materials",
+      "stocks": [
+        ["LIN","Linde"],
+        ["SHW","Sherwin-Williams"],
+        ["APD","Air Products"],
+        ["ECL","Ecolab"],
+        ["FCX","Freeport-McMoRan"],
+        ["NEM","Newmont"],
+        ["DOW","Dow"],
+        ["NUE","Nucor"],
+        ["DD","DuPont"],
+        ["VMC","Vulcan Materials"]
+      ]
+    },
+    {
+      "slug": "real-estate",
+      "name": "Real estate",
+      "stocks": [
+        ["PLD","Prologis"],
+        ["AMT","American Tower"],
+        ["EQIX","Equinix"],
+        ["WELL","Welltower"],
+        ["SPG","Simon Property"],
+        ["O","Realty Income"],
+        ["PSA","Public Storage"],
+        ["CCI","Crown Castle"],
+        ["DLR","Digital Realty"],
+        ["VICI","VICI Properties"]
+      ]
+    },
+    {
+      "slug": "funds",
+      "name": "Index funds",
+      "stocks": [
+        ["SPY","SPDR S&P 500 ETF Trust"],
+        ["QQQ","Invesco QQQ Trust"],
+        ["VTI","Vanguard Total Stock Market ETF"],
+        ["VOO","Vanguard S&P 500 ETF"],
+        ["DIA","SPDR Dow Jones Industrial Average ETF"],
+        ["IWM","iShares Russell 2000 ETF"],
+        ["VXUS","Vanguard Total International Stock ETF"],
+        ["SCHD","Schwab U.S. Dividend Equity ETF"],
+        ["VNQ","Vanguard Real Estate ETF"],
+        ["BND","Vanguard Total Bond Market ETF"]
+      ]
+    }
   ]
 }

@@ -29,7 +29,7 @@ export default async function ClubPage({ params }: PageProps<"/clubs/[club]">) {
     <>
       <ClubHeader slug={club.slug} />
       <div className="mb-10">
-        <PriceChart title={club.name} positions={club.holdings} />
+        <PriceChart title={club.name} positions={club.holdings} account={club.account} />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0 space-y-10">

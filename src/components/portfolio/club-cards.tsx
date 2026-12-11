@@ -39,9 +39,9 @@ export function ClubCard({ club }: { club: Club }) {
       </div>
       <Spark values={s.spark} up={s.up} className="mt-5 h-14 w-full" />
       <div className="mt-4 flex items-end justify-between gap-3">
-        <p className="tabular text-xl font-semibold tracking-tight">{usd.format(s.value)}</p>
+        <p className="tabular text-xl font-semibold tracking-tight">{usd.format(s.total)}</p>
         <div className="text-right">
-          <Change up={s.up} pct={s.pct} />
+          <Change up={s.up} pct={s.totalPct} />
           <p className="mt-1 text-xs text-muted">Today</p>
         </div>
       </div>
@@ -60,8 +60,8 @@ export function ClubTile({ club }: { club: Club }) {
       <p className="truncate text-sm font-semibold">{club.name}</p>
       <div className="mt-3 flex items-end justify-between gap-3">
         <div>
-          <p className="tabular text-base font-semibold">{usd.format(s.value)}</p>
-          <Change up={s.up} pct={s.pct} />
+          <p className="tabular text-base font-semibold">{usd.format(s.total)}</p>
+          <Change up={s.up} pct={s.totalPct} />
         </div>
         <Spark values={s.spark} up={s.up} className="h-9 w-20" />
       </div>

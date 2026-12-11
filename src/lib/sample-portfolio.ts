@@ -1,4 +1,4 @@
-import { getPortfolioSeries, getSymbolSeries, instruments } from "./sample-market";
+import { getPortfolioSeries, getSymbolSeries, instruments, type Account, type Trade } from "./sample-market";
 import { holding, individualHoldings, type Holding } from "./holdings";
 
 /**
@@ -15,6 +15,12 @@ const spyBuy = month[Math.max(0, month.length - 11)];
 export const spyCost = spyBuy.v;
 
 export const individualCash = PAPER_START - spyCost;
+
+/** Your own account's history, for the chart: just cash until the SPY buy. */
+export const individualAccount: Account = {
+  start: PAPER_START,
+  trades: [{ symbol: "SPY", shares: 1, price: spyCost, t: spyBuy.t }],
+};
 
 export type WatchItem = {
   symbol: string;
@@ -72,6 +78,8 @@ export type Club = {
   members: string[];
   holdings: Holding[];
   cash: number;
+  /** Cash the club started with and its trades, for the chart. */
+  account: Account;
   proposal?: Proposal;
   activity: ActivityItem[];
   chat: ChatItem[];
@@ -93,13 +101,19 @@ function boughtAt(symbol: string, n: number) {
 const qqqBuy = boughtAt("QQQ", 14);
 const vtiBuy = boughtAt("VTI", 18);
 
+/** Holdings, cash left and history for a club that started with `start`. */
+function clubBooks(start: number, trades: Trade[]) {
+  const holdings = trades.map((t) => holding(t.symbol, t.shares));
+  const cash = trades.reduce((c, t) => c - t.shares * t.price, start);
+  return { holdings, cash, account: { start, trades } };
+}
+
 export const clubs: Club[] = [
   {
     slug: "weekend-ledger",
     name: "Weekend Ledger",
     members: ["You", "Sam", "Priya", "Alex", "Jordan"],
-    holdings: [holding("SPY", 1)],
-    cash: 25_000 - spyCost,
+    ...clubBooks(25_000, [{ symbol: "SPY", shares: 1, price: spyCost, t: spyBuy.t }]),
     proposal: {
       action: "Buy",
       symbol: "QQQ",
@@ -134,8 +148,7 @@ export const clubs: Club[] = [
     slug: "dorm-room-fund",
     name: "Dorm Room Fund",
     members: ["You", "Maya", "Leo"],
-    holdings: [holding("QQQ", 3)],
-    cash: 5_000 - 3 * qqqBuy.v,
+    ...clubBooks(5_000, [{ symbol: "QQQ", shares: 3, price: qqqBuy.v, t: qqqBuy.t }]),
     activity: [
       { kind: "buy", title: "Club bought QQQ", detail: `3 shares at ${usd.format(qqqBuy.v)} · passed 3–0 · ${day(qqqBuy.t)}`, amount: `−${usd.format(3 * qqqBuy.v)}` },
       { kind: "join", title: "Leo joined the club", detail: day(qqqBuy.t - 2 * 86_400_000) },
@@ -155,8 +168,10 @@ export const clubs: Club[] = [
     slug: "sunday-brunch",
     name: "Sunday Brunch Investors",
     members: ["You", "Nina", "Omar", "Grace", "Theo", "Ivy", "Marcus"],
-    holdings: [holding("VTI", 6), holding("SPY", 2)],
-    cash: 18_000 - 6 * vtiBuy.v - 2 * spyCost,
+    ...clubBooks(18_000, [
+      { symbol: "VTI", shares: 6, price: vtiBuy.v, t: vtiBuy.t },
+      { symbol: "SPY", shares: 2, price: spyCost, t: spyBuy.t },
+    ]),
     activity: [
       { kind: "buy", title: "Club bought VTI", detail: `6 shares at ${usd.format(vtiBuy.v)} · passed 5–2 · ${day(vtiBuy.t)}`, amount: `−${usd.format(6 * vtiBuy.v)}` },
       { kind: "buy", title: "Club bought SPY", detail: `2 shares at ${usd.format(spyCost)} · passed 6–1 · ${day(spyBuy.t)}`, amount: `−${usd.format(2 * spyCost)}` },
@@ -182,10 +197,14 @@ export function clubSummary(c: Club) {
   const day = getPortfolioSeries(c.holdings, "1D");
   const value = day[day.length - 1].v;
   const prev = day[0].v;
+  const total = value + c.cash;
   return {
     value,
     change: value - prev,
     pct: ((value - prev) / prev) * 100,
+    /** Investments plus cash: what the club chart shows. */
+    total,
+    totalPct: ((value - prev) / (total - (value - prev))) * 100,
     up: value >= prev,
     spark: day.filter((_, i) => i % 2 === 0).map((p) => p.v),
   };

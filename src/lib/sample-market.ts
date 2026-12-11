@@ -232,6 +232,32 @@ function anchor(s: Point[], q: LiveQuote, tf: Timeframe): Point[] {
 }
 
 /** Combined value of positions over a timeframe. */
+/** A buy (positive shares) or sell (negative) at a price and time. */
+export type Trade = { symbol: string; shares: number; price: number; t: number };
+
+/** An account's real history: the cash it started with and every trade since. */
+export type Account = { start: number; trades: Trade[] };
+
+/**
+ * Value of an account over a timeframe: cash plus what it owned at each point.
+ * Before the first trade it is just the starting cash, so a long range shows
+ * a flat line until the first buy instead of the stock's own history.
+ */
+export function getAccountSeries(account: Account, tf: Timeframe): Point[] {
+  const symbols = [...new Set(account.trades.map((t) => t.symbol))];
+  const base = getSymbolSeries(symbols[0] ?? "SPY", tf);
+  const parts = symbols.map((s) => getSymbolSeries(s, tf));
+  return base.map((pt, i) => {
+    let v = account.start;
+    for (const tr of account.trades) {
+      if (tr.t > pt.t) continue;
+      const j = symbols.indexOf(tr.symbol);
+      v += tr.shares * (parts[j][i].v - tr.price);
+    }
+    return { t: pt.t, v };
+  });
+}
+
 export function getPortfolioSeries(positions: Position[], tf: Timeframe): Point[] {
   const parts = positions.map((p) => getSymbolSeries(p.symbol, tf));
   return parts[0].map((pt, i) => ({

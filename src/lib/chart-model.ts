@@ -1,4 +1,4 @@
-import { getPortfolioSeries, type Position, type Timeframe } from "./sample-market";
+import { getAccountSeries, getPortfolioSeries, type Account, type Position, type Timeframe } from "./sample-market";
 
 /**
  * Everything the price chart draws, as plain values. Shared by the React
@@ -31,13 +31,15 @@ export function formatTime(t: number, tf: Timeframe) {
 
 export type ChartModel = ReturnType<typeof buildChart>;
 
-/** Value of a set of positions over a timeframe. The first point is the
- *  baseline: the previous close for 1D, the start of the range otherwise. */
+/** Value of a set of positions over a timeframe, or of an account (cash plus
+ *  what it held at each point). The first point is the baseline: the previous
+ *  close for 1D, the start of the range otherwise. */
 export function buildChart(
   tf: Timeframe,
   positions: Position[] = [{ symbol: "SPY", shares: 1 }],
+  account?: Account,
 ) {
-  const series = getPortfolioSeries(positions, tf);
+  const series = account ? getAccountSeries(account, tf) : getPortfolioSeries(positions, tf);
   const baseline = series[0].v;
   const vals = series.map((p) => p.v);
   let min = Math.min(...vals, tf === "1D" ? baseline : Infinity);

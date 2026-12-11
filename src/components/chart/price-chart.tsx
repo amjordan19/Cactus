@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { attachScrub } from "@/lib/chart-gesture";
 import { cn } from "@/lib/cn";
 import { CHART_H, CHART_W, buildChart, readout } from "@/lib/chart-model";
-import { pricesAsOf, registerQuote, timeframes, type LiveQuote, type Position, type Timeframe } from "@/lib/sample-market";
+import { pricesAsOf, registerQuote, timeframes, type Account, type LiveQuote, type Position, type Timeframe } from "@/lib/sample-market";
 
 /**
  * The centerpiece, in the style of modern trading apps: a big price, an open
@@ -17,6 +17,7 @@ export function PriceChart({
   title,
   positions,
   quotes,
+  account,
 }: {
   /** Shown above the value, e.g. "Individual" or a club's name. */
   title: string;
@@ -24,6 +25,9 @@ export function PriceChart({
   positions: Position[];
   /** Prices for tickers outside the saved snapshot (looked up on the server). */
   quotes?: Record<string, LiveQuote>;
+  /** For an account or club: its cash and trades, so the chart shows what it
+   *  was really worth (just cash before the first buy). */
+  account?: Account;
 }) {
   // Before anything reads the series for these tickers.
   for (const [sym, q] of Object.entries(quotes ?? {})) registerQuote(sym, q);
@@ -31,7 +35,7 @@ export function PriceChart({
   const [hover, setHover] = useState<number | null>(null);
   const gradId = useId();
 
-  const m = useMemo(() => buildChart(tf, positions), [tf, positions]);
+  const m = useMemo(() => buildChart(tf, positions, account), [tf, positions, account]);
   const r = readout(m, hover);
 
   const plotRef = useRef<HTMLDivElement>(null);
@@ -56,6 +60,7 @@ export function PriceChart({
     <section
       data-chart
       data-positions={JSON.stringify(positions)}
+      data-account={account ? JSON.stringify(account) : undefined}
       aria-label={`${title} portfolio value`}
       className="relative flex flex-col select-none"
     >
