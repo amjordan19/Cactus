@@ -9,7 +9,8 @@
 
 import liveQuotesData from "./live-quotes.json";
 
-export type Point = { t: number; v: number };
+/** `f`: money added so far (deposits), so charts can leave it out of gains. */
+export type Point = { t: number; v: number; f?: number };
 
 /** Real prices saved by scripts/fetch-quotes.mjs, when a Finnhub key is set. */
 export type LiveQuote = { price: number; prevClose: number; open: number; high: number; low: number; t: number };
@@ -256,10 +257,11 @@ export function getAccountSeries(account: Account, tf: Timeframe): Point[] {
       const j = symbols.indexOf(tr.symbol);
       v += tr.shares * (parts[j][i].v - tr.price);
     }
+    let f = 0;
     for (const d of account.deposits ?? []) {
-      if (d.t <= pt.t || (i === last && d.t > base[last].t)) v += d.amount;
+      if (d.t <= pt.t || (i === last && d.t > base[last].t)) f += d.amount;
     }
-    return { t: pt.t, v };
+    return { t: pt.t, v: v + f, f };
   });
 }
 

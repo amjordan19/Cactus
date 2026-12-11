@@ -197,10 +197,10 @@ export function clubSummary(c: Pick<Club, "holdings" | "cash">) {
   return {
     value,
     change: value - prev,
-    pct: ((value - prev) / prev) * 100,
+    pct: prev ? ((value - prev) / prev) * 100 : 0,
     /** Investments plus cash: what the club chart shows. */
     total,
-    totalPct: ((value - prev) / (total - (value - prev))) * 100,
+    totalPct: total - (value - prev) > 0 ? ((value - prev) / (total - (value - prev))) * 100 : 0,
     up: value >= prev,
     spark: day.filter((_, i) => i % 2 === 0).map((p) => p.v),
   };
@@ -261,6 +261,6 @@ export function combinedTotal() {
   const cashTotal = sum(cash);
   const value = investedTotal + cashTotal;
   const change = invested.reduce((a, p) => a + (p.change ?? 0), 0);
-  const pct = (change / (value - change)) * 100;
+  const pct = value - change > 0 ? (change / (value - change)) * 100 : 0;
   return { value, change, pct, up: change >= 0, invested, investedTotal, cash, cashTotal };
 }

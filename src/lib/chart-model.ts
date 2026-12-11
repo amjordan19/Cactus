@@ -29,6 +29,11 @@ export function formatTime(t: number, tf: Timeframe) {
   return new Date(t).toLocaleString("en-US", { ...opts, timeZone: "America/New_York" });
 }
 
+/** Money deposited between the first point and point i: not a gain. */
+function added(series: { f?: number }[], i: number) {
+  return (series[i].f ?? 0) - (series[0].f ?? 0);
+}
+
 export type ChartModel = ReturnType<typeof buildChart>;
 
 /** Value of a set of positions over a timeframe, or of an account (cash plus
@@ -53,7 +58,8 @@ export function buildChart(
   const line = series
     .map((p, i) => `${i ? "L" : "M"}${xOf(i).toFixed(1)},${yOf(p.v).toFixed(1)}`)
     .join("");
-  const up = series[series.length - 1].v >= baseline;
+  const end = series[series.length - 1];
+  const up = end.v - added(series, series.length - 1) >= baseline;
 
   return {
     tf,
@@ -74,14 +80,17 @@ export function buildChart(
 export function readout(m: ChartModel, hover: number | null) {
   const i = hover ?? m.series.length - 1;
   const p = m.series[i];
-  const change = p.v - m.baseline;
+  // Gains leave out deposits; the % is against what was there plus what was added.
+  const flow = added(m.series, i);
+  const change = p.v - m.baseline - flow;
+  const base = m.baseline + flow;
   const up = change >= 0;
   const sign = up ? "+" : "−";
   return {
     index: i,
     price: usd.format(p.v),
     change: `${sign}${usd.format(Math.abs(change))}`,
-    pct: `${sign}${Math.abs((change / m.baseline) * 100).toFixed(2)}%`,
+    pct: `${sign}${(base > 0 ? Math.abs((change / base) * 100) : 0).toFixed(2)}%`,
     up,
     label: rangeLabel[m.tf],
     time: formatTime(p.t, m.tf),

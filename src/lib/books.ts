@@ -254,7 +254,7 @@ export function totalsOf(books: Books) {
   const cashTotal = sum(cash);
   const value = investedTotal + cashTotal;
   const change = invested.reduce((a, p) => a + (p.change ?? 0), 0);
-  const pct = (change / (value - change)) * 100;
+  const pct = value - change > 0 ? (change / (value - change)) * 100 : 0;
   return { value, change, pct, up: change >= 0, invested, investedTotal, cash, cashTotal };
 }
 
