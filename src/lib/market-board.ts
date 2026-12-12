@@ -85,7 +85,7 @@ export function listRows(slug: ListSlug): BoardRow[] {
         .filter((r) => (facts[r.symbol]?.divYield ?? 0) >= 2)
         .sort((a, b) => facts[b.symbol].divYield! - facts[a.symbol].divYield!)
         .slice(0, 25)
-        .map((r) => ({ ...r, note: `${pct(facts[r.symbol].divYield!)} dividend` }));
+        .map((r) => ({ ...r, note: `${pct(facts[r.symbol].divYield!)} yield` }));
     case "highs":
       return rows
         .filter((r) => facts[r.symbol]?.high52 && r.price >= facts[r.symbol].high52! * 0.95)
@@ -93,7 +93,7 @@ export function listRows(slug: ListSlug): BoardRow[] {
         .slice(0, 25)
         .map((r) => {
           const off = (1 - r.price / facts[r.symbol].high52!) * 100;
-          return { ...r, note: off <= 0.05 ? "At its high" : `${pct(off)} below high` };
+          return { ...r, note: off <= 0.05 ? "At its high" : `${pct(off)} off high` };
         });
     case "under-50":
       return rows.filter((r) => r.price < 50).sort((a, b) => a.price - b.price).slice(0, 25);

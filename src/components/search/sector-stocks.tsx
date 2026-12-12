@@ -92,7 +92,7 @@ export function SectorStocks({ rows, initial = "movers", title, note }: { rows: 
                     <StockLogo symbol={r.symbol} className="size-8" />
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">{r.symbol}</span>
-                      <span className="block truncate text-xs text-muted">{r.note ? `${r.note} · ${r.name}` : r.name}</span>
+                      <span className="block truncate text-xs text-muted">{r.note ?? r.name}</span>
                     </span>
                     <Spark values={r.spark} up={up} className="ml-auto hidden h-7 w-16 shrink-0 sm:block" />
                   </span>

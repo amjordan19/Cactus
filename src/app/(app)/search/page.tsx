@@ -28,14 +28,14 @@ export default function SearchPage() {
               <Link
                 key={l.slug}
                 href={`/search/${l.slug}`}
-                className="flex min-w-0 items-center gap-3 rounded-card border border-border bg-surface p-3.5 transition-colors hover:border-border-strong"
+                className="flex min-w-0 items-center gap-2.5 rounded-card border border-border bg-surface p-3 transition-colors hover:border-border-strong"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-raised text-foreground">
-                  <Icon className="size-5" />
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-raised text-foreground">
+                  <Icon className="size-[18px]" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-semibold">{l.name}</span>
-                  <span className="block truncate text-xs text-muted">
+                  <span className="block text-sm leading-tight font-semibold">{l.name}</span>
+                  <span className="mt-0.5 block truncate text-xs text-muted">
                     {!top ? (
                       "None right now"
                     ) : l.slug === "top-movers" ? (
