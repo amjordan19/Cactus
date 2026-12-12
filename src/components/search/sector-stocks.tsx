@@ -1,50 +1,119 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { StockRows } from "@/components/search/stock-rows";
+import Link from "next/link";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { Spark } from "@/components/portfolio/sections";
+import { StockLogo } from "@/components/stocks/stock-logo";
 import type { BoardRow } from "@/lib/market-board";
 
-const sorts = {
-  movers: { label: "Top movers", by: (a: BoardRow, b: BoardRow) => Math.abs(b.changePct) - Math.abs(a.changePct) },
-  gainers: { label: "Gainers", by: (a: BoardRow, b: BoardRow) => b.changePct - a.changePct },
-  losers: { label: "Losers", by: (a: BoardRow, b: BoardRow) => a.changePct - b.changePct },
-  largest: { label: "Largest", by: (a: BoardRow, b: BoardRow) => (b.marketCap ?? 0) - (a.marketCap ?? 0) },
-  price: { label: "Price", by: (a: BoardRow, b: BoardRow) => b.price - a.price },
-  az: { label: "A–Z", by: (a: BoardRow, b: BoardRow) => a.symbol.localeCompare(b.symbol) },
-} as const;
-export type SortKey = keyof typeof sorts;
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-/** A list of stocks with one sort menu at the top. */
+/** Company value, from millions of dollars: "$3.4T", "$512B", "$48B". */
+function cap(m?: number) {
+  if (!m) return "—";
+  if (m >= 1e6) return `$${(m / 1e6).toFixed(1)}T`;
+  if (m >= 1e3) return `$${Math.round(m / 1e3)}B`;
+  return `$${Math.round(m)}M`;
+}
+
+type Col = "name" | "cap" | "price" | "change";
+/** How a list opens. "movers" is the biggest moves either way (Top movers). */
+export type SortKey = "movers" | "gainers" | "losers" | "largest" | "price" | "az";
+type Sort = { col: Col | "move"; desc: boolean };
+
+const fromKey: Record<SortKey, Sort> = {
+  movers: { col: "move", desc: true },
+  gainers: { col: "change", desc: true },
+  losers: { col: "change", desc: false },
+  largest: { col: "cap", desc: true },
+  price: { col: "price", desc: true },
+  az: { col: "name", desc: false },
+};
+
+const value = (r: BoardRow, col: Sort["col"]) =>
+  col === "move" ? Math.abs(r.changePct) : col === "change" ? r.changePct : col === "price" ? r.price : col === "cap" ? (r.marketCap ?? -1) : 0;
+
+function Head({ col, label, sort, onTap, className }: { col: Col; label: string; sort: Sort; onTap: (c: Col) => void; className?: string }) {
+  const on = sort.col === col || (col === "change" && sort.col === "move");
+  const Arrow = sort.desc ? ArrowDown : ArrowUp;
+  return (
+    <button
+      type="button"
+      onClick={() => onTap(col)}
+      aria-label={`Sort by ${label}`}
+      className={cn("flex items-center gap-0.5 text-xs font-semibold whitespace-nowrap", on ? "text-foreground" : "text-muted hover:text-foreground", className)}
+    >
+      {label}
+      {on && (sort.col === "move" ? <span className="text-[10px]">±</span> : <Arrow className="size-3" />)}
+    </button>
+  );
+}
+
+/**
+ * A list of stocks as columns. Tap a column's title to sort by it; tap it
+ * again to flip the order.
+ */
 export function SectorStocks({ rows, initial = "movers", title, note }: { rows: BoardRow[]; initial?: SortKey; title: string; note?: string }) {
-  const [sort, setSort] = useState<SortKey>(initial);
-  const sorted = [...rows].sort(sorts[sort].by);
-  // Funds have no company value, so "Largest" only shows where it can sort.
-  const keys = (Object.keys(sorts) as SortKey[]).filter((k) => k !== "largest" || rows.some((r) => r.marketCap));
+  const [sort, setSort] = useState<Sort>(fromKey[initial]);
+  const hasCap = rows.some((r) => r.marketCap);
+  const sorted = [...rows].sort((a, b) => {
+    if (sort.col === "name") return sort.desc ? b.symbol.localeCompare(a.symbol) : a.symbol.localeCompare(b.symbol);
+    const d = value(a, sort.col) - value(b, sort.col);
+    return sort.desc ? -d : d;
+  });
+  // First tap: names A–Z, numbers biggest first. Next tap flips it.
+  const tap = (col: Col) => setSort((s) => (s.col === col ? { col, desc: !s.desc } : { col, desc: col !== "name" }));
+
+  const grid = hasCap ? "grid-cols-[minmax(0,1fr)_52px_78px_66px]" : "grid-cols-[minmax(0,1fr)_78px_66px]";
   return (
     <>
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-          {note && <p className="mt-1 text-sm text-muted">{note}</p>}
-        </div>
-        <label className="relative shrink-0">
-          <span className="sr-only">Sort by</span>
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-            className="h-10 appearance-none rounded-full border border-border bg-surface pr-9 pl-4 text-sm font-semibold hover:border-border-strong"
-          >
-            {keys.map((k) => (
-              <option key={k} value={k}>
-                {sorts[k].label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" />
-        </label>
+      <div className="mb-4">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        {note && <p className="mt-1 text-sm text-muted">{note}</p>}
       </div>
-      <StockRows rows={sorted} />
+      <div className="overflow-hidden rounded-card border border-border bg-surface">
+        <div className={cn("grid items-center gap-2 border-b border-border bg-surface-raised/40 px-4 py-2.5 sm:px-5", grid)}>
+          <Head col="name" label="Stock" sort={sort} onTap={tap} />
+          {hasCap && <Head col="cap" label="Value" sort={sort} onTap={tap} className="justify-end" />}
+          <Head col="price" label="Price" sort={sort} onTap={tap} className="justify-end" />
+          <Head col="change" label="Today" sort={sort} onTap={tap} className="justify-end" />
+        </div>
+        <ul className="divide-y divide-border">
+          {sorted.map((r) => {
+            const up = r.changePct >= 0;
+            return (
+              <li key={r.symbol}>
+                <Link href={`/stocks/${r.symbol}`} className={cn("grid items-center gap-2 px-4 py-3 transition-colors hover:bg-surface-raised/60 sm:px-5", grid)}>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <StockLogo symbol={r.symbol} className="size-8" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{r.symbol}</span>
+                      <span className="block truncate text-xs text-muted">{r.name}</span>
+                    </span>
+                    <Spark values={r.spark} up={up} className="ml-auto hidden h-7 w-16 shrink-0 sm:block" />
+                  </span>
+                  {hasCap && <span className="tabular text-right text-xs text-muted">{cap(r.marketCap)}</span>}
+                  <span className="tabular text-right text-sm font-semibold">{usd.format(r.price)}</span>
+                  <span className="text-right">
+                    <span
+                      className={cn(
+                        "tabular inline-block rounded-md px-1.5 py-0.5 text-xs font-semibold text-white dark:text-black",
+                        up ? "bg-gain" : "bg-loss",
+                      )}
+                    >
+                      {up ? "+" : "−"}
+                      {Math.abs(r.changePct).toFixed(2)}%
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <p className="mt-2 text-xs text-subtle">Tap a column to sort. Tap it again to flip the order.</p>
     </>
   );
 }
