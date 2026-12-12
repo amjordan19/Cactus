@@ -35,6 +35,8 @@ export type Book = {
   share: number;
   /** Today's gain, with anything bought or sold today measured from its trade price. */
   dayChange: number;
+  /** When you made or joined it on this device. */
+  joinedAt?: number;
 };
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -260,7 +262,7 @@ export function computeBooks(data: LocalData, now: number) {
       ...base.slice().reverse().map((t) => tradeItem(t, "Club")),
       { kind: "join", title: c.joinedFrom ? `You joined ${c.name}` : `You started ${c.name}`, detail: day(c.at) },
     ];
-    return club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share);
+    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share), joinedAt: c.at };
   });
   // A fresh account is in no clubs: sample clubs exist (other people's) but
   // you only see clubs you made or joined here. Kept for their chats/routes.
@@ -300,7 +302,9 @@ export function totalsOf(books: Books) {
     ...books.clubs.map((c) => {
       const v = bookValue(c);
       const pct = Math.round(c.share * 100);
-      return { key: c.slug, label: c.name, note: `Your ${pct}% share`, href: `/clubs/${c.slug}`, value: v.value * c.share, change: v.change * c.share };
+      // Joined since the last close: you bought in at today's value, so today's move before that isn't yours.
+      const fresh = (c.joinedAt ?? 0) > getSymbolSeries("SPY", "1D")[0].t;
+      return { key: c.slug, label: c.name, note: `Your ${pct}% share`, href: `/clubs/${c.slug}`, value: v.value * c.share, change: fresh ? 0 : v.change * c.share };
     }),
   ];
   const cash: TotalPart[] = [
