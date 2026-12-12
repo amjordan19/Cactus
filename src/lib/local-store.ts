@@ -66,7 +66,12 @@ export type MyClub = {
   paidIn?: number;
   /** Your fraction of the club, when it isn't paidIn over starting cash (joining an older club). */
   share?: number;
+  /** Cash added to the club after it started (e.g. your money when you joined). */
+  deposits?: { amount: number; t: number }[];
 };
+
+/** A request to join a club: your money is held until members approve or turn it down. */
+export type JoinRequest = { id: string; slug: string; amount: number; at: number; status?: "declined" };
 
 /** Money you got back when you left a club, and what you had put in. */
 export type ClubPayout = { slug: string; name: string; paidIn: number; joinedAt: number; amount: number; at: number };
@@ -97,6 +102,8 @@ export type LocalData = {
   follows?: string[];
   /** Clubs you left, with what came back to your buying power. */
   payouts?: ClubPayout[];
+  /** Your requests to join clubs. */
+  joinRequests?: JoinRequest[];
 };
 
 const KEY = "cactus.data.v1";
@@ -313,4 +320,35 @@ export function redeemCode(code: string): "ok" | "used" | "invalid" {
   if (code.trim().toUpperCase().replace(/\s+/g, "") !== PAPER_CODE) return "invalid";
   write({ ...d, redeemedAt: Date.now() });
   return "ok";
+}
+
+/** Asks to join a club with an amount; it's held from your buying power while members vote. */
+export function requestJoin(slug: string, amount: number) {
+  const d = read();
+  const list = (d.joinRequests ?? []).filter((r) => r.slug !== slug);
+  write({ ...d, joinRequests: [...list, { id: `join-${slug}-${newId().slice(0, 4)}`, slug, amount, at: Date.now() }] });
+}
+
+/** Withdraws a join request (or clears a turned-down one); the money is yours again. */
+export function cancelJoin(id: string) {
+  const d = read();
+  write({ ...d, joinRequests: (d.joinRequests ?? []).filter((r) => r.id !== id) });
+}
+
+/** Members turned a request down: the hold is released, the request stays to show why. */
+export function declineJoin(id: string) {
+  const d = read();
+  write({ ...d, joinRequests: (d.joinRequests ?? []).map((r) => (r.id === id ? { ...r, status: "declined" as const } : r)) });
+}
+
+/** Members approved: you're in, with your money in the club's cash. */
+export function approveJoin(id: string, club: Omit<MyClub, "code"> & { code: string }) {
+  const d = read();
+  if (!(d.joinRequests ?? []).some((r) => r.id === id)) return;
+  write({
+    ...d,
+    joinRequests: (d.joinRequests ?? []).filter((r) => r.id !== id),
+    myClubs: [...d.myClubs.filter((m) => m.slug !== club.slug), club],
+    left: d.left.filter((l) => l !== club.slug),
+  });
 }

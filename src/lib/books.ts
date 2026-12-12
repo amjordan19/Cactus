@@ -1,7 +1,10 @@
 import { useEffect, useMemo } from "react";
 import { findInCatalog } from "./catalog";
 import { quote, type Holding } from "./holdings";
-import { markExecuted, PAPER_AMOUNT, useLocalData, type LocalData } from "./local-store";
+import { approveJoin, declineJoin, markExecuted, PAPER_AMOUNT, useLocalData, type LocalData, type MyClub } from "./local-store";
+import { othersIn, sampleInvites, type SampleInvite } from "./sample-invites";
+import { clubSettingsKey, readSaved } from "./settings-store";
+import { yesNeeded } from "./club-rules";
 import { conversations, majority, sampleVotes } from "./sample-chats";
 import { getSymbolSeries, inSnapshot, instruments, liveQuotes, registerQuote, type Account, type Trade } from "./sample-market";
 import { clubs as sampleClubs, individualAccount, individualActivity, type ActivityItem, type TotalPart } from "./sample-portfolio";
@@ -37,7 +40,49 @@ export type Book = {
   dayChange: number;
   /** When you made or joined it on this device. */
   joinedAt?: number;
+  /** Each member's part of the club, 0–1. */
+  stakes: Record<string, number>;
 };
+
+/** What a club is worth now: its cash plus its holdings at today's prices. */
+export function inviteValue(inv: SampleInvite) {
+  return (inv.trades ?? []).reduce((v, t) => v + t.shares * (priceOf(t.symbol) - t.price), inv.start);
+}
+
+/** A club's rules as saved on this device. */
+const clubRules = (slug: string) => readSaved(clubSettingsKey(slug));
+
+/** The least a member must own to vote, 0–1, from the club's "Ownership needed to vote". */
+export function minStakeToVote(slug: string, members: number) {
+  const rule = clubRules(slug)["club.stakeToVote"] ?? "n-over-3";
+  const equal = 1 / Math.max(1, members);
+  if (rule === "n-over-3") return equal / 3;
+  if (rule === "n-over-2") return equal / 2;
+  if (rule === "n-over-4") return equal / 4;
+  const pct = Number(rule);
+  return Number.isFinite(pct) ? pct / 100 : equal / 3;
+}
+
+/** How a request to join is decided, from the club's own rules. */
+export function joinRule(slug: string, existing: number) {
+  const r = clubRules(slug);
+  const open = r["club.invites"] === "anyone" || r["club.visibility"] === "public-open";
+  return { open, needed: open ? 0 : yesNeeded(r["club.approval"] ?? "75", existing) };
+}
+
+/** Where each of your join requests stands. Other members vote by themselves for now. */
+function joinRequests(data: LocalData, now: number) {
+  return (data.joinRequests ?? []).flatMap((r) => {
+    const inv = sampleInvites.find((i) => i.slug === r.slug);
+    if (!inv) return [];
+    const existing = othersIn(inv).length;
+    const rule = joinRule(r.slug, existing);
+    const v = rule.open ? { yes: 0, no: 0 } : othersVotes({ id: r.id, at: r.at, yes: 0, no: 0, needed: rule.needed }, existing + 1, now);
+    const state: "pending" | "approved" | "declined" =
+      r.status === "declined" ? "declined" : rule.open || v.yes >= rule.needed ? "approved" : v.no > existing - rule.needed ? "declined" : "pending";
+    return [{ ...r, name: inv.name, inv, existing, needed: rule.needed, yes: v.yes, no: v.no, state }];
+  });
+}
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const day = (t: number) =>
@@ -146,7 +191,11 @@ export function computeBooks(data: LocalData, now: number) {
   const meTrades = [...individualAccount.trades, ...myTrades];
   // Money in and out of your account that isn't a gain or loss: the code,
   // cash you put into clubs, and what came back when you left one.
+  const requests = joinRequests(data, now);
   const deposits = [
+    ...requests
+      .filter((r) => r.state === "pending")
+      .map((r) => ({ amount: -r.amount, t: r.at, label: `Held for ${r.name}`, detail: "Join request" })),
     ...(data.redeemedAt ? [{ amount: PAPER_AMOUNT, t: data.redeemedAt, label: "Redeemed code", detail: "Paper money" }] : []),
     ...data.myClubs.filter((c) => c.paidIn).map((c) => ({ amount: -c.paidIn!, t: c.at, label: `Put into ${c.name}`, detail: "Club buy-in" })),
     ...(data.payouts ?? []).flatMap((p) => [
@@ -181,6 +230,7 @@ export function computeBooks(data: LocalData, now: number) {
     chat: false,
     share: 1,
     dayChange: dayChangeOf(meTrades),
+    stakes: { You: 1 },
   };
 
   const passedIds: string[] = [];
@@ -196,13 +246,15 @@ export function computeBooks(data: LocalData, now: number) {
     code?: string,
     paidIn?: number,
     myShare?: number,
+    added: { amount: number; t: number }[] = [],
   ): Book => {
     const n = members.length;
+    const extra = added.reduce((a, d) => a + d.amount, 0);
     const mine = data.proposals.filter((p) => p.club === slug);
     const all: Proposalish[] = [...mine, ...samples];
     // Fill passed trades in order; skip one the club can't cover by then
     // (two buys that each fit the cash, but not together).
-    let cashLeft = cashAfter(start, base);
+    let cashLeft = cashAfter(start + extra, base);
     const held = new Map<string, number>();
     for (const t of base) held.set(t.symbol, (held.get(t.symbol) ?? 0) + t.shares);
     const passed = passedTrades(all, n, data, now)
@@ -217,6 +269,7 @@ export function computeBooks(data: LocalData, now: number) {
       });
     passedIds.push(...passed.map((p) => p.id));
     const trades = [...base, ...passed.map((p) => p.trade).sort((a, b) => a.t - b.t)];
+    const share = myShare ?? (paidIn != null && start > 0 ? Math.min(1, paidIn / start) : 1 / n);
     const isOpen = (p: Proposalish) => {
       const v = othersVotes(p, n, now, data.votes[p.id]);
       const yes = v.yes + (data.votes[p.id] === "yes" ? 1 : 0);
@@ -230,9 +283,9 @@ export function computeBooks(data: LocalData, now: number) {
       members,
       invited: data.invites[slug] ?? [],
       start,
-      account: { start, trades },
+      account: { start, trades, deposits: added },
       holdings: holdingsOf(trades),
-      cash: cashAfter(start, trades),
+      cash: cashAfter(start + extra, trades),
       activity: [
         ...passed
           .slice()
@@ -246,7 +299,8 @@ export function computeBooks(data: LocalData, now: number) {
       code: code ?? slug.replace(/[^a-z]/g, "").slice(0, 6).toUpperCase(),
       chat: conversations.some((c) => c.id === slug),
       dayChange: dayChangeOf(trades),
-      share: myShare ?? (paidIn != null && start > 0 ? Math.min(1, paidIn / start) : 1 / n),
+      share,
+      stakes: Object.fromEntries(members.map((m) => [m, m === "You" ? share : n > 1 ? (1 - share) / (n - 1) : 0])),
     };
   };
 
@@ -262,12 +316,12 @@ export function computeBooks(data: LocalData, now: number) {
       ...base.slice().reverse().map((t) => tradeItem(t, "Club")),
       { kind: "join", title: c.joinedFrom ? `You joined ${c.name}` : `You started ${c.name}`, detail: day(c.at) },
     ];
-    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share), joinedAt: c.at };
+    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share, c.deposits ?? []), joinedAt: c.at };
   });
   // A fresh account is in no clubs: sample clubs exist (other people's) but
   // you only see clubs you made or joined here. Kept for their chats/routes.
   void samples;
-  return { me, clubs: made, left: [] as Book[], passedIds };
+  return { me, clubs: made, left: [] as Book[], passedIds, requests };
 }
 
 export type Books = ReturnType<typeof computeBooks> & { get: (slug: string) => Book | undefined };
@@ -281,6 +335,26 @@ export function useBooks(): Books {
   useEffect(() => {
     if (fresh) markExecuted(fresh.split(","));
   }, [fresh]);
+  // Settle join requests once members have decided.
+  const settled = books.requests.filter((r) => r.state !== "pending" && !r.status).map((r) => `${r.id}:${r.state}`).join(",");
+  useEffect(() => {
+    for (const key of settled ? settled.split(",") : []) {
+      const [id, state] = key.split(":");
+      const r = books.requests.find((x) => x.id === id);
+      if (!r) continue;
+      if (state === "declined") declineJoin(id);
+      else {
+        const at = Date.now();
+        const value = inviteValue(r.inv);
+        const { from, blurb, ...base } = r.inv;
+        void from;
+        void blurb;
+        const club: MyClub = { ...base, at, paidIn: r.amount, share: r.amount / (value + r.amount), deposits: [{ amount: r.amount, t: at }] };
+        approveJoin(id, club);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled]);
   return { ...books, get: (slug) => (slug === "me" ? books.me : books.clubs.find((c) => c.slug === slug)) };
 }
 

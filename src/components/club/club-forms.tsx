@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { priceOf, useBooks } from "@/lib/books";
-import { addClub, addInvite, rejoinClub, useLocalData, type MyClub } from "@/lib/local-store";
+import { addClub, addInvite, rejoinClub, useLocalData } from "@/lib/local-store";
+import { sampleInvites, type SampleInvite } from "@/lib/sample-invites";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const field = "h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-[15px] outline-none focus:border-accent";
@@ -132,34 +133,6 @@ export function NewClubForm() {
   );
 }
 
-/** Sample invites waiting for you, so joining can be tried before accounts exist. */
-const sampleInvites: (Omit<MyClub, "at"> & { from: string; blurb: string })[] = [
-  {
-    slug: "riverside-value",
-    code: "RIVER8",
-    name: "Riverside Value Club",
-    from: "Nina",
-    blurb: "Dividend stocks, long holds",
-    members: ["Nina", "Caleb", "Rosa", "You"],
-    start: 12_000,
-    trades: [
-      { symbol: "JNJ", shares: 10, price: 248.6, at: Date.UTC(2026, 10, 3, 15) },
-      { symbol: "KO", shares: 25, price: 92.4, at: Date.UTC(2026, 10, 10, 15) },
-    ],
-    joinedFrom: "Nina",
-  },
-  {
-    slug: "chip-squad",
-    code: "CHIPS5",
-    name: "Chip Squad",
-    from: "Leo",
-    blurb: "Semiconductors only",
-    members: ["Leo", "Ari", "You"],
-    start: 6_000,
-    trades: [{ symbol: "AMD", shares: 6, price: 389.2, at: Date.UTC(2026, 10, 18, 15) }],
-    joinedFrom: "Leo",
-  },
-];
 
 /** Join with a code, accept a waiting invite, or rejoin a club you left. */
 export function JoinClub() {
