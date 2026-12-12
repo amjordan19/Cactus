@@ -190,7 +190,11 @@ export function getClub(slug: string) {
 export function clubSummary(c: Pick<Club, "holdings" | "cash"> & { dayChange?: number; account?: Account }) {
   // The mini chart is the club's whole value today (cash plus holdings, from
   // when each was bought), the same line as the club's own chart.
-  const accountSpark = c.account ? getAccountSeries(c.account, "1D").filter((_, i) => i % 2 === 0).map((p) => p.v) : null;
+  // Money put in during the day is left out of the shape, so a new member's
+  // buy-in doesn't look like a jump in value.
+  const series = c.account ? getAccountSeries(c.account, "1D") : null;
+  const added = series?.at(-1)?.f ?? 0;
+  const accountSpark = series ? series.filter((_, i) => i % 2 === 0 || i === series.length - 1).map((p) => p.v - (p.f ?? 0) + added) : null;
   if (!c.holdings.length)
     return { value: 0, change: 0, pct: 0, total: c.cash, totalPct: 0, up: true, spark: accountSpark ?? [c.cash, c.cash] };
   const day = getPortfolioSeries(c.holdings, "1D");
