@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { priceOf, useBooks } from "@/lib/books";
-import { addClub, addInvite, rejoinClub, useLocalData } from "@/lib/local-store";
-import { sampleInvites, type SampleInvite } from "@/lib/sample-invites";
+import { inviteValue, joinRule, minStakeToVote, useBooks } from "@/lib/books";
+import { addClub, addInvite, cancelJoin, rejoinClub, requestJoin } from "@/lib/local-store";
+import { Sheet } from "@/components/club/club-view";
+import { othersIn, sampleInvites, type SampleInvite } from "@/lib/sample-invites";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const field = "h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-[15px] outline-none focus:border-accent";
@@ -134,28 +135,15 @@ export function NewClubForm() {
 }
 
 
-/** Join with a code, accept a waiting invite, or rejoin a club you left. */
+/** Join with a code or a waiting invite: choose how much to put in, then members approve. */
 export function JoinClub() {
-  const router = useRouter();
-  const data = useLocalData();
-  const { left, me } = useBooks();
+  const { left, requests, clubs } = useBooks();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  const pending = sampleInvites.filter((i) => !data.myClubs.some((m) => m.slug === i.slug));
-
-  // Joining buys an even share of what the club is worth today (cash plus
-  // holdings at current prices), from your buying power. So joining is never a gain.
-  const buyIn = (inv: (typeof sampleInvites)[number]) => {
-    const value = (inv.trades ?? []).reduce((v, t) => v + t.shares * (priceOf(t.symbol) - t.price), inv.start);
-    return Math.round((value / inv.members.length) * 100) / 100;
-  };
-  const join = (inv: (typeof sampleInvites)[number]) => {
-    if (buyIn(inv) > me.cash) return setError(`Joining ${inv.name} takes ${usd.format(buyIn(inv))} of buying power. You have ${usd.format(Math.max(0, me.cash))}.`);
-    const { from, blurb, ...club } = inv;
-    void from;
-    void blurb;
-    router.push(`/clubs/${addClub({ ...club, paidIn: buyIn(inv), share: 1 / inv.members.length })}`);
-  };
+  const [open, setOpen] = useState<SampleInvite | null>(null);
+  const router = useRouter();
+  const busy = (slug: string) => clubs.some((c) => c.slug === slug) || requests.some((r) => r.slug === slug && r.state === "pending");
+  const pending = sampleInvites.filter((i) => !busy(i.slug));
 
   return (
     <div className="max-w-lg">
@@ -168,7 +156,9 @@ export function JoinClub() {
           const c = code.trim().toUpperCase();
           const inv = sampleInvites.find((i) => i.code === c);
           const back = left.find((b) => b.code === c);
-          if (inv) join(inv);
+          if (inv && clubs.some((x) => x.slug === inv.slug)) setError(`You're already in ${inv.name}.`);
+          else if (inv && busy(inv.slug)) setError(`Your request to join ${inv.name} is waiting for approval.`);
+          else if (inv) setOpen(inv);
           else if (back) {
             rejoinClub(back.slug);
             router.push(`/clubs/${back.slug}`);
@@ -183,6 +173,7 @@ export function JoinClub() {
             setError("");
           }}
           placeholder="Invite code"
+          aria-label="Invite code"
           maxLength={8}
           autoCapitalize="characters"
           className={cn(field, "font-mono tracking-[0.2em] uppercase")}
@@ -192,6 +183,8 @@ export function JoinClub() {
         </button>
       </form>
       {error && <p className="mt-2 text-sm text-loss">{error}</p>}
+
+      <JoinRequests />
 
       {pending.length > 0 && (
         <section className="mt-10">
@@ -205,10 +198,10 @@ export function JoinClub() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{i.name}</p>
                   <p className="truncate text-xs text-muted">
-                    {i.from} invited you · {i.members.length - 1} members · buy-in {usd.format(buyIn(i))}
+                    {i.from} invited you · {othersIn(i).length} members · {i.blurb}
                   </p>
                 </div>
-                <button type="button" onClick={() => join(i)} className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground">
+                <button type="button" onClick={() => setOpen(i)} className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground">
                   Join
                 </button>
               </li>
@@ -217,29 +210,126 @@ export function JoinClub() {
           <p className="mt-2 text-xs text-subtle">Sample invites, so you can try joining.</p>
         </section>
       )}
-
-      {left.length > 0 && (
-        <section className="mt-10">
-          <h2 className="mb-3 text-lg font-semibold tracking-tight">Clubs you left</h2>
-          <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
-            {left.map((b) => (
-              <li key={b.slug} className="flex items-center gap-3 px-5 py-4">
-                <p className="min-w-0 flex-1 truncate text-sm font-semibold">{b.name}</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    rejoinClub(b.slug);
-                    router.push(`/clubs/${b.slug}`);
-                  }}
-                  className="rounded-full border border-border px-4 py-1.5 text-sm font-semibold hover:bg-surface-raised"
-                >
-                  Rejoin
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {open && <JoinSheet inv={open} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
+
+/** Choose how much to put in, see the stake it buys, then send the request. */
+function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void }) {
+  const router = useRouter();
+  const cash = useBooks().me.cash;
+  const [text, setText] = useState("");
+  const amount = Math.round(Number(text.replace(/[^0-9.]/g, "")) * 100) / 100 || 0;
+  const value = inviteValue(inv);
+  const existing = othersIn(inv).length;
+  const rule = joinRule(inv.slug, existing);
+  const stake = amount > 0 ? amount / (value + amount) : 0;
+  const min = minStakeToVote(inv.slug, existing + 1);
+  const minAmount = Math.ceil((min * value) / (1 - min));
+  const tooMuch = amount > cash + 1e-6;
+  const ok = amount > 0 && !tooMuch;
+  const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
+  return (
+    <Sheet title={`Join ${inv.name}`} onClose={onClose}>
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        <div className="rounded-xl bg-surface-raised px-3 py-2">
+          <dt className="text-xs text-muted">Club is worth</dt>
+          <dd className="tabular font-semibold">{money(value)}</dd>
+        </div>
+        <div className="rounded-xl bg-surface-raised px-3 py-2">
+          <dt className="text-xs text-muted">Members</dt>
+          <dd className="truncate font-semibold">{othersIn(inv).join(", ")}</dd>
+        </div>
+      </dl>
+      <label className="mt-4 block text-sm font-medium" htmlFor="join-amount">
+        How much are you putting in?
+      </label>
+      <div className={cn("mt-1.5 flex items-center rounded-xl border bg-surface px-3.5 focus-within:border-accent", tooMuch ? "border-loss" : "border-border")}>
+        <span className="text-lg text-muted">$</span>
+        <input
+          id="join-amount"
+          inputMode="decimal"
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="0"
+          className="tabular h-12 min-w-0 flex-1 bg-transparent px-1 text-lg font-semibold outline-none"
+        />
+        <button type="button" onClick={() => setText(String(Math.max(0, Math.floor(cash))))} className="text-sm font-semibold text-muted hover:text-foreground">
+          Max
+        </button>
+      </div>
+      <p className="mt-1.5 text-xs text-muted">From your buying power ({money(Math.max(0, cash))}). It goes into the club&apos;s cash.</p>
+      {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
+
+      <div className="mt-4 rounded-xl border border-border px-4 py-3">
+        <p className="text-sm">
+          Your stake: <span className="tabular text-lg font-semibold">{pct(stake)}</span>
+          <span className="text-muted"> of the club</span>
+        </p>
+        <p className={cn("mt-1 text-xs", amount > 0 && stake < min ? "text-loss" : "text-muted")}>
+          Voting needs {pct(min)} (club rule: ownership needed to vote). Put in at least {money(minAmount)} to vote.
+        </p>
+      </div>
+
+      <p className="mt-4 text-xs text-muted">
+        {rule.open
+          ? "This club lets anyone join right away."
+          : `Members vote on new members: ${rule.needed} of ${existing} must say yes. Your money is held until they decide, and comes back if they say no.`}
+      </p>
+      <button
+        type="button"
+        disabled={!ok}
+        onClick={() => {
+          requestJoin(inv.slug, amount);
+          onClose();
+          if (rule.open) router.push("/clubs");
+        }}
+        className="mt-4 w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-foreground transition disabled:opacity-40"
+      >
+        {rule.open ? `Join with ${money(amount)}` : `Send request with ${money(amount)}`}
+      </button>
+    </Sheet>
+  );
+}
+
+/** Your join requests: waiting (with live votes), or turned down. */
+export function JoinRequests() {
+  const { requests } = useBooks();
+  const shown = requests.filter((r) => r.state !== "approved");
+  if (!shown.length) return null;
+  const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
+  return (
+    <section className="mt-8">
+      <h2 className="mb-3 text-lg font-semibold tracking-tight">Your requests</h2>
+      <ul className="space-y-2">
+        {shown.map((r) => (
+          <li key={r.id} className="rounded-card border border-border bg-surface px-4 py-3">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{r.name}</p>
+                <p className={cn("text-xs", r.state === "declined" ? "text-loss" : "text-muted")}>
+                  {r.state === "declined"
+                    ? `Not approved · your ${money(r.amount)} is back in your buying power`
+                    : `Waiting for approval · ${r.yes} of ${r.needed} yes · ${money(r.amount)} held`}
+                </p>
+              </div>
+              <button type="button" onClick={() => cancelJoin(r.id)} className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface-raised">
+                {r.state === "declined" ? "Dismiss" : "Cancel"}
+              </button>
+            </div>
+            {r.state === "pending" && (
+              <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-surface-raised">
+                <span className="bg-gain transition-all" style={{ width: `${(r.yes / Math.max(1, r.existing)) * 100}%` }} />
+                <span className="bg-loss transition-all" style={{ width: `${(r.no / Math.max(1, r.existing)) * 100}%` }} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
