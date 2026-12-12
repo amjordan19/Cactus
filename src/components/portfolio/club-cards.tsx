@@ -2,9 +2,10 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { clubSummary, type Club } from "@/lib/sample-portfolio";
+import type { Account } from "@/lib/sample-market";
 
 /** What a club card needs: a sample club or one from your books. */
-type ClubLike = Pick<Club, "slug" | "name" | "members" | "holdings" | "cash"> & { openVotes?: number };
+type ClubLike = Pick<Club, "slug" | "name" | "members" | "holdings" | "cash"> & { openVotes?: number; dayChange?: number; account?: Account };
 import { Spark } from "./sections";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });

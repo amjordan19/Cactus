@@ -1,4 +1,4 @@
-import { getPortfolioSeries, getSymbolSeries, instruments, type Account, type Trade } from "./sample-market";
+import { getAccountSeries, getPortfolioSeries, getSymbolSeries, instruments, type Account, type Trade } from "./sample-market";
 import { holding, individualHoldings, type Holding } from "./holdings";
 
 /**
@@ -187,9 +187,12 @@ export function getClub(slug: string) {
 }
 
 /** Today's value, change and a small sparkline for a club. */
-export function clubSummary(c: Pick<Club, "holdings" | "cash"> & { dayChange?: number }) {
+export function clubSummary(c: Pick<Club, "holdings" | "cash"> & { dayChange?: number; account?: Account }) {
+  // The mini chart is the club's whole value today (cash plus holdings, from
+  // when each was bought), the same line as the club's own chart.
+  const accountSpark = c.account ? getAccountSeries(c.account, "1D").filter((_, i) => i % 2 === 0).map((p) => p.v) : null;
   if (!c.holdings.length)
-    return { value: 0, change: 0, pct: 0, total: c.cash, totalPct: 0, up: true, spark: [c.cash, c.cash] };
+    return { value: 0, change: 0, pct: 0, total: c.cash, totalPct: 0, up: true, spark: accountSpark ?? [c.cash, c.cash] };
   const day = getPortfolioSeries(c.holdings, "1D");
   const value = day[day.length - 1].v;
   const prev = day[0].v;
@@ -204,7 +207,7 @@ export function clubSummary(c: Pick<Club, "holdings" | "cash"> & { dayChange?: n
     total,
     totalPct: total - change > 0 ? (change / (total - change)) * 100 : 0,
     up: change >= 0,
-    spark: day.filter((_, i) => i % 2 === 0).map((p) => p.v),
+    spark: accountSpark ?? day.filter((_, i) => i % 2 === 0).map((p) => p.v),
   };
 }
 
