@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import type { NewsItem } from "./sample-news";
+import { tagStory } from "./news-tags";
 import { inSnapshot, liveQuotes } from "./sample-market";
 
 /**
@@ -36,15 +37,21 @@ async function get<T>(path: string, params: Record<string, string>, attempt = 0)
 
 type RawNews = { id: number; headline: string; source: string; datetime: number; url: string; related?: string; summary?: string };
 
-const toNews = (n: RawNews, symbol?: string): NewsItem => ({
-  id: `fh-${n.id}`,
-  symbol: symbol ?? (n.related?.split(",")[0] || undefined),
-  headline: n.headline,
-  source: n.source,
-  at: n.datetime * 1000,
-  summary: n.summary || undefined,
-  url: n.url,
-});
+/** A story tagged only with the stocks it names; `about` goes first when named. */
+const toNews = (n: RawNews, about?: string): NewsItem => {
+  let symbols = tagStory(n.headline, n.summary);
+  if (about && symbols.includes(about)) symbols = [about, ...symbols.filter((x) => x !== about)];
+  return {
+    id: `fh-${n.id}`,
+    symbol: symbols[0],
+    symbols,
+    headline: n.headline,
+    source: n.source,
+    at: n.datetime * 1000,
+    summary: n.summary || undefined,
+    url: n.url,
+  };
+};
 
 export type LiveNews = { items: NewsItem[]; at: number };
 
@@ -52,13 +59,22 @@ export type LiveNews = { items: NewsItem[]; at: number };
 export const updatedLabel = (at: number) =>
   `Updated ${new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET`;
 
-/** Top market headlines. */
-export async function liveMarketNews(limit = 6): Promise<LiveNews | null> {
+const marketWords =
+  /\b(stocks?|shares|markets?|Wall Street|investors?|Fed|Federal Reserve|rates?|inflation|CPI|Treasur(y|ies)|bonds?|yields?|oil|earnings|IPO|economy|GDP|jobs report|tariffs?|bitcoin|crypto|dollar|futures)\b/i;
+
+/** Top market headlines (stories about markets or a stock). */
+export async function liveMarketNews(limit = 8): Promise<LiveNews | null> {
   "use cache";
   cacheLife("minutes");
   const raw = await get<RawNews[]>("/news", { category: "general" });
   if (!Array.isArray(raw) || !raw.length) return null;
-  return { items: raw.filter((n) => n.headline).slice(0, limit).map((n) => toNews(n)), at: Date.now() };
+  // General news includes world stories; keep the ones about markets or a stock.
+  const items = raw
+    .filter((n) => n.headline)
+    .map((n) => toNews(n))
+    .filter((n) => n.symbols?.length || marketWords.test(`${n.headline} ${n.summary ?? ""}`))
+    .slice(0, limit);
+  return { items, at: Date.now() };
 }
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -71,7 +87,13 @@ export async function liveCompanyNews(symbol: string, limit = 5): Promise<LiveNe
   const from = new Date(to.getTime() - 7 * 86400000);
   const raw = await get<RawNews[]>("/company-news", { symbol, from: ymd(from), to: ymd(to) });
   if (!Array.isArray(raw) || !raw.length) return null;
-  return { items: raw.filter((n) => n.headline).slice(0, limit).map((n) => toNews(n, symbol)), at: to.getTime() };
+  // Only stories that actually name the stock (Finnhub's list includes many that don't).
+  const items = raw
+    .filter((n) => n.headline)
+    .map((n) => toNews(n, symbol))
+    .filter((n) => n.symbols?.includes(symbol))
+    .slice(0, limit);
+  return { items, at: to.getTime() };
 }
 
 /** Headlines about the given stocks, newest first; market news if none. */

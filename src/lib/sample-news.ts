@@ -3,6 +3,8 @@ export type NewsItem = {
   id: string;
   /** The stock it's about, when known. */
   symbol?: string;
+  /** Up to two stocks the story names (live news). */
+  symbols?: string[];
   headline: string;
   source: string;
   /** Sample items carry a ready label; live ones carry a timestamp. */

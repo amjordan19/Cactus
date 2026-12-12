@@ -10,7 +10,6 @@ import { getStock } from "@/lib/sample-stocks";
 import { catalogSymbols } from "@/lib/catalog";
 import { liveCompanyNews, liveProfile, liveQuote, updatedLabel } from "@/lib/finnhub";
 import { inSnapshot } from "@/lib/sample-market";
-import { news as sampleNews } from "@/lib/sample-news";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -42,7 +41,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
   if (!found) notFound();
   const { s, quote, snap } = found;
   const liveNews = await liveCompanyNews(s.symbol, s.sample ? 5 : 3);
-  const stockNews = liveNews?.items ?? sampleNews.filter((n) => n.symbol === s.symbol);
+  const stockNews = liveNews?.items ?? [];
   // A ticker outside the price snapshot: hand its price to the chart.
   const chartQuote =
     quote && !snap
@@ -89,7 +88,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
           </section>
           {stockNews.length > 0 && (
             <section>
-              <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : "Sample data"}>News</SectionTitle>
+              <SectionTitle aside={updatedLabel(liveNews!.at)}>News</SectionTitle>
               <NewsList items={stockNews} />
             </section>
           )}

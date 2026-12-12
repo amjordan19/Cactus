@@ -2,9 +2,7 @@ import Link from "next/link";
 import { Island } from "@/components/islands/island";
 import { SectionTitle } from "@/components/portfolio/sections";
 import { NewsList } from "@/components/news/news-list";
-import { homeNewsSymbols } from "@/lib/news";
-import { news } from "@/lib/sample-news";
-import { liveNewsFor, updatedLabel } from "@/lib/finnhub";
+import { liveMarketNews, updatedLabel } from "@/lib/finnhub";
 import { individualHoldings } from "@/lib/holdings";
 import { pricesAsOf } from "@/lib/sample-market";
 import { individualAccount } from "@/lib/sample-portfolio";
@@ -13,7 +11,7 @@ export const metadata = { title: "Home" };
 
 /** Your own paper portfolio, separate from any club. */
 export default async function IndividualPage() {
-  const liveNews = await liveNewsFor(homeNewsSymbols);
+  const liveNews = await liveMarketNews();
   return (
     <>
       <div className="mb-8">
@@ -39,8 +37,12 @@ export default async function IndividualPage() {
         <div className="min-w-0 space-y-10">
           <Island name="WatchlistLive" props={{ live: pricesAsOf ?? undefined }} className="block" />
           <section>
-            <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : "Sample data"}>News</SectionTitle>
-            <NewsList items={liveNews?.items ?? news} />
+            <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : undefined}>Market news</SectionTitle>
+            {liveNews?.items.length ? (
+              <NewsList items={liveNews.items} />
+            ) : (
+              <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">News isn&apos;t available right now.</p>
+            )}
           </section>
         </div>
       </div>
