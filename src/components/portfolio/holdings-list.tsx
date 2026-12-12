@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StockLogo } from "@/components/stocks/stock-logo";
 import { cn } from "@/lib/cn";
 import { quote, type Holding } from "@/lib/holdings";
 import { SectionTitle, Spark } from "./sections";
@@ -25,9 +26,7 @@ export function HoldingsList({ holdings, title = "What you own" }: { holdings: H
                 href={`/stocks/${h.symbol}`}
                 className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-raised/60"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy text-[11px] dark:bg-surface-hover font-bold tracking-wide text-white">
-                  {h.symbol}
-                </span>
+                <StockLogo symbol={h.symbol} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{h.name}</p>
                   <p className="tabular text-sm text-muted">

@@ -1,5 +1,6 @@
 "use client";
 
+import { StockLogo } from "@/components/stocks/stock-logo";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
@@ -64,7 +65,8 @@ export function StockSearch({ known }: { known: Hit[] }) {
             hits.map((h) => (
               <li key={h.symbol}>
                 <Link href={`/stocks/${h.symbol}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-raised/60">
-                  <span className="w-16 shrink-0 text-sm font-bold">{h.symbol}</span>
+                  <StockLogo symbol={h.symbol} className="size-8" />
+                  <span className="w-14 shrink-0 text-sm font-bold">{h.symbol}</span>
                   <span className="min-w-0 flex-1 truncate text-sm text-muted">{h.name}</span>
                   {h.sector && <span className="shrink-0 text-xs text-subtle">{h.sector}</span>}
                 </Link>

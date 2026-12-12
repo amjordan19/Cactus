@@ -70,7 +70,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
         <Island name="WatchStar" props={{ symbol: s.symbol, name: s.name }} />
       </div>
       <div className="mb-10">
-        <PriceChart title={s.name} positions={[{ symbol: s.symbol, shares: 1 }]} quotes={chartQuote} />
+        <PriceChart title={s.name} logo={s.symbol} positions={[{ symbol: s.symbol, shares: 1 }]} quotes={chartQuote} />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">

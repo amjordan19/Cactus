@@ -1,5 +1,6 @@
 "use client";
 
+import { StockLogo } from "@/components/stocks/stock-logo";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { attachScrub } from "@/lib/chart-gesture";
 import { cn } from "@/lib/cn";
@@ -20,7 +21,10 @@ export function PriceChart({
   quotes,
   account: givenAccount,
   book,
+  logo,
 }: {
+  /** A stock's ticker: its logo shows beside the title. */
+  logo?: string;
   /** Shown above the value, e.g. "Individual" or a club's name. */
   title: string;
   /** What's held; the chart shows its combined value. */
@@ -76,6 +80,7 @@ export function PriceChart({
       {/* Headline */}
       <div>
         <div className="flex items-center gap-2">
+          {logo && <StockLogo symbol={logo} className="size-7" />}
           <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
           <span className="text-xs text-subtle">· {pricesAsOf ?? "Sample data"}</span>
         </div>

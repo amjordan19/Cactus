@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StockLogo } from "@/components/stocks/stock-logo";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -114,6 +115,7 @@ export function Watchlist({ items, live }: { items: WatchItem[]; live?: string }
                 href={`/stocks/${w.symbol}`}
                 className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-raised/60"
               >
+                <StockLogo symbol={w.symbol} className="size-9" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{w.symbol}</p>
                   <p className="truncate text-xs text-muted">{w.name}</p>

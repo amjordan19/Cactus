@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StockLogo } from "@/components/stocks/stock-logo";
 import { cn } from "@/lib/cn";
 import { Spark } from "@/components/portfolio/sections";
 import type { BoardRow } from "@/lib/market-board";
@@ -14,6 +15,7 @@ export function StockRows({ rows }: { rows: BoardRow[] }) {
         return (
           <li key={r.symbol}>
             <Link href={`/stocks/${r.symbol}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-raised/60">
+              <StockLogo symbol={r.symbol} className="size-9" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{r.symbol}</p>
                 <p className="truncate text-xs text-muted">{r.name}</p>

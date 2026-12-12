@@ -1,4 +1,5 @@
 import { findInCatalog } from "@/lib/catalog";
+import { StockLogo } from "@/components/stocks/stock-logo";
 import Link from "next/link";
 import { stockSymbols } from "@/lib/sample-stocks";
 import { cn } from "@/lib/cn";
@@ -41,9 +42,7 @@ export function TradeCard({ trade, link = true }: { trade: NonNullable<FeedPost[
       href={`/stocks/${trade.symbol}`}
       className="mt-3 flex items-center gap-3 rounded-xl border border-border bg-surface-raised/40 px-4 py-3 transition-colors hover:border-border-strong"
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy text-[10px] font-bold text-white dark:bg-foreground dark:text-black">
-        {trade.symbol}
-      </span>
+      <StockLogo symbol={trade.symbol} className="size-9" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">
           {trade.action} {trade.shares} {trade.shares === 1 ? "share" : "shares"} of {trade.symbol}
@@ -72,9 +71,7 @@ export function StockCard({ symbol }: { symbol: string }) {
       href={`/stocks/${symbol}`}
       className="mt-3 flex items-center gap-3 rounded-xl border border-border bg-surface-raised/40 px-4 py-3 transition-colors hover:border-border-strong"
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy text-[10px] font-bold text-white dark:bg-foreground dark:text-black">
-        {symbol}
-      </span>
+      <StockLogo symbol={symbol} className="size-9" />
       <p className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</p>
       <Spark values={q.spark} up={q.up} className="h-8 w-16" />
       <div className="text-right">
