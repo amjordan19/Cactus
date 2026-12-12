@@ -66,9 +66,11 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
           key={r.key}
           post={r.post}
           repostedBy={r.repostedBy}
+          href={`/social/post/${r.post.id}`}
           actions={
             <PostActions
               postId={r.post.id}
+              href={`/social/post/${r.post.id}`}
               likes={r.post.likes}
               reposts={r.post.reposts}
               replies={r.post.replies}

@@ -106,10 +106,11 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
                   <PostCard
                     key={p.id}
                     post={p}
+                    href={`/social/post/${p.id}`}
                     actions={
                       <Island
                         name="PostActions"
-                        props={{ postId: p.id, likes: p.likes, reposts: p.reposts, replies: p.replies, targets: chatTargets }}
+                        props={{ href: `/social/post/${p.id}`, postId: p.id, likes: p.likes, reposts: p.reposts, replies: p.replies, targets: chatTargets }}
                       />
                     }
                   />

@@ -15,6 +15,8 @@ for (const h of ['you', ...new Set([...fs.readFileSync(path.join(ROOT, 'src/lib/
 routes['club-join'] = '/clubs/join';
 // Templates for clubs started or joined in the browser (see assemble.js).
 routes['club-__local'] = '/clubs/__local';
+for (const m of fs.readFileSync(path.join(ROOT, 'src/lib/sample-feed.ts'), 'utf8').matchAll(/^    id: "([^"]+)"/gm)) routes['social/post/' + m[1]] = '/social/post/' + m[1];
+routes['social/post/__local'] = '/social/post/__local';
 routes['propose-__local'] = '/clubs/__local/propose';
 routes['clubset-__local'] = '/clubs/__local/settings';
 routes.login = '/login';

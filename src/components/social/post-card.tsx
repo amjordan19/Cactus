@@ -17,21 +17,31 @@ export function PostCard({
   post,
   actions,
   repostedBy,
+  href,
 }: {
   post: Pick<FeedPost, "author" | "handle" | "time" | "text" | "club" | "trade" | "newsId" | "news" | "stock">;
   actions: React.ReactNode;
   repostedBy?: string;
+  /** Where tapping the post goes (its own page). */
+  href?: string;
 }) {
   const news = post.news ?? getNews(post.newsId);
   const me = post.handle === "you";
   return (
-    <li className="px-5 py-4">
+    <li className={cn("relative px-5 py-4", href && "hover:bg-surface-raised/40")}>
+      {/* Tapping anywhere on the post opens it; links and buttons inside still work. */}
+      {href && <Link href={href} aria-label={`Open ${post.author}'s post`} className="absolute inset-0" />}
       {repostedBy && (
         <p className="mb-1.5 ml-[52px] flex items-center gap-1 text-xs font-semibold text-muted">
           <Repeat2 className="size-3.5" /> {repostedBy} reposted
         </p>
       )}
-      <div className="flex gap-3">
+      <div
+        className={cn(
+          "flex gap-3",
+          href && "pointer-events-none relative [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_form]:pointer-events-auto [&_input]:pointer-events-auto",
+        )}
+      >
         <Link
           href={`/people/${post.handle}`}
           aria-label={`${post.author}'s profile`}
