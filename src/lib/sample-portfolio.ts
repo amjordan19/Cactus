@@ -187,21 +187,23 @@ export function getClub(slug: string) {
 }
 
 /** Today's value, change and a small sparkline for a club. */
-export function clubSummary(c: Pick<Club, "holdings" | "cash">) {
+export function clubSummary(c: Pick<Club, "holdings" | "cash"> & { dayChange?: number }) {
   if (!c.holdings.length)
     return { value: 0, change: 0, pct: 0, total: c.cash, totalPct: 0, up: true, spark: [c.cash, c.cash] };
   const day = getPortfolioSeries(c.holdings, "1D");
   const value = day[day.length - 1].v;
   const prev = day[0].v;
   const total = value + c.cash;
+  // Today's gain; a book passes its own, which counts today's trades from their price.
+  const change = c.dayChange ?? value - prev;
   return {
     value,
-    change: value - prev,
-    pct: prev ? ((value - prev) / prev) * 100 : 0,
+    change,
+    pct: value - change > 0 ? (change / (value - change)) * 100 : 0,
     /** Investments plus cash: what the club chart shows. */
     total,
-    totalPct: total - (value - prev) > 0 ? ((value - prev) / (total - (value - prev))) * 100 : 0,
-    up: value >= prev,
+    totalPct: total - change > 0 ? (change / (total - change)) * 100 : 0,
+    up: change >= 0,
     spark: day.filter((_, i) => i % 2 === 0).map((p) => p.v),
   };
 }

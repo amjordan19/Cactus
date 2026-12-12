@@ -33,6 +33,8 @@ export type Book = {
   chat: boolean;
   /** Your part of it: 1 for your own account; for a club, what you put in over its starting cash. */
   share: number;
+  /** Today's gain, with anything bought or sold today measured from its trade price. */
+  dayChange: number;
 };
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -54,13 +56,52 @@ function ensureQuote(symbol: string, price: number, t: number) {
     registerQuote(symbol, { price, prevClose: price, open: price, high: price, low: price, t });
 }
 
+/**
+ * Today's gain per symbol. Shares held since the last close move from the
+ * close; shares bought or sold today move from their trade price, so a
+ * stock you just bought shows no gain until the price changes.
+ */
+function dayStats(trades: Trade[]) {
+  const out = new Map<string, { change: number; base: number }>();
+  for (const sym of new Set(trades.map((t) => t.symbol))) {
+    const day = getSymbolSeries(sym, "1D");
+    const close = day[0].v;
+    const price = day[day.length - 1].v;
+    let before = 0;
+    let change = 0;
+    let base = 0;
+    for (const t of trades) {
+      if (t.symbol !== sym) continue;
+      if (t.t <= day[0].t) before += t.shares;
+      else {
+        change += t.shares * (price - t.price);
+        base += t.shares * t.price;
+      }
+    }
+    change += before * (price - close);
+    base += before * close;
+    out.set(sym, { change, base });
+  }
+  return out;
+}
+
 function holdingsOf(trades: Trade[]): Holding[] {
   const net = new Map<string, number>();
   for (const t of trades) net.set(t.symbol, (net.get(t.symbol) ?? 0) + t.shares);
+  const day = dayStats(trades);
   return [...net]
     .filter(([, n]) => n > 1e-9)
-    .map(([symbol, shares]) => ({ symbol, shares: Math.round(shares * 1e6) / 1e6, name: nameOf(symbol) }));
+    .map(([symbol, shares]) => ({
+      symbol,
+      shares: Math.round(shares * 1e6) / 1e6,
+      name: nameOf(symbol),
+      dayChange: day.get(symbol)?.change,
+      dayBase: day.get(symbol)?.base,
+    }));
 }
+
+/** Today's gain across every position, including ones sold out today. */
+const dayChangeOf = (trades: Trade[]) => [...dayStats(trades).values()].reduce((a, d) => a + d.change, 0);
 
 const cashAfter = (start: number, trades: Trade[]) => trades.reduce((c, t) => c - t.shares * t.price, start);
 
@@ -137,6 +178,7 @@ export function computeBooks(data: LocalData, now: number) {
     local: false,
     chat: false,
     share: 1,
+    dayChange: dayChangeOf(meTrades),
   };
 
   const passedIds: string[] = [];
@@ -201,6 +243,7 @@ export function computeBooks(data: LocalData, now: number) {
       local,
       code: code ?? slug.replace(/[^a-z]/g, "").slice(0, 6).toUpperCase(),
       chat: conversations.some((c) => c.id === slug),
+      dayChange: dayChangeOf(trades),
       share: myShare ?? (paidIn != null && start > 0 ? Math.min(1, paidIn / start) : 1 / n),
     };
   };
@@ -243,11 +286,8 @@ export function useBooks(): Books {
 export function bookValue(b: Book) {
   let value = 0;
   let change = 0;
-  for (const h of b.holdings) {
-    const q = quote(h);
-    value += q.value;
-    change += q.dayChange;
-  }
+  for (const h of b.holdings) value += quote(h).value;
+  change = b.dayChange;
   const total = value + b.cash;
   return { value, change, total, pct: total - change ? (change / (total - change)) * 100 : 0, up: change >= 0 };
 }
