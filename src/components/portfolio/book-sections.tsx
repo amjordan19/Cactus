@@ -22,7 +22,7 @@ export function BookHoldings({ book }: { book: string }) {
         <div className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
           {book === "me" ? (b.cash > 0 ? "Nothing yet. " : "Redeem your code to get $10,000, then pick a stock. ") : "The club doesn't own anything yet. "}
           <Link href="/search" className="font-semibold text-foreground underline">
-            Find a stock
+            Find stocks
           </Link>
         </div>
       </section>
