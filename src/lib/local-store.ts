@@ -62,7 +62,14 @@ export type MyClub = {
   code: string;
   trades?: { symbol: string; shares: number; price: number; at: number }[];
   joinedFrom?: string;
+  /** What you put in from your own buying power when you made or joined it. */
+  paidIn?: number;
+  /** Your fraction of the club, when it isn't paidIn over starting cash (joining an older club). */
+  share?: number;
 };
+
+/** Money you got back when you left a club, and what you had put in. */
+export type ClubPayout = { slug: string; name: string; paidIn: number; joinedAt: number; amount: number; at: number };
 
 export type LocalData = {
   chat: ChatAdd[];
@@ -88,6 +95,8 @@ export type LocalData = {
   redeemedAt?: number;
   /** People you follow on Social, once you've changed it. */
   follows?: string[];
+  /** Clubs you left, with what came back to your buying power. */
+  payouts?: ClubPayout[];
 };
 
 const KEY = "cactus.data.v1";
@@ -250,14 +259,17 @@ export function addClub(c: Omit<MyClub, "at" | "code" | "slug"> & { slug?: strin
   return slug;
 }
 
-/** Leaves a club: a club you made here is removed, a sample club is hidden. */
-export function leaveClub(slug: string) {
+/** Leaves a club: it's removed here, and your share of its value goes back to your buying power. */
+export function leaveClub(slug: string, payout = 0) {
   const d = read();
-  const mine = d.myClubs.some((m) => m.slug === slug);
+  const club = d.myClubs.find((m) => m.slug === slug);
   write({
     ...d,
     myClubs: d.myClubs.filter((m) => m.slug !== slug),
-    left: mine ? d.left : [...new Set([...d.left, slug])],
+    left: club ? d.left : [...new Set([...d.left, slug])],
+    payouts: club?.paidIn
+      ? [...(d.payouts ?? []), { slug, name: club.name, paidIn: club.paidIn, joinedAt: club.at, amount: payout, at: Date.now() }]
+      : d.payouts,
   });
 }
 

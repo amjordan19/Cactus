@@ -31,6 +31,8 @@ export type Book = {
   code?: string;
   /** Has a club chat in Messages. */
   chat: boolean;
+  /** Your part of it: 1 for your own account; for a club, what you put in over its starting cash. */
+  share: number;
 };
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -99,7 +101,16 @@ export function computeBooks(data: LocalData, now: number) {
     return { symbol: t.symbol, shares: t.shares, price: t.price, t: t.at };
   });
   const meTrades = [...individualAccount.trades, ...myTrades];
-  const deposits = data.redeemedAt ? [{ amount: PAPER_AMOUNT, t: data.redeemedAt }] : [];
+  // Money in and out of your account that isn't a gain or loss: the code,
+  // cash you put into clubs, and what came back when you left one.
+  const deposits = [
+    ...(data.redeemedAt ? [{ amount: PAPER_AMOUNT, t: data.redeemedAt, label: "Redeemed code", detail: "Paper money" }] : []),
+    ...data.myClubs.filter((c) => c.paidIn).map((c) => ({ amount: -c.paidIn!, t: c.at, label: `Put into ${c.name}`, detail: "Club buy-in" })),
+    ...(data.payouts ?? []).flatMap((p) => [
+      { amount: -p.paidIn, t: p.joinedAt, label: `Put into ${p.name}`, detail: "Club buy-in" },
+      { amount: p.amount, t: p.at, label: `Back from ${p.name}`, detail: "Left the club" },
+    ]),
+  ].sort((a, b) => a.t - b.t);
   const deposited = deposits.reduce((a, d) => a + d.amount, 0);
   const me: Book = {
     slug: "me",
@@ -107,17 +118,25 @@ export function computeBooks(data: LocalData, now: number) {
     members: ["You"],
     invited: [],
     start: individualAccount.start,
-    account: { start: individualAccount.start, trades: meTrades, deposits },
+    account: { start: individualAccount.start, trades: meTrades, deposits: deposits.map(({ amount, t }) => ({ amount, t })) },
     holdings: holdingsOf(meTrades),
     cash: cashAfter(individualAccount.start + deposited, meTrades),
     activity: [
-      ...myTrades.slice().reverse().map((t) => tradeItem(t, "")),
-      ...deposits.map((d): ActivityItem => ({ kind: "deposit", title: "Redeemed code", detail: `Paper money · ${day(d.t)}`, amount: `+${usd.format(d.amount)}` })),
+      ...[
+        ...myTrades.map((t) => ({ t: t.t, item: tradeItem(t, "") })),
+        ...deposits.map((d) => ({
+          t: d.t,
+          item: { kind: "deposit", title: d.label, detail: `${d.detail} · ${day(d.t)}`, amount: `${d.amount < 0 ? "−" : "+"}${usd.format(Math.abs(d.amount))}` } as ActivityItem,
+        })),
+      ]
+        .sort((a, b) => b.t - a.t)
+        .map((x) => x.item),
       ...individualActivity,
     ],
     openVotes: 0,
     local: false,
     chat: false,
+    share: 1,
   };
 
   const passedIds: string[] = [];
@@ -131,6 +150,8 @@ export function computeBooks(data: LocalData, now: number) {
     samples: Proposalish[],
     local: boolean,
     code?: string,
+    paidIn?: number,
+    myShare?: number,
   ): Book => {
     const n = members.length;
     const mine = data.proposals.filter((p) => p.club === slug);
@@ -180,6 +201,7 @@ export function computeBooks(data: LocalData, now: number) {
       local,
       code: code ?? slug.replace(/[^a-z]/g, "").slice(0, 6).toUpperCase(),
       chat: conversations.some((c) => c.id === slug),
+      share: myShare ?? (paidIn != null && start > 0 ? Math.min(1, paidIn / start) : 1 / n),
     };
   };
 
@@ -195,7 +217,7 @@ export function computeBooks(data: LocalData, now: number) {
       ...base.slice().reverse().map((t) => tradeItem(t, "Club")),
       { kind: "join", title: c.joinedFrom ? `You joined ${c.name}` : `You started ${c.name}`, detail: day(c.at) },
     ];
-    return club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code);
+    return club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share);
   });
   // A fresh account is in no clubs: sample clubs exist (other people's) but
   // you only see clubs you made or joined here. Kept for their chats/routes.
@@ -230,15 +252,15 @@ export function bookValue(b: Book) {
   return { value, change, total, pct: total - change ? (change / (total - change)) * 100 : 0, up: change >= 0 };
 }
 
-/** Everything you have on Cactus: your own account plus your even share of each club. */
+/** Everything you have on Cactus: your own account plus your share of each club. */
 export function totalsOf(books: Books) {
   const own = bookValue(books.me);
   const invested: TotalPart[] = [
     { key: "individual", label: "Individual", note: "Your own account", href: "/individual", value: own.value, change: own.change },
     ...books.clubs.map((c) => {
       const v = bookValue(c);
-      const n = c.members.length;
-      return { key: c.slug, label: c.name, note: `Your 1/${n} share`, href: `/clubs/${c.slug}`, value: v.value / n, change: v.change / n };
+      const pct = Math.round(c.share * 100);
+      return { key: c.slug, label: c.name, note: `Your ${pct}% share`, href: `/clubs/${c.slug}`, value: v.value * c.share, change: v.change * c.share };
     }),
   ];
   const cash: TotalPart[] = [
@@ -246,9 +268,9 @@ export function totalsOf(books: Books) {
     ...books.clubs.map((c) => ({
       key: `${c.slug}-cash`,
       label: c.name,
-      note: `Your 1/${c.members.length} of club cash`,
+      note: `Your ${Math.round(c.share * 100)}% of club cash`,
       href: `/clubs/${c.slug}`,
-      value: c.cash / c.members.length,
+      value: c.cash * c.share,
     })),
   ];
   const sum = (xs: TotalPart[]) => xs.reduce((a, p) => a + p.value, 0);

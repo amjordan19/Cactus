@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useBooks } from "@/lib/books";
+import { priceOf, useBooks } from "@/lib/books";
 import { addClub, addInvite, rejoinClub, useLocalData, type MyClub } from "@/lib/local-store";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -24,11 +24,14 @@ function Back({ href, label }: { href: string; label: string }) {
 /** Start a club: name, starting paper cash, and friends to invite. */
 export function NewClubForm() {
   const router = useRouter();
+  const cash = useBooks().me.cash;
   const [name, setName] = useState("");
-  const [start, setStart] = useState(5_000);
+  const [pick, setStart] = useState(5_000);
+  // The club's starting cash comes out of your buying power.
+  const start = pick <= cash ? pick : ([...amounts].reverse().find((a) => a <= cash) ?? 0);
   const [friend, setFriend] = useState("");
   const [friends, setFriends] = useState<string[]>([]);
-  const ok = name.trim().length >= 2;
+  const ok = name.trim().length >= 2 && start > 0;
 
   const addFriend = () => {
     const f = friend.trim();
@@ -46,7 +49,7 @@ export function NewClubForm() {
         onSubmit={(e) => {
           e.preventDefault();
           if (!ok) return;
-          const slug = addClub({ name: name.trim(), members: ["You"], start });
+          const slug = addClub({ name: name.trim(), members: ["You"], start, paidIn: start });
           friends.forEach((f) => addInvite(slug, f));
           router.push(`/clubs/${slug}`);
         }}
@@ -62,10 +65,11 @@ export function NewClubForm() {
               <button
                 key={a}
                 type="button"
+                disabled={a > cash}
                 aria-pressed={start === a}
                 onClick={() => setStart(a)}
                 className={cn(
-                  "tabular rounded-xl border py-2.5 text-sm font-semibold transition-colors",
+                  "tabular rounded-xl border py-2.5 text-sm font-semibold transition-colors disabled:opacity-35",
                   start === a ? "border-accent bg-accent text-accent-foreground" : "border-border hover:bg-surface-raised",
                 )}
               >
@@ -73,7 +77,16 @@ export function NewClubForm() {
               </button>
             ))}
           </div>
-          <p className="mt-1.5 text-xs text-muted">Paper money for the whole club, not per person.</p>
+          {cash >= amounts[0] ? (
+            <p className="mt-1.5 text-xs text-muted">Comes out of your buying power ({usd.format(cash)}). It&apos;s yours again if you leave.</p>
+          ) : (
+            <p className="mt-1.5 text-xs text-loss">
+              You need at least {usd.format(amounts[0])} of buying power.{" "}
+              <Link href="/individual" className="font-semibold underline">
+                Redeem your code on Home
+              </Link>
+            </p>
+          )}
         </div>
         <div>
           <label className="text-sm font-medium" htmlFor="friend">
@@ -152,16 +165,23 @@ const sampleInvites: (Omit<MyClub, "at"> & { from: string; blurb: string })[] = 
 export function JoinClub() {
   const router = useRouter();
   const data = useLocalData();
-  const { left } = useBooks();
+  const { left, me } = useBooks();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const pending = sampleInvites.filter((i) => !data.myClubs.some((m) => m.slug === i.slug));
 
+  // Joining buys an even share of what the club is worth today (cash plus
+  // holdings at current prices), from your buying power. So joining is never a gain.
+  const buyIn = (inv: (typeof sampleInvites)[number]) => {
+    const value = (inv.trades ?? []).reduce((v, t) => v + t.shares * (priceOf(t.symbol) - t.price), inv.start);
+    return Math.round((value / inv.members.length) * 100) / 100;
+  };
   const join = (inv: (typeof sampleInvites)[number]) => {
+    if (buyIn(inv) > me.cash) return setError(`Joining ${inv.name} takes ${usd.format(buyIn(inv))} of buying power. You have ${usd.format(Math.max(0, me.cash))}.`);
     const { from, blurb, ...club } = inv;
     void from;
     void blurb;
-    router.push(`/clubs/${addClub(club)}`);
+    router.push(`/clubs/${addClub({ ...club, paidIn: buyIn(inv), share: 1 / inv.members.length })}`);
   };
 
   return (
@@ -212,7 +232,7 @@ export function JoinClub() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{i.name}</p>
                   <p className="truncate text-xs text-muted">
-                    {i.from} invited you · {i.members.length - 1} members · {i.blurb}
+                    {i.from} invited you · {i.members.length - 1} members · buy-in {usd.format(buyIn(i))}
                   </p>
                 </div>
                 <button type="button" onClick={() => join(i)} className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground">

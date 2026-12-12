@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, Copy, LogOut, MessageCircle, Plus, Settings, UserPlus, X } from "lucide-react";
-import { useBooks } from "@/lib/books";
+import { bookValue, useBooks } from "@/lib/books";
 import { addInvite, leaveClub } from "@/lib/local-store";
 import { sampleVotes } from "@/lib/sample-chats";
 import { PriceChart } from "@/components/chart/price-chart";
@@ -145,8 +145,8 @@ export function ClubView({ slug }: { slug: string }) {
           ) : (
             <div>
               <p className="text-sm text-muted">
-                You&apos;ll stop seeing its votes and chat, and your share comes out of your total.
-                {club.local ? " Since you made it on this device, it's removed." : " You can rejoin from Clubs."}
+                You&apos;ll stop seeing its votes and chat. Your share, about{" "}
+                {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(bookValue(club).total * club.share)}, goes back to your buying power.
               </p>
               <div className="mt-5 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setSheet(null)} className="rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised">
@@ -155,7 +155,7 @@ export function ClubView({ slug }: { slug: string }) {
                 <button
                   type="button"
                   onClick={() => {
-                    leaveClub(slug);
+                    leaveClub(slug, Math.round(bookValue(club).total * club.share * 100) / 100);
                     router.push("/clubs");
                   }}
                   className="rounded-full bg-loss py-2.5 text-sm font-semibold text-white dark:text-black"

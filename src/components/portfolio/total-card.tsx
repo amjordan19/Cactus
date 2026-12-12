@@ -53,7 +53,7 @@ export function TotalRow() {
           <Group title="Investments" dot="bg-navy dark:bg-foreground" total={t.investedTotal} change={t.change} parts={t.invested} />
           <Group title="Cash" dot="bg-border-strong" total={t.cashTotal} parts={t.cash} />
         </div>
-        <p className="mt-3 text-xs text-subtle">Club amounts are your even share. Sample data.</p>
+        <p className="mt-3 text-xs text-subtle">Club amounts are your share of each club, based on what you put in.</p>
       </div>
     </div>
   );
