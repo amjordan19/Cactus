@@ -194,13 +194,13 @@ export function ProposalForm({ only }: { only?: string }) {
           </button>
         </span>
         <input
-          type="number"
-          min={1}
-          max={max}
-          step={1}
+          type="text"
           inputMode="numeric"
+          pattern="[0-9]*"
+          placeholder="Type a number"
           value={shares}
-          onChange={(e) => setShares(e.target.value)}
+          onChange={(e) => setShares(e.target.value.replace(/[^0-9]/g, ""))}
+                onFocus={(e) => e.currentTarget.select()}
           className={cn(field, "tabular", over && "border-loss")}
         />
       </label>

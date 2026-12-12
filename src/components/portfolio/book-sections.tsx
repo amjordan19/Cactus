@@ -19,7 +19,7 @@ export function BookHoldings({ book }: { book: string }) {
   if (!b.holdings.length)
     return (
       <section>
-        <SectionTitle>What you own</SectionTitle>
+        <SectionTitle>{book === "me" ? "What you own" : "What the club owns"}</SectionTitle>
         <div className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
           {book === "me" ? (b.cash > 0 ? "Nothing yet. " : "Redeem your code to get $10,000, then pick a stock. ") : "The club doesn't own anything yet. "}
           <Link href="/search" className="font-semibold text-foreground underline">
@@ -28,7 +28,7 @@ export function BookHoldings({ book }: { book: string }) {
         </div>
       </section>
     );
-  return <HoldingsList holdings={b.holdings} />;
+  return <HoldingsList holdings={b.holdings} title={book === "me" ? "What you own" : "What the club owns"} />;
 }
 
 export function BookActivity({ book, title }: { book: string; title?: string }) {

@@ -9,13 +9,13 @@ const usd = new Intl.NumberFormat("en-US", {
 });
 
 /** "What you own": one row per position with value and today's move. */
-export function HoldingsList({ holdings }: { holdings: Holding[] }) {
+export function HoldingsList({ holdings, title = "What you own" }: { holdings: Holding[]; title?: string }) {
   const rows = holdings.map((h) => ({ h, q: quote(h) }));
   const total = rows.reduce((sum, r) => sum + r.q.value, 0);
 
   return (
     <section>
-      <SectionTitle aside={usd.format(total)}>What you own</SectionTitle>
+      <SectionTitle aside={usd.format(total)}>{title}</SectionTitle>
       <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
         {rows.map(({ h, q }) => {
           const up = q.dayChange >= 0;

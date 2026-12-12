@@ -165,15 +165,16 @@ function TradeSheet({
                 <Minus className="size-4" />
               </button>
               <input
-                type="number"
+                type="text"
                 inputMode="numeric"
-                min={1}
-                max={max}
+                pattern="[0-9]*"
+                placeholder="0"
                 value={shares}
-                onChange={(e) => setShares(e.target.value)}
+                onChange={(e) => setShares(e.target.value.replace(/[^0-9]/g, ""))}
+                onFocus={(e) => e.currentTarget.select()}
                 aria-label="Shares"
                 className={cn(
-                  "tabular h-11 w-20 rounded-xl border bg-surface text-center text-lg font-semibold outline-none focus:border-accent",
+                  "tabular h-12 w-28 rounded-xl border bg-surface text-center text-lg font-semibold outline-none focus:border-accent",
                   n > max ? "border-loss" : "border-border",
                 )}
               />
