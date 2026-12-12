@@ -153,10 +153,10 @@ function newsPage(key) {
 }
 // A club started or joined in the browser: its pages come from the __local templates.
 function localClubPage(key) {
-  const post = key.match(/^social\/post\/(.+)$/);
-  if (post && PAGES["social/post/__local"]) {
+  if (key.startsWith("social/post/") && PAGES["social/post/__local"]) {
     const t = PAGES["social/post/__local"];
-    return { title: t.title, body: t.body.split("__local").join(post[1].replace(/[^a-zA-Z0-9_-]/g, "")) };
+    const id = key.slice(12).replace(/[^a-zA-Z0-9_-]/g, "");
+    return { title: t.title, body: t.body.split("__local").join(id) };
   }
   const m = key.match(/^(club|propose|clubset)-(.+)$/);
   const tpl = m && PAGES[m[1] + "-__local"];
