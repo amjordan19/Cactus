@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Cactus design tokens.
+ * Light app with the logo's navy, green and red as accents. Raw brand colors
+ * live in :root; a dark theme can override the semantic variables only. Components use the Tailwind
+ * utilities generated from @theme (bg-surface, text-muted, text-gain, ...).
+ */
+:root {
+  /* Brand (sampled from the logo) */
+  --brand-navy: #11113a;
+  --brand-green: #61e863;
+  --brand-red: #ff4b4b;
+
+  /* Surfaces: a light app, brand colors used as accents */
+  --background: #ffffff;
+  --sidebar: #f8f8fc;
+  --surface: #ffffff;
+  --surface-raised: #f3f3f9;
+  --surface-hover: #ededf5;
+  --border: #e6e6f0;
+  --border-strong: #d2d2e2;
+
+  /* Text: navy ink */
+  --foreground: #0b0b26;
+  --muted: #5d5d7f;
+  --subtle: #8e8eab;
+
+  /* Accents */
+  --accent: var(--brand-navy);
+  --accent-foreground: #ffffff;
+  /* Brand green/red darkened just enough to read as text on white */
+  --gain: #12a14b;
+  --loss: #e5383b;
+  --warning: #b45309;
+  --info: #4f5bd5;
+
+  --ring: var(--brand-navy);
+
+  /* Sector art: navy ink on a soft panel, light ink on black in dark mode. */
+  --art-bg: #f1f1f8;
+  --art-ink: #11113a;
+  --art-ink-2: #34347a;
+  --art-soft: #dcdcec;
+  --art-cut: #ffffff;
+}
+
+/*
+ * Dark mode, chosen in Settings > Visual. Jet black, with cards only a hair
+ * lighter and thin borders to separate them. Brand green and red at full
+ * strength so gains and losses pop.
+ */
+:root[data-theme="dark"] {
+  --background: #000000;
+  --sidebar: #000000;
+  --surface: #0a0a0a;
+  --surface-raised: #141414;
+  --surface-hover: #1c1c1c;
+  --border: #222222;
+  --border-strong: #333333;
+  --foreground: #f5f5f5;
+  --muted: #a3a3a3;
+  --subtle: #6b6b6b;
+  --accent: #f5f5f5;
+  --accent-foreground: #000000;
+  --gain: var(--brand-green);
+  --loss: var(--brand-red);
+  --warning: #f5b84a;
+  --info: #8f9bff;
+  --ring: #f5f5f5;
+  --art-bg: #121212;
+  --art-ink: #ebebf3;
+  --art-ink-2: #a9a9c4;
+  --art-soft: #262630;
+  --art-cut: #121212;
+  color-scheme: dark;
+}
+
+/*
+ * Desert, a try-out theme: warm sand and cream, deep rust where navy would
+ * be, cactus green for gains and terracotta for losses.
+ */
+:root[data-theme="desert"] {
+  --brand-navy: #5a2e1a;
+  --background: #f6ecd9;
+  --sidebar: #f0e2c6;
+  --surface: #fffaf0;
+  --surface-raised: #f4e6cc;
+  --surface-hover: #ecdabb;
+  --border: #e5d1ae;
+  --border-strong: #d4ba8f;
+  --foreground: #3a2416;
+  --muted: #7b5b43;
+  --subtle: #a6876b;
+  --accent: #2f6b3c;
+  --accent-foreground: #fffaf0;
+  --gain: #2f8a3f;
+  --loss: #c2452d;
+  --warning: #b45309;
+  --info: #3f6f8f;
+  --ring: #2f6b3c;
+  --art-bg: #f3e1c1;
+  --art-ink: #5a2e1a;
+  --art-ink-2: #a5552e;
+  --art-soft: #e9d1a6;
+  --art-cut: #fffaf0;
+}
+:root[data-theme="desert"] body {
+  background-image: radial-gradient(120% 60% at 50% 115%, #edd3a8 0%, transparent 70%);
+  background-attachment: fixed;
+}
+
+/* Colorblind filter: blue for gains, orange for losses. */
+:root[data-colorblind="on"] {
+  --gain: #1f6fd1;
+  --loss: #d97706;
+}
+:root[data-theme="dark"][data-colorblind="on"] {
+  --gain: #4da3ff;
+  --loss: #ff9f1a;
+}
+
+@theme inline {
+  --color-navy: var(--brand-navy);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-brand-green: var(--brand-green);
+  --color-brand-red: var(--brand-red);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --radius-card: 1rem;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--brand-green) 35%, transparent);
+}
+
+/* Numbers in a trading app should line up. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sector art fills (see components/search/sector-art.tsx). */
+.art-ink { fill: var(--art-ink); }
+.art-ink-2 { fill: var(--art-ink-2); }
+.art-soft { fill: var(--art-soft); }
+.art-cut { fill: var(--art-cut); }
+.art-green { fill: var(--brand-green); }
+.art-red { fill: var(--brand-red); }
+.art-line { fill: none; stroke: var(--art-ink); stroke-linecap: round; stroke-linejoin: round; }
+.art-line-green { fill: none; stroke: var(--brand-green); stroke-linecap: round; stroke-linejoin: round; }
+.art-line-red { fill: none; stroke: var(--brand-red); stroke-linecap: round; stroke-linejoin: round; }
+
+/* Splash screen: the bars rise from their centers, one after another.
+   Only transform and opacity animate, so it stays smooth. */
+@keyframes splash-bar {
+  from { transform: scaleY(0.04); opacity: 0; }
+  35% { opacity: 1; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+.splash-bar {
+  transform-origin: center;
+  will-change: transform, opacity;
+  animation: splash-bar 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-bar { animation: none; }
+}

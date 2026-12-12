@@ -1,0 +1,412 @@
+import { useEffect, useMemo } from "react";
+import { findInCatalog } from "./catalog";
+import { quote, type Holding } from "./holdings";
+import { approveJoin, declineJoin, markExecuted, PAPER_AMOUNT, useLocalData, type LocalData, type MyClub } from "./local-store";
+import { othersIn, sampleInvites, type SampleInvite } from "./sample-invites";
+import { clubSettingsKey, readSaved } from "./settings-store";
+import { yesNeeded } from "./club-rules";
+import { conversations, majority, sampleVotes } from "./sample-chats";
+import { getSymbolSeries, inSnapshot, instruments, liveQuotes, registerQuote, type Account, type Trade } from "./sample-market";
+import { clubs as sampleClubs, individualAccount, individualActivity, type ActivityItem, type TotalPart } from "./sample-portfolio";
+import { othersVotes, useNow } from "./vote-sim";
+
+/**
+ * The books of every account you can see: your own and each club. Each is the
+ * sample starting point plus what you did on this device: your trades, club
+ * trades whose votes passed, clubs you started or joined, clubs you left.
+ * Screens read holdings, cash, chart history and activity from here.
+ */
+export type Book = {
+  slug: string;
+  name: string;
+  members: string[];
+  /** People invited who haven't joined yet. */
+  invited: string[];
+  start: number;
+  account: Account;
+  holdings: Holding[];
+  cash: number;
+  activity: ActivityItem[];
+  openVotes: number;
+  /** Started or joined on this device (not a sample club). */
+  local: boolean;
+  /** Invite code (clubs). */
+  code?: string;
+  /** Has a club chat in Messages. */
+  chat: boolean;
+  /** Your part of it: 1 for your own account; for a club, what you put in over its starting cash. */
+  share: number;
+  /** Today's gain, with anything bought or sold today measured from its trade price. */
+  dayChange: number;
+  /** When you made or joined it on this device. */
+  joinedAt?: number;
+  /** Each member's part of the club, 0–1. */
+  stakes: Record<string, number>;
+  /** What you put in (clubs made or joined on this device). */
+  paidIn?: number;
+};
+
+/** What a club is worth now: its cash plus its holdings at today's prices. */
+export function inviteValue(inv: SampleInvite) {
+  return (inv.trades ?? []).reduce((v, t) => v + t.shares * (priceOf(t.symbol) - t.price), inv.start);
+}
+
+/** A club's rules as saved on this device. */
+const clubRules = (slug: string) => readSaved(clubSettingsKey(slug));
+
+/** The least a member must own to vote, 0–1, from the club's "Ownership needed to vote". */
+export function minStakeToVote(slug: string, members: number) {
+  const rule = clubRules(slug)["club.stakeToVote"] ?? "n-over-3";
+  const equal = 1 / Math.max(1, members);
+  if (rule === "n-over-3") return equal / 3;
+  if (rule === "n-over-2") return equal / 2;
+  if (rule === "n-over-4") return equal / 4;
+  const pct = Number(rule);
+  return Number.isFinite(pct) ? pct / 100 : equal / 3;
+}
+
+/** How a request to join is decided, from the club's own rules. */
+export function joinRule(slug: string, existing: number) {
+  const r = clubRules(slug);
+  const open = r["club.invites"] === "anyone" || r["club.visibility"] === "public-open";
+  return { open, needed: open ? 0 : yesNeeded(r["club.approval"] ?? "75", existing) };
+}
+
+/** Where each of your join requests stands. Other members vote by themselves for now. */
+function joinRequests(data: LocalData, now: number) {
+  return (data.joinRequests ?? []).flatMap((r) => {
+    const inv = sampleInvites.find((i) => i.slug === r.slug);
+    if (!inv) return [];
+    const existing = othersIn(inv).length;
+    const rule = joinRule(r.slug, existing);
+    // Sample members say yes, one every few seconds, until real members can vote.
+    const cast = rule.open ? 0 : Math.min(existing, Math.max(0, Math.floor((now - r.at) / 4000)));
+    const v = { yes: cast, no: 0 };
+    const state: "pending" | "approved" | "declined" =
+      r.status === "declined" ? "declined" : rule.open || v.yes >= rule.needed ? "approved" : v.no > existing - rule.needed ? "declined" : "pending";
+    return [{ ...r, name: inv.name, inv, existing, needed: rule.needed, yes: v.yes, no: v.no, state }];
+  });
+}
+
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const day = (t: number) =>
+  new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+
+export function nameOf(symbol: string) {
+  return instruments[symbol]?.name ?? findInCatalog(symbol)?.name ?? symbol;
+}
+
+/** Latest price: the saved real quote, or the end of the sample series. */
+export function priceOf(symbol: string) {
+  return liveQuotes[symbol]?.price ?? getSymbolSeries(symbol, "1D").at(-1)!.v;
+}
+
+/** Tickers outside the saved prices get a flat quote at the price you traded. */
+function ensureQuote(symbol: string, price: number, t: number) {
+  if (!inSnapshot(symbol) && !liveQuotes[symbol])
+    registerQuote(symbol, { price, prevClose: price, open: price, high: price, low: price, t });
+}
+
+/**
+ * Today's gain per symbol. Shares held since the last close move from the
+ * close; shares bought or sold today move from their trade price, so a
+ * stock you just bought shows no gain until the price changes.
+ */
+function dayStats(trades: Trade[]) {
+  const out = new Map<string, { change: number; base: number }>();
+  for (const sym of new Set(trades.map((t) => t.symbol))) {
+    const day = getSymbolSeries(sym, "1D");
+    const close = day[0].v;
+    const price = day[day.length - 1].v;
+    let before = 0;
+    let change = 0;
+    let base = 0;
+    for (const t of trades) {
+      if (t.symbol !== sym) continue;
+      if (t.t <= day[0].t) before += t.shares;
+      else {
+        change += t.shares * (price - t.price);
+        base += t.shares * t.price;
+      }
+    }
+    change += before * (price - close);
+    base += before * close;
+    out.set(sym, { change, base });
+  }
+  return out;
+}
+
+function holdingsOf(trades: Trade[]): Holding[] {
+  const net = new Map<string, number>();
+  for (const t of trades) net.set(t.symbol, (net.get(t.symbol) ?? 0) + t.shares);
+  const day = dayStats(trades);
+  return [...net]
+    .filter(([, n]) => n > 1e-9)
+    .map(([symbol, shares]) => ({
+      symbol,
+      shares: Math.round(shares * 1e6) / 1e6,
+      name: nameOf(symbol),
+      dayChange: day.get(symbol)?.change,
+      dayBase: day.get(symbol)?.base,
+    }));
+}
+
+/** Today's gain across every position, including ones sold out today. */
+const dayChangeOf = (trades: Trade[]) => [...dayStats(trades).values()].reduce((a, d) => a + d.change, 0);
+
+const cashAfter = (start: number, trades: Trade[]) => trades.reduce((c, t) => c - t.shares * t.price, start);
+
+function tradeItem(t: Trade, who: string, extra = ""): ActivityItem {
+  const buy = t.shares > 0;
+  const n = Math.abs(t.shares);
+  const amount = n * t.price;
+  return {
+    kind: buy ? "buy" : "sell",
+    title: who ? `${who} ${buy ? "bought" : "sold"} ${t.symbol}` : `${buy ? "Bought" : "Sold"} ${t.symbol}`,
+    detail: `${n} ${n === 1 ? "share" : "shares"} at ${usd.format(t.price)}${extra} · ${day(t.t)}`,
+    amount: `${buy ? "−" : "+"}${usd.format(amount)}`,
+  };
+}
+
+type Proposalish = { id: string; at?: number; action?: "Buy" | "Sell"; symbol?: string; shares?: number; yes: number; no: number; needed: number };
+
+/** Trade proposals of a club that have passed, filled when first seen passing. */
+function passedTrades(list: Proposalish[], members: number, data: LocalData, now: number) {
+  const out: { id: string; trade: Trade; tally: string }[] = [];
+  for (const p of list) {
+    if (!p.action || !p.symbol || !p.shares) continue;
+    const v = othersVotes(p, members, now, data.votes[p.id]);
+    const yes = v.yes + (data.votes[p.id] === "yes" ? 1 : 0);
+    const no = v.no + (data.votes[p.id] === "no" ? 1 : 0);
+    if (yes < p.needed) continue;
+    const t = data.executed[p.id] ?? now;
+    const price = priceOf(p.symbol);
+    out.push({ id: p.id, trade: { symbol: p.symbol, shares: p.action === "Buy" ? p.shares : -p.shares, price, t }, tally: `${yes}–${no}` });
+  }
+  return out;
+}
+
+export function computeBooks(data: LocalData, now: number) {
+  // Your own account.
+  const myTrades: Trade[] = data.trades.map((t) => {
+    ensureQuote(t.symbol, t.price, t.at);
+    return { symbol: t.symbol, shares: t.shares, price: t.price, t: t.at };
+  });
+  const meTrades = [...individualAccount.trades, ...myTrades];
+  // Money in and out of your account that isn't a gain or loss: the code,
+  // cash you put into clubs, and what came back when you left one.
+  const requests = joinRequests(data, now);
+  const deposits = [
+    ...requests
+      .filter((r) => r.state === "pending")
+      .map((r) => ({ amount: -r.amount, t: r.at, label: `Held for ${r.name}`, detail: "Join request" })),
+    ...(data.redeemedAt ? [{ amount: PAPER_AMOUNT, t: data.redeemedAt, label: "Redeemed code", detail: "Paper money" }] : []),
+    ...data.myClubs.filter((c) => c.paidIn).map((c) => ({ amount: -c.paidIn!, t: c.at, label: `Put into ${c.name}`, detail: "Club buy-in" })),
+    ...(data.payouts ?? []).flatMap((p) => [
+      { amount: -p.paidIn, t: p.joinedAt, label: `Put into ${p.name}`, detail: "Club buy-in" },
+      { amount: p.amount, t: p.at, label: `Back from ${p.name}`, detail: "Left the club" },
+    ]),
+  ].sort((a, b) => a.t - b.t);
+  const deposited = deposits.reduce((a, d) => a + d.amount, 0);
+  const me: Book = {
+    slug: "me",
+    name: "Individual",
+    members: ["You"],
+    invited: [],
+    start: individualAccount.start,
+    account: { start: individualAccount.start, trades: meTrades, deposits: deposits.map(({ amount, t }) => ({ amount, t })) },
+    holdings: holdingsOf(meTrades),
+    cash: cashAfter(individualAccount.start + deposited, meTrades),
+    activity: [
+      ...[
+        ...myTrades.map((t) => ({ t: t.t, item: tradeItem(t, "") })),
+        ...deposits.map((d) => ({
+          t: d.t,
+          item: { kind: "deposit", title: d.label, detail: `${d.detail} · ${day(d.t)}`, amount: `${d.amount < 0 ? "−" : "+"}${usd.format(Math.abs(d.amount))}` } as ActivityItem,
+        })),
+      ]
+        .sort((a, b) => b.t - a.t)
+        .map((x) => x.item),
+      ...individualActivity,
+    ],
+    openVotes: 0,
+    local: false,
+    chat: false,
+    share: 1,
+    dayChange: dayChangeOf(meTrades),
+    stakes: { You: 1 },
+  };
+
+  const passedIds: string[] = [];
+  const club = (
+    slug: string,
+    name: string,
+    members: string[],
+    start: number,
+    base: Trade[],
+    baseActivity: ActivityItem[],
+    samples: Proposalish[],
+    local: boolean,
+    code?: string,
+    paidIn?: number,
+    myShare?: number,
+    added: { amount: number; t: number }[] = [],
+  ): Book => {
+    const n = members.length;
+    const extra = added.reduce((a, d) => a + d.amount, 0);
+    const mine = data.proposals.filter((p) => p.club === slug);
+    const all: Proposalish[] = [...mine, ...samples];
+    // Fill passed trades in order; skip one the club can't cover by then
+    // (two buys that each fit the cash, but not together).
+    let cashLeft = cashAfter(start + extra, base);
+    const held = new Map<string, number>();
+    for (const t of base) held.set(t.symbol, (held.get(t.symbol) ?? 0) + t.shares);
+    const passed = passedTrades(all, n, data, now)
+      .sort((a, b) => a.trade.t - b.trade.t)
+      .filter(({ trade }) => {
+        const cost = trade.shares * trade.price;
+        const have = held.get(trade.symbol) ?? 0;
+        if (cost > cashLeft + 1e-6 || have + trade.shares < -1e-9) return false;
+        cashLeft -= cost;
+        held.set(trade.symbol, have + trade.shares);
+        return true;
+      });
+    passedIds.push(...passed.map((p) => p.id));
+    const trades = [...base, ...passed.map((p) => p.trade).sort((a, b) => a.t - b.t)];
+    const share = myShare ?? (paidIn != null && start > 0 ? Math.min(1, paidIn / start) : 1 / n);
+    const isOpen = (p: Proposalish) => {
+      const v = othersVotes(p, n, now, data.votes[p.id]);
+      const yes = v.yes + (data.votes[p.id] === "yes" ? 1 : 0);
+      const no = v.no + (data.votes[p.id] === "no" ? 1 : 0);
+      return yes < p.needed && no <= n - p.needed;
+    };
+    const open = all.filter(isOpen).length;
+    return {
+      slug,
+      name,
+      members,
+      invited: data.invites[slug] ?? [],
+      start,
+      account: { start, trades, deposits: added },
+      holdings: holdingsOf(trades),
+      cash: cashAfter(start + extra, trades),
+      activity: [
+        ...passed
+          .slice()
+          .sort((a, b) => b.trade.t - a.trade.t)
+          .map((p) => tradeItem(p.trade, "Club", ` · passed ${p.tally}`)),
+        // A sample "voting open" line goes once that vote is decided.
+        ...baseActivity.filter((a) => a.kind !== "vote" || all.some((p) => p.id === `${slug}-sample` && isOpen(p))),
+      ],
+      openVotes: open,
+      local,
+      code: code ?? slug.replace(/[^a-z]/g, "").slice(0, 6).toUpperCase(),
+      chat: conversations.some((c) => c.id === slug),
+      dayChange: dayChangeOf(trades),
+      share,
+      paidIn,
+      stakes: Object.fromEntries(members.map((m) => [m, m === "You" ? share : n > 1 ? (1 - share) / (n - 1) : 0])),
+    };
+  };
+
+  const samples = sampleClubs.map((c) =>
+    club(c.slug, c.name, c.members, c.account.start, c.account.trades, c.activity, sampleVotes(c.slug), false),
+  );
+  const made = data.myClubs.map((c) => {
+    const base = (c.trades ?? []).map((t) => {
+      ensureQuote(t.symbol, t.price, t.at);
+      return { symbol: t.symbol, shares: t.shares, price: t.price, t: t.at };
+    });
+    const activity: ActivityItem[] = [
+      ...base.slice().reverse().map((t) => tradeItem(t, "Club")),
+      { kind: "join", title: c.joinedFrom ? `You joined ${c.name}` : `You started ${c.name}`, detail: day(c.at) },
+    ];
+    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share, c.deposits ?? []), joinedAt: c.at };
+  });
+  // A fresh account is in no clubs: sample clubs exist (other people's) but
+  // you only see clubs you made or joined here. Kept for their chats/routes.
+  void samples;
+  return { me, clubs: made, left: [] as Book[], passedIds, requests };
+}
+
+export type Books = ReturnType<typeof computeBooks> & { get: (slug: string) => Book | undefined };
+
+/** Every account's books, kept current as you trade, vote and join clubs. */
+export function useBooks(): Books {
+  const data = useLocalData();
+  const now = useNow();
+  const books = useMemo(() => computeBooks(data, now), [data, now]);
+  const fresh = books.passedIds.filter((id) => !data.executed[id]).join(",");
+  useEffect(() => {
+    if (fresh) markExecuted(fresh.split(","));
+  }, [fresh]);
+  // Settle join requests once members have decided.
+  const settled = books.requests.filter((r) => r.state !== "pending" && !r.status).map((r) => `${r.id}:${r.state}`).join(",");
+  useEffect(() => {
+    for (const key of settled ? settled.split(",") : []) {
+      const [id, state] = key.split(":");
+      const r = books.requests.find((x) => x.id === id);
+      if (!r) continue;
+      if (state === "declined") declineJoin(id);
+      else {
+        const at = Date.now();
+        const value = inviteValue(r.inv);
+        const { from, blurb, ...base } = r.inv;
+        void from;
+        void blurb;
+        const club: MyClub = { ...base, at, paidIn: r.amount, share: r.amount / (value + r.amount), deposits: [{ amount: r.amount, t: at }] };
+        approveJoin(id, club);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled]);
+  return { ...books, get: (slug) => (slug === "me" ? books.me : books.clubs.find((c) => c.slug === slug)) };
+}
+
+/** Value now and today's change of a book's holdings (cash doesn't move). */
+export function bookValue(b: Book) {
+  let value = 0;
+  let change = 0;
+  for (const h of b.holdings) value += quote(h).value;
+  change = b.dayChange;
+  const total = value + b.cash;
+  return { value, change, total, pct: total - change ? (change / (total - change)) * 100 : 0, up: change >= 0 };
+}
+
+/** Everything you have on Cactus: your own account plus your share of each club. */
+export function totalsOf(books: Books) {
+  const own = bookValue(books.me);
+  const invested: TotalPart[] = [
+    { key: "individual", label: "Individual", note: "Your own account", href: "/individual", value: own.value, change: own.change },
+    ...books.clubs.map((c) => {
+      const v = bookValue(c);
+      const pct = Math.round(c.share * 100);
+      // Joined since the last close: you bought in at today's value, so today's move before that isn't yours.
+      const fresh = (c.joinedAt ?? 0) > getSymbolSeries("SPY", "1D")[0].t;
+      return { key: c.slug, label: c.name, note: `Your ${pct}% share`, href: `/clubs/${c.slug}`, value: v.value * c.share, change: fresh ? 0 : v.change * c.share };
+    }),
+  ];
+  const cash: TotalPart[] = [
+    { key: "individual-cash", label: "Individual", note: "Buying power", href: "/individual", value: books.me.cash },
+    ...books.clubs.map((c) => ({
+      key: `${c.slug}-cash`,
+      label: c.name,
+      note: `Your ${Math.round(c.share * 100)}% of club cash`,
+      href: `/clubs/${c.slug}`,
+      value: c.cash * c.share,
+    })),
+    // Money held for a join request is still yours until it's approved.
+    ...books.requests
+      .filter((r) => r.state === "pending")
+      .map((r) => ({ key: `${r.id}-held`, label: r.name, note: "Held for join request", href: "/clubs", value: r.amount })),
+  ];
+  const sum = (xs: TotalPart[]) => xs.reduce((a, p) => a + p.value, 0);
+  const investedTotal = sum(invested);
+  const cashTotal = sum(cash);
+  const value = investedTotal + cashTotal;
+  const change = invested.reduce((a, p) => a + (p.change ?? 0), 0);
+  const pct = value - change > 0 ? (change / (value - change)) * 100 : 0;
+  return { value, change, pct, up: change >= 0, invested, investedTotal, cash, cashTotal };
+}
+
+export { majority };

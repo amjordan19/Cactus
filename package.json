@@ -1,0 +1,33 @@
+{
+  "name": "cactus",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "quotes": "node scripts/fetch-quotes.mjs",
+    "predev": "node scripts/fetch-quotes.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/fetch-quotes.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "postinstall": "node scripts/fetch-quotes.mjs --if-missing"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.89.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.25.12",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}

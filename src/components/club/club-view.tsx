@@ -1,0 +1,299 @@
+"use client";
+
+import { createPortal } from "react-dom";
+
+import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Check, ChevronLeft, Copy, LogOut, MessageCircle, Plus, Settings, UserPlus, X } from "lucide-react";
+import { bookValue, minStakeToVote, useBooks } from "@/lib/books";
+import { addInvite, leaveClub } from "@/lib/local-store";
+import { sampleVotes } from "@/lib/sample-chats";
+import { handleFor } from "@/lib/people";
+import { PriceChart } from "@/components/chart/price-chart";
+import { BookActivity, BookHoldings } from "@/components/portfolio/book-sections";
+import { BuyingPower, SectionTitle } from "@/components/portfolio/sections";
+import { ClubProposals } from "@/components/proposals/club-proposals";
+
+const avatarTones = ["bg-navy dark:bg-surface-hover", "bg-[#2f6f4f]", "bg-[#8a3b52]", "bg-[#4f5bd5]", "bg-[#b45309]"];
+const pill = "inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm font-semibold hover:bg-surface-raised";
+
+const pct = (x: number) => `${(x * 100).toFixed(x * 100 < 10 ? 1 : 0)}%`;
+const usd = (x: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(x);
+
+const useHydrated = () =>
+  useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+
+/**
+ * A club's page: chart, votes, holdings, activity, cash and members, with
+ * Invite and Leave. Works for the sample clubs and for clubs you started or
+ * joined on this device.
+ */
+export function ClubView({ slug }: { slug: string }) {
+  const books = useBooks();
+  const hydrated = useHydrated();
+  const router = useRouter();
+  const [sheet, setSheet] = useState<"invite" | "leave" | null>(null);
+  const club = books.get(slug);
+  const minStake = club ? minStakeToVote(slug, club.members.length) : 0;
+
+  if (!club || slug === "me")
+    return hydrated ? (
+      <div className="rounded-card border border-dashed border-border px-6 py-12 text-center">
+        <p className="font-semibold">This club isn&apos;t on this device</p>
+        <p className="mt-1 text-sm text-muted">You may have left it.</p>
+        <Link href="/clubs" className="mt-4 inline-block text-sm font-semibold underline">
+          All clubs
+        </Link>
+      </div>
+    ) : (
+      <div className="h-96 animate-pulse rounded-card bg-surface-raised" />
+    );
+
+  return (
+    <>
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <Link href="/clubs" className="-ml-1 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
+          <ChevronLeft className="size-4" />
+          <span className="max-[379px]:hidden">All clubs</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <Link href={`/clubs/${slug}/settings`} aria-label="Club settings" className={pill}>
+            <Settings className="size-4" />
+            <span className="hidden sm:inline">Settings</span>
+          </Link>
+          <button type="button" onClick={() => setSheet("invite")} className={pill}>
+            <UserPlus className="size-4" />
+            Invite
+          </button>
+          {club.chat && (
+            <Link href={`/messages/${slug}`} aria-label="Open chat" className={pill}>
+              <MessageCircle className="size-4" />
+              <span className="hidden sm:inline">Chat</span>
+            </Link>
+          )}
+        </div>
+      </div>
+
+      <div className="mb-10">
+        <PriceChart title={club.name} positions={club.holdings} account={club.account} book={slug} />
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+        <div className="min-w-0 space-y-10">
+          <section>
+            <SectionTitle
+              aside={
+                <Link href={`/clubs/${slug}/propose`} className="inline-flex items-center gap-1 font-semibold text-foreground hover:underline">
+                  <Plus className="size-4" /> New proposal
+                </Link>
+              }
+            >
+              Open votes
+            </SectionTitle>
+            <ClubProposals slug={slug} members={club.members.length} samples={club.local ? [] : sampleVotes(slug)} />
+          </section>
+          <BookHoldings book={slug} />
+          <BookActivity book={slug} title="Club activity" />
+        </div>
+        <div className="min-w-0 space-y-10">
+          <BuyingPower label="Club cash" amount={club.cash} />
+          <section className="rounded-card border border-border bg-surface px-5 py-4">
+            <div className="text-sm text-muted">Your stake</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums">{pct(club.share)}</div>
+            <div className="mt-1 text-sm text-muted">
+              Worth {usd(bookValue(club).total * club.share)}
+              {club.paidIn != null && <> · you put in {usd(club.paidIn)}</>}
+            </div>
+            <div className="mt-2 text-xs text-subtle">
+              {club.share >= minStake
+                ? `Members need ${pct(minStake)} to vote.`
+                : `You need ${pct(minStake)} to vote.`}
+            </div>
+          </section>
+          <section>
+            <SectionTitle aside={`${club.members.length} ${club.members.length === 1 ? "member" : "members"}`}>Members</SectionTitle>
+            <div className="rounded-card border border-border bg-surface">
+              <ul className="divide-y divide-border">
+                {club.members.map((m, i) => (
+                  <li key={m} className="flex items-center gap-3 px-5 py-3">
+                    {(() => {
+                      const handle = m === "You" ? "you" : handleFor(m);
+                      const dot = `flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white ${avatarTones[i % avatarTones.length]}`;
+                      return handle ? (
+                        <>
+                          <Link href={`/people/${handle}`} aria-label={`${m}'s profile`} className={dot}>
+                            {m === "You" ? "Me" : m[0]}
+                          </Link>
+                          <Link href={`/people/${handle}`} className="flex-1 text-sm font-medium hover:underline">
+                            {m}
+                          </Link>
+                        </>
+                      ) : (
+                        <>
+                          <span className={dot}>{m[0]}</span>
+                          <span className="flex-1 text-sm font-medium">{m}</span>
+                        </>
+                      );
+                    })()}
+                    <span className="text-right">
+                      <span className="block text-sm font-semibold tabular-nums">{pct(club.stakes[m] ?? 0)}</span>
+                      {(club.stakes[m] ?? 0) < minStake && <span className="block text-[11px] text-subtle">Can&apos;t vote</span>}
+                    </span>
+                  </li>
+                ))}
+                {club.invited.map((m) => (
+                  <li key={m} className="flex items-center gap-3 px-5 py-3">
+                    <span className="flex size-8 items-center justify-center rounded-full border border-dashed border-border-strong text-xs font-semibold text-muted">
+                      {m[0]}
+                    </span>
+                    <span className="flex-1 text-sm text-muted">{m}</span>
+                    <span className="text-xs text-subtle">Invited</span>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={() => setSheet("invite")}
+                className="flex w-full items-center gap-2 border-t border-border px-5 py-3 text-sm font-semibold hover:bg-surface-raised/60"
+              >
+                <UserPlus className="size-4" /> Invite friends
+              </button>
+            </div>
+          </section>
+          <button
+            type="button"
+            onClick={() => setSheet("leave")}
+            className="flex w-full items-center justify-center gap-2 rounded-card border border-border py-3 text-sm font-semibold text-loss hover:bg-loss/5"
+          >
+            <LogOut className="size-4" /> Leave club
+          </button>
+        </div>
+      </div>
+
+      {sheet && (
+        <Sheet onClose={() => setSheet(null)} title={sheet === "invite" ? `Invite to ${club.name}` : `Leave ${club.name}?`}>
+          {sheet === "invite" ? (
+            <InvitePanel slug={slug} code={club.code ?? ""} />
+          ) : (
+            <div>
+              <p className="text-sm text-muted">
+                You&apos;ll stop seeing its votes and chat. Your share, about{" "}
+                {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(bookValue(club).total * club.share)}, goes back to your buying power.
+              </p>
+              <div className="mt-5 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setSheet(null)} className="rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised">
+                  Stay
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    leaveClub(slug, Math.round(bookValue(club).total * club.share * 100) / 100);
+                    router.push("/clubs");
+                  }}
+                  className="rounded-full bg-loss py-2.5 text-sm font-semibold text-white dark:text-black"
+                >
+                  Leave
+                </button>
+              </div>
+            </div>
+          )}
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+/** Invite code to share, plus inviting someone by name. */
+function InvitePanel({ slug, code }: { slug: string; code: string }) {
+  const [copied, setCopied] = useState(false);
+  const [name, setName] = useState("");
+  const [sent, setSent] = useState("");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`Join my club on Cactus with code ${code}`);
+    } catch {}
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+  return (
+    <div>
+      <p className="text-sm text-muted">Share this code. Friends enter it under Clubs › Join.</p>
+      <div className="mt-3 flex items-center gap-2">
+        <span className="tabular flex-1 rounded-xl bg-surface-raised px-4 py-3 text-center font-mono text-xl font-semibold tracking-[0.3em]">{code}</span>
+        <button type="button" onClick={copy} className="flex h-12 items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground">
+          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <form
+        className="mt-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const n = name.trim();
+          if (!n) return;
+          addInvite(slug, n);
+          setSent(n);
+          setName("");
+        }}
+      >
+        <label className="text-sm font-semibold" htmlFor="invite-name">
+          Or invite by name
+        </label>
+        <div className="mt-1.5 flex gap-2">
+          <input
+            id="invite-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Friend's name"
+            className="h-11 flex-1 rounded-xl border border-border bg-surface px-3.5 text-[15px] outline-none focus:border-accent"
+          />
+          <button type="submit" disabled={!name.trim()} className="rounded-xl border border-border px-4 text-sm font-semibold hover:bg-surface-raised disabled:opacity-50">
+            Invite
+          </button>
+        </div>
+        {sent && <p className="mt-2 text-sm text-gain">Invited {sent}. They show as invited until they join.</p>}
+      </form>
+    </div>
+  );
+}
+
+/** A bottom sheet on phones, a centered dialog on larger screens. */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  // Rendered on <body> so no parent card (overflow, stacking) can clip or cover it.
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-3xl"
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="flex size-8 items-center justify-center rounded-full bg-surface-raised text-muted hover:text-foreground">
+            <X className="size-4" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** "‹ Club name" back to a club, for its sub-pages. */
+export function ClubBackLink({ slug }: { slug: string }) {
+  const club = useBooks().get(slug);
+  return (
+    <Link href={`/clubs/${slug}`} className="-ml-1 mb-5 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
+      <ChevronLeft className="size-4" />
+      {club?.name ?? "Club"}
+    </Link>
+  );
+}

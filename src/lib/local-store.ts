@@ -1,0 +1,354 @@
+import { useSyncExternalStore } from "react";
+
+/**
+ * What you do in the app before accounts and a server exist: posts you send
+ * to chats, your messages, proposals you make and your votes. Saved in this
+ * browser only (localStorage), so other people don't see it yet. The shape is
+ * close to what a server would store, so screens carry over later.
+ */
+export type ChatAdd = {
+  id: string;
+  convId: string;
+  at: number;
+  kind: "msg" | "post" | "proposal";
+  text?: string;
+  postId?: string;
+  proposalId?: string;
+};
+
+export type StoredProposal = {
+  id: string;
+  club: string;
+  action?: "Buy" | "Sell";
+  symbol?: string;
+  shares?: number;
+  price?: number;
+  /** Set for a proposed club settings change instead of a trade. */
+  change?: { club: string; settingId: string; label: string; from: string; to: string; value: string; custom?: string };
+  note: string;
+  at: number;
+  /** Other members' votes so far (sample: none yet). Your vote is in `votes`. */
+  yes: number;
+  no: number;
+  needed: number;
+};
+
+/** A post you made on your feed, e.g. sharing a news story with a comment. */
+export type MyPost = {
+  id: string;
+  at: number;
+  text: string;
+  newsId?: string;
+  /** A copy of a shared story, so live news still shows after it rolls off. */
+  news?: import("./sample-news").NewsItem;
+  repostOf?: string;
+  /** A stock card attached to the post. */
+  stock?: string;
+};
+
+/** A comment you left on a feed post (sample or your own). */
+export type MyComment = { id: string; at: number; postId: string; text: string };
+
+/** A trade in your own account, filled right away at the last price. */
+export type MyTrade = { id: string; at: number; symbol: string; name: string; shares: number; price: number };
+
+/** A club you started or joined on this device. Base trades come with a joined club. */
+export type MyClub = {
+  slug: string;
+  name: string;
+  members: string[];
+  start: number;
+  at: number;
+  code: string;
+  trades?: { symbol: string; shares: number; price: number; at: number }[];
+  joinedFrom?: string;
+  /** What you put in from your own buying power when you made or joined it. */
+  paidIn?: number;
+  /** Your fraction of the club, when it isn't paidIn over starting cash (joining an older club). */
+  share?: number;
+  /** Cash added to the club after it started (e.g. your money when you joined). */
+  deposits?: { amount: number; t: number }[];
+};
+
+/** A request to join a club: your money is held until members approve or turn it down. */
+export type JoinRequest = { id: string; slug: string; amount: number; at: number; status?: "declined" };
+
+/** Money you got back when you left a club, and what you had put in. */
+export type ClubPayout = { slug: string; name: string; paidIn: number; joinedAt: number; amount: number; at: number };
+
+export type LocalData = {
+  chat: ChatAdd[];
+  proposals: StoredProposal[];
+  votes: Record<string, "yes" | "no">;
+  posts: MyPost[];
+  comments: MyComment[];
+  likes: Record<string, true>;
+  /** Notifications opened up to this time. */
+  seenAt?: number;
+  /** Your own trades (buys positive shares, sells negative). */
+  trades: MyTrade[];
+  /** Your watchlist once you've changed it; until then the sample list. */
+  watchlist?: { symbol: string; name: string }[];
+  /** Clubs you started or joined here, and sample clubs you left. */
+  myClubs: MyClub[];
+  left: string[];
+  /** People you invited, by club. */
+  invites: Record<string, string[]>;
+  /** When each of your passed trade proposals was carried out. */
+  executed: Record<string, number>;
+  /** When you redeemed your paper-money code (once per account). */
+  redeemedAt?: number;
+  /** People you follow on Social, once you've changed it. */
+  follows?: string[];
+  /** Clubs you left, with what came back to your buying power. */
+  payouts?: ClubPayout[];
+  /** Your requests to join clubs. */
+  joinRequests?: JoinRequest[];
+};
+
+const KEY = "cactus.data.v1";
+const EVENT = "cactus-data";
+const empty: LocalData = {
+  chat: [],
+  proposals: [],
+  votes: {},
+  posts: [],
+  comments: [],
+  likes: {},
+  trades: [],
+  myClubs: [],
+  left: [],
+  invites: {},
+  executed: {},
+};
+
+let cacheRaw: string | null | undefined;
+let cache: LocalData = empty;
+
+function read(): LocalData {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {
+    return cache;
+  }
+  if (raw !== cacheRaw) {
+    cacheRaw = raw;
+    try {
+      cache = { ...empty, ...(raw ? JSON.parse(raw) : {}) };
+    } catch {
+      cache = empty;
+    }
+  }
+  return cache;
+}
+
+function write(next: LocalData) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // Storage unavailable (private mode): changes last until reload.
+    cacheRaw = undefined;
+    cache = next;
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
+function subscribe(cb: () => void) {
+  window.addEventListener(EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+/** Saved data, re-rendering when it changes (also across tabs). */
+export function useLocalData(): LocalData {
+  return useSyncExternalStore(subscribe, read, () => empty);
+}
+
+const newId = () => Math.random().toString(36).slice(2, 10);
+
+export function addChat(add: Omit<ChatAdd, "id" | "at">) {
+  const d = read();
+  write({ ...d, chat: [...d.chat, { ...add, id: newId(), at: Date.now() }] });
+}
+
+/** Saves a proposal and posts it into the club's chat. Returns its id. */
+export function addProposal(p: Omit<StoredProposal, "id" | "at">) {
+  const d = read();
+  const id = newId();
+  const at = Date.now();
+  write({
+    ...d,
+    proposals: [...d.proposals, { ...p, id, at }],
+    chat: [...d.chat, { id: newId(), convId: p.club, at, kind: "proposal", proposalId: id }],
+    // Proposing counts as your yes vote; you can still change it.
+    votes: { ...d.votes, [id]: "yes" },
+  });
+  return id;
+}
+
+/** Posts to your feed (this device only for now). Returns its id. */
+export function addPost(p: Omit<MyPost, "id" | "at">) {
+  const d = read();
+  const id = newId();
+  write({ ...d, posts: [...d.posts, { ...p, id, at: Date.now() }] });
+  return id;
+}
+
+export function toggleLike(postId: string) {
+  const d = read();
+  const likes = { ...d.likes };
+  if (likes[postId]) delete likes[postId];
+  else likes[postId] = true;
+  write({ ...d, likes });
+}
+
+/** Reposts a post to your feed, or takes the repost back. */
+export function toggleRepost(postId: string) {
+  const d = read();
+  const has = d.posts.some((p) => p.repostOf === postId);
+  write({
+    ...d,
+    posts: has
+      ? d.posts.filter((p) => p.repostOf !== postId)
+      : [...d.posts, { id: newId(), at: Date.now(), text: "", repostOf: postId }],
+  });
+}
+
+export function markNotificationsSeen() {
+  const d = read();
+  write({ ...d, seenAt: Date.now() });
+}
+
+export function addComment(postId: string, text: string) {
+  const d = read();
+  write({ ...d, comments: [...d.comments, { id: newId(), at: Date.now(), postId, text }] });
+}
+
+/** Records your confirmed vote on a proposal. */
+export function castVote(proposalId: string, choice: "yes" | "no") {
+  const d = read();
+  write({ ...d, votes: { ...d.votes, [proposalId]: choice } });
+}
+
+export function timeLabel(at: number) {
+  return new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+/** Fills a trade in your own account at the given price. */
+export function addTrade(t: Omit<MyTrade, "id" | "at">) {
+  const d = read();
+  write({ ...d, trades: [...d.trades, { ...t, id: newId(), at: Date.now() }] });
+}
+
+/** Adds or removes a stock from your watchlist. `current` is the list shown now. */
+export function toggleWatch(item: { symbol: string; name: string }, current: { symbol: string; name: string }[]) {
+  const d = read();
+  const list = d.watchlist ?? current;
+  const has = list.some((w) => w.symbol === item.symbol);
+  write({ ...d, watchlist: has ? list.filter((w) => w.symbol !== item.symbol) : [item, ...list] });
+}
+
+/** Starts or joins a club. Returns its slug. */
+export function addClub(c: Omit<MyClub, "at" | "code" | "slug"> & { slug?: string; code?: string }) {
+  const d = read();
+  const base = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "club";
+  const slug = c.slug ?? `${base}-${newId().slice(0, 4)}`;
+  const code = c.code ?? newId().slice(0, 6).toUpperCase();
+  write({
+    ...d,
+    myClubs: [...d.myClubs.filter((m) => m.slug !== slug), { ...c, slug, code, at: Date.now() }],
+    left: d.left.filter((l) => l !== slug),
+  });
+  return slug;
+}
+
+/** Leaves a club: it's removed here, and your share of its value goes back to your buying power. */
+export function leaveClub(slug: string, payout = 0) {
+  const d = read();
+  const club = d.myClubs.find((m) => m.slug === slug);
+  write({
+    ...d,
+    myClubs: d.myClubs.filter((m) => m.slug !== slug),
+    left: club ? d.left : [...new Set([...d.left, slug])],
+    payouts: club?.paidIn
+      ? [...(d.payouts ?? []), { slug, name: club.name, paidIn: club.paidIn, joinedAt: club.at, amount: payout, at: Date.now() }]
+      : d.payouts,
+  });
+}
+
+/** Comes back to a sample club you left. */
+export function rejoinClub(slug: string) {
+  const d = read();
+  write({ ...d, left: d.left.filter((l) => l !== slug) });
+}
+
+export function addInvite(slug: string, name: string) {
+  const d = read();
+  const list = d.invites[slug] ?? [];
+  if (list.includes(name)) return;
+  write({ ...d, invites: { ...d.invites, [slug]: [...list, name] } });
+}
+
+/** Notes when a passed trade proposal was carried out, so it stays put. */
+export function markExecuted(ids: string[]) {
+  const d = read();
+  const fresh = ids.filter((id) => !d.executed[id]);
+  if (!fresh.length) return;
+  const now = Date.now();
+  write({ ...d, executed: { ...d.executed, ...Object.fromEntries(fresh.map((id) => [id, now])) } });
+}
+
+/** Follows or unfollows someone. `current` is who you follow now. */
+export function toggleFollow(handle: string, current: string[]) {
+  const d = read();
+  const list = d.follows ?? current;
+  write({ ...d, follows: list.includes(handle) ? list.filter((h) => h !== handle) : [...list, handle] });
+}
+
+/** The tester code for $10,000 in paper money. Checked on the device until accounts exist. */
+export const PAPER_CODE = "CACTUS10K";
+export const PAPER_AMOUNT = 10_000;
+
+/** Redeems the paper-money code: once per account. */
+export function redeemCode(code: string): "ok" | "used" | "invalid" {
+  const d = read();
+  if (d.redeemedAt) return "used";
+  if (code.trim().toUpperCase().replace(/\s+/g, "") !== PAPER_CODE) return "invalid";
+  write({ ...d, redeemedAt: Date.now() });
+  return "ok";
+}
+
+/** Asks to join a club with an amount; it's held from your buying power while members vote. */
+export function requestJoin(slug: string, amount: number) {
+  const d = read();
+  const list = (d.joinRequests ?? []).filter((r) => r.slug !== slug);
+  write({ ...d, joinRequests: [...list, { id: `join-${slug}-${newId().slice(0, 4)}`, slug, amount, at: Date.now() }] });
+}
+
+/** Withdraws a join request (or clears a turned-down one); the money is yours again. */
+export function cancelJoin(id: string) {
+  const d = read();
+  write({ ...d, joinRequests: (d.joinRequests ?? []).filter((r) => r.id !== id) });
+}
+
+/** Members turned a request down: the hold is released, the request stays to show why. */
+export function declineJoin(id: string) {
+  const d = read();
+  write({ ...d, joinRequests: (d.joinRequests ?? []).map((r) => (r.id === id ? { ...r, status: "declined" as const } : r)) });
+}
+
+/** Members approved: you're in, with your money in the club's cash. */
+export function approveJoin(id: string, club: Omit<MyClub, "code"> & { code: string }) {
+  const d = read();
+  if (!(d.joinRequests ?? []).some((r) => r.id === id)) return;
+  write({
+    ...d,
+    joinRequests: (d.joinRequests ?? []).filter((r) => r.id !== id),
+    myClubs: [...d.myClubs.filter((m) => m.slug !== club.slug), club],
+    left: d.left.filter((l) => l !== club.slug),
+  });
+}

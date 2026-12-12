@@ -1,0 +1,263 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Lock, Vote } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { cn } from "@/lib/cn";
+import type { Setting, SettingsCard, ShowIf } from "@/lib/settings-schema";
+import { clubSettingsKey, readSaved } from "@/lib/settings-store";
+import { addProposal, useLocalData } from "@/lib/local-store";
+import { othersVotes, useNow } from "@/lib/vote-sim";
+import { settingsChangeNeeded, valueLabel } from "@/lib/club-rules";
+
+type Values = Record<string, string>;
+
+function visible(showIf: ShowIf | undefined, values: Values, all: Setting[]) {
+  if (!showIf) return true;
+  const v =
+    values[showIf.id] ?? all.find((s) => s.id === showIf.id)?.default ?? "";
+  if (showIf.in) return showIf.in.includes(v);
+  if (showIf.notIn) return !showIf.notIn.includes(v);
+  return true;
+}
+
+/**
+ * A club's settings, locked. Each one shows its current value; changing it
+ * means proposing the change, which the club then votes on. The new value
+ * takes effect only when that vote passes.
+ */
+export function LockedSettings({
+  cards,
+  club,
+}: {
+  cards: SettingsCard[];
+  club: { slug: string; name: string; members: number };
+}) {
+  const key = clubSettingsKey(club.slug);
+  const [values, setValues] = useState<Values>({});
+  const data = useLocalData();
+  const now = useNow();
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setValues(readSaved(key));
+  }, [key, data]);
+
+  const all = cards.flatMap((c) => c.settings);
+  const pending = new Set(
+    data.proposals
+      .filter((p) => p.club === club.slug && p.change)
+      .filter((p) => othersVotes(p, club.members, now, data.votes[p.id]).yes + (data.votes[p.id] === "yes" ? 1 : 0) < p.needed)
+      .map((p) => p.change!.settingId),
+  );
+
+  return (
+    <div className="space-y-8">
+      {cards.map((card, ci) => (
+        <section key={ci} className="space-y-3">
+          {(card.title || card.description) && (
+            <div>
+              {card.title && (
+                <h3 className="text-sm font-semibold">{card.title}</h3>
+              )}
+              {card.description && (
+                <p className="mt-0.5 text-sm text-muted">{card.description}</p>
+              )}
+            </div>
+          )}
+          <div className="divide-y divide-border rounded-card border border-border bg-surface">
+            {card.settings
+              .filter((s) => visible(s.showIf, values, all))
+              .map((s) => (
+                <Row
+                  key={s.id}
+                  s={s}
+                  values={values}
+                  club={club}
+                  pending={pending.has(s.id)}
+                />
+              ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Row({
+  s,
+  values,
+  club,
+  pending,
+}: {
+  s: Setting;
+  values: Values;
+  club: { slug: string; name: string; members: number };
+  pending: boolean;
+}) {
+  const router = useRouter();
+  const current = values[s.id] ?? s.default;
+  const currentLabel = valueLabel(s, current, values[`${s.id}.custom`]);
+  const [step, setStep] = useState<"view" | "edit" | "review">("view");
+  // Never offer the standing value (a custom duration may be changed to a different custom duration).
+  const others = s.choices.filter(
+    (c) => c.value !== current || c.value === s.customDuration?.choice,
+  );
+  const [picked, setPicked] = useState<string | null>(null);
+  const next = picked && others.some((c) => c.value === picked) ? picked : (others[0]?.value ?? current);
+  const [h, setH] = useState("1");
+  const [m, setM] = useState("0");
+  const isCustom = s.customDuration && next === s.customDuration.choice;
+  const custom = isCustom
+    ? `${Math.min(Number(h) || 0, s.customDuration!.maxHours)}:${String(Math.min(Number(m) || 0, 59)).padStart(2, "0")}`
+    : undefined;
+  const nextLabel = valueLabel(s, next, custom);
+  const needed = settingsChangeNeeded(values, club.members);
+  const app = s.choices.find((c) => c.value === next)?.application;
+  const same = next === current && (!isCustom || custom === (values[`${s.id}.custom`] ?? "1:00"));
+
+  return (
+    <div className={cn("px-5 py-4", s.nested && "bg-surface-raised/50 pl-9")}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">{s.label}</p>
+          {s.description && (
+            <p className="mt-0.5 text-sm text-muted">{s.description}</p>
+          )}
+          <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold">
+            <Lock className="size-3.5 shrink-0 text-subtle" />
+            {currentLabel}
+          </p>
+        </div>
+        {step === "view" &&
+          (pending ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+              <Vote className="size-3.5" /> Vote open
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setStep("edit")}
+              className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap hover:bg-surface-raised"
+            >
+              Propose change
+            </button>
+          ))}
+      </div>
+
+      {step === "edit" && (
+        <div className="mt-3 max-w-lg rounded-xl bg-surface-raised/60 p-3">
+          <label className="block text-xs font-semibold text-muted">
+            Change to
+            <select
+              value={next}
+              onChange={(e) => setPicked(e.target.value)}
+              className="mt-1.5 h-11 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-foreground"
+            >
+              {others.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {isCustom && (
+            <div className="mt-2 flex items-center gap-2 text-sm text-muted">
+              <input
+                type="number"
+                min={0}
+                max={s.customDuration!.maxHours}
+                value={h}
+                onChange={(e) => setH(e.target.value)}
+                aria-label="Hours"
+                className="tabular h-10 w-16 rounded-lg border border-border-strong bg-surface px-2"
+              />
+              hr
+              <input
+                type="number"
+                min={0}
+                max={59}
+                step={5}
+                value={m}
+                onChange={(e) => setM(e.target.value)}
+                aria-label="Minutes"
+                className="tabular h-10 w-16 rounded-lg border border-border-strong bg-surface px-2"
+              />
+              min
+            </div>
+          )}
+          {same && (
+            <p className="mt-2 text-xs font-medium text-loss">
+              That is already the current setting. Pick something different.
+            </p>
+          )}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setStep("view")}
+              className="rounded-full border border-border bg-surface py-2 text-sm font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep("review")}
+              disabled={same}
+              className="rounded-full bg-navy py-2 disabled:opacity-40 text-sm font-semibold text-white dark:bg-foreground dark:text-black"
+            >
+              Review
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === "review" && (
+        <div className="mt-3 max-w-lg rounded-xl bg-surface-raised/60 p-3 text-sm">
+          <p>
+            Propose changing <span className="font-semibold">&ldquo;{s.label}&rdquo;</span>{" "}
+            from {currentLabel} to{" "}
+            <span className="font-semibold">{nextLabel}</span>?
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            It goes to a vote in {club.name}. It needs {needed} of{" "}
+            {club.members} yes votes, and only changes if it passes.
+            {app && " This option also needs an approved application."}
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setStep("edit")}
+              className="rounded-full border border-border bg-surface py-2 text-sm font-semibold"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                addProposal({
+                  club: club.slug,
+                  change: {
+                    club: club.slug,
+                    settingId: s.id,
+                    label: s.label,
+                    from: currentLabel,
+                    to: nextLabel,
+                    value: next,
+                    custom,
+                  },
+                  note: "",
+                  yes: 0,
+                  no: 0,
+                  needed,
+                });
+                router.push(`/messages/${club.slug}`);
+              }}
+              className="rounded-full bg-navy py-2 text-sm font-semibold text-white dark:bg-foreground dark:text-black"
+            >
+              Confirm proposal
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
