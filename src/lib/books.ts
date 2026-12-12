@@ -393,6 +393,10 @@ export function totalsOf(books: Books) {
       href: `/clubs/${c.slug}`,
       value: c.cash * c.share,
     })),
+    // Money held for a join request is still yours until it's approved.
+    ...books.requests
+      .filter((r) => r.state === "pending")
+      .map((r) => ({ key: `${r.id}-held`, label: r.name, note: "Held for join request", href: "/clubs", value: r.amount })),
   ];
   const sum = (xs: TotalPart[]) => xs.reduce((a, p) => a + p.value, 0);
   const investedTotal = sum(invested);
