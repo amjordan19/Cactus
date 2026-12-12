@@ -9,6 +9,7 @@ import { Check, ChevronLeft, Copy, LogOut, MessageCircle, Plus, Settings, UserPl
 import { bookValue, minStakeToVote, useBooks } from "@/lib/books";
 import { addInvite, leaveClub } from "@/lib/local-store";
 import { sampleVotes } from "@/lib/sample-chats";
+import { handleFor } from "@/lib/people";
 import { PriceChart } from "@/components/chart/price-chart";
 import { BookActivity, BookHoldings } from "@/components/portfolio/book-sections";
 import { BuyingPower, SectionTitle } from "@/components/portfolio/sections";
@@ -120,10 +121,25 @@ export function ClubView({ slug }: { slug: string }) {
               <ul className="divide-y divide-border">
                 {club.members.map((m, i) => (
                   <li key={m} className="flex items-center gap-3 px-5 py-3">
-                    <span className={`flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white ${avatarTones[i % avatarTones.length]}`}>
-                      {m === "You" ? "Me" : m[0]}
-                    </span>
-                    <span className="flex-1 text-sm font-medium">{m}</span>
+                    {(() => {
+                      const handle = m === "You" ? "you" : handleFor(m);
+                      const dot = `flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white ${avatarTones[i % avatarTones.length]}`;
+                      return handle ? (
+                        <>
+                          <Link href={`/people/${handle}`} aria-label={`${m}'s profile`} className={dot}>
+                            {m === "You" ? "Me" : m[0]}
+                          </Link>
+                          <Link href={`/people/${handle}`} className="flex-1 text-sm font-medium hover:underline">
+                            {m}
+                          </Link>
+                        </>
+                      ) : (
+                        <>
+                          <span className={dot}>{m[0]}</span>
+                          <span className="flex-1 text-sm font-medium">{m}</span>
+                        </>
+                      );
+                    })()}
                     <span className="text-right">
                       <span className="block text-sm font-semibold tabular-nums">{pct(club.stakes[m] ?? 0)}</span>
                       {(club.stakes[m] ?? 0) < minStake && <span className="block text-[11px] text-subtle">Can&apos;t vote</span>}

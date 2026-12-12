@@ -5,6 +5,7 @@ import type { ChatItem } from "@/lib/sample-portfolio";
 import { sampleVotes, type Conversation } from "@/lib/sample-chats";
 import { Island } from "@/components/islands/island";
 import { avatarTones, Bubble, SharedPost } from "./chat-parts";
+import { handleFor } from "@/lib/people";
 
 const eventIcon = { buy: ArrowDownLeft, join: UserPlus, passed: CheckCircle2, vote: Vote };
 
@@ -38,15 +39,19 @@ function Line({ item, c, prev }: { item: ChatItem; c: Conversation; prev?: ChatI
   return (
     <li className={cn("flex items-end gap-2", me ? "justify-end" : "justify-start", sameAsPrev ? "pt-0.5" : "pt-3")}>
       {!me && (
-        <span
+        <Link
+          href={`/people/${handleFor(item.from) ?? (c.kind === "dm" ? c.id : "")}`}
+          aria-label={`${item.from}'s profile`}
+          tabIndex={sameAsPrev ? -1 : undefined}
           className={cn(
             "flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white",
             avatarTones[idx % avatarTones.length],
             sameAsPrev && "invisible",
+            !handleFor(item.from) && c.kind !== "dm" && "pointer-events-none",
           )}
         >
           {item.from[0]}
-        </span>
+        </Link>
       )}
       <div className={cn("flex max-w-[78%] flex-col gap-1", me ? "items-end" : "items-start")}>
         {!me && !sameAsPrev && c.kind === "club" && <p className="ml-1 text-xs text-muted">{item.from}</p>}
@@ -105,7 +110,7 @@ export function ChatView({ c }: { c: Conversation }) {
         <div>
           {!c.items.length && !club && (
             <div className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-10 pb-4 text-center">
-              <span className={cn("flex size-16 items-center justify-center rounded-full text-xl font-semibold text-white", avatarTones[2])}>{c.name[0]}</span>
+              <Link href={`/people/${c.id}`} aria-label={`${c.name}'s profile`} className={cn("flex size-16 items-center justify-center rounded-full text-xl font-semibold text-white", avatarTones[2])}>{c.name[0]}</Link>
               <p className="mt-3 font-semibold">{c.name}</p>
               <Link href={`/people/${c.id}`} className="text-sm text-muted hover:underline">
                 @{c.id} · View profile

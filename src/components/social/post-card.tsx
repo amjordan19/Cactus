@@ -32,14 +32,16 @@ export function PostCard({
         </p>
       )}
       <div className="flex gap-3">
-        <span
+        <Link
+          href={`/people/${post.handle}`}
+          aria-label={`${post.author}'s profile`}
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white",
+            "flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white hover:opacity-90",
             me ? "bg-navy text-xs dark:bg-surface-raised dark:text-foreground" : tone(post.author),
           )}
         >
           {me ? "Me" : post.author[0]}
-        </span>
+        </Link>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
             <Link href={`/people/${post.handle}`} className="font-semibold hover:underline">
