@@ -44,7 +44,12 @@ export function buildChart(
   positions: Position[] = [{ symbol: "SPY", shares: 1 }],
   account?: Account,
 ) {
-  const series = account ? getAccountSeries(account, tf) : getPortfolioSeries(positions, tf);
+  // Money put in or taken out (the code, buy-ins, payouts) isn't a gain, so
+  // it moves the starting amount instead of showing as a jump: every point is
+  // shown as if today's money had been there all along.
+  const raw = account ? getAccountSeries(account, tf) : getPortfolioSeries(positions, tf);
+  const nowAdded = raw[raw.length - 1].f ?? 0;
+  const series = account ? raw.map((p) => ({ t: p.t, v: p.v - (p.f ?? 0) + nowAdded, f: nowAdded })) : raw;
   const baseline = series[0].v;
   const vals = series.map((p) => p.v);
   let min = Math.min(...vals, tf === "1D" ? baseline : Infinity);
