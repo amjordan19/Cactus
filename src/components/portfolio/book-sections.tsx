@@ -1,5 +1,6 @@
 "use client";
 
+import { JoinRequests } from "@/components/club/club-forms";
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, Search, Ticket, X } from "lucide-react";
@@ -67,6 +68,7 @@ export function ClubList() {
   const { clubs, left } = useBooks();
   return (
     <>
+      <JoinRequests className="mb-8" />
       {clubs.length ? (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
           {clubs.map((c) => (

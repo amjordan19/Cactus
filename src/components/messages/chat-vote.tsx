@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { applyClubSetting } from "@/lib/settings-store";
 import { castVote, useLocalData } from "@/lib/local-store";
 import { othersVotes, useNow } from "@/lib/vote-sim";
+import { minStakeToVote, useBooks } from "@/lib/books";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -51,7 +52,22 @@ export function isDone(p: VoteCardProposal, members: number, mine?: "yes" | "no"
  * A proposal with Yes / No voting. Used in club chats, on club pages and in
  * Proposals. Your vote is saved on this device until real voting exists.
  */
-export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal; members: number; showClub?: boolean }) {
+export function ChatVote({
+  p,
+  members,
+  showClub = false,
+  slug,
+}: {
+  p: VoteCardProposal;
+  members: number;
+  showClub?: boolean;
+  /** The club's slug: when given, members under the club's ownership minimum can't vote. */
+  slug?: string;
+}) {
+  const book = useBooks().get(slug ?? "");
+  const minStake = slug && book ? minStakeToVote(slug, members) : 0;
+  const myStake = book?.share ?? 1;
+  const blocked = myStake < minStake;
   const mine = useLocalData().votes[p.id] ?? null;
   const [pick, setPick] = useState<"yes" | "no" | null>(null);
   const [changing, setChanging] = useState(false);
@@ -170,6 +186,10 @@ export function ChatVote({ p, members, showClub = false }: { p: VoteCardProposal
             </button>
           )}
         </div>
+      ) : voting && blocked ? (
+        <p className="mt-2.5 text-sm text-muted">
+          Own {(minStake * 100).toFixed(1)}% to vote. You own {(myStake * 100).toFixed(1)}%.
+        </p>
       ) : voting ? (
         <div className="mt-3 grid grid-cols-2 gap-2">
           {(["no", "yes"] as const).map((choice) => (

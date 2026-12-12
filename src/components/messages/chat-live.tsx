@@ -20,6 +20,7 @@ export function ChatLive({ convId, members, clubName }: { convId: string; member
               <ChatVote
                 p={{ ...p, proposer: "You", club: clubName, closesIn: "New" }}
                 members={members}
+                slug={p.club}
               />
             </li>
           );

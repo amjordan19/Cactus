@@ -297,13 +297,13 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
 }
 
 /** Your join requests: waiting (with live votes), or turned down. */
-export function JoinRequests() {
+export function JoinRequests({ className = "mt-8" }: { className?: string }) {
   const { requests } = useBooks();
   const shown = requests.filter((r) => r.state !== "approved");
   if (!shown.length) return null;
   const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
   return (
-    <section className="mt-8">
+    <section className={className}>
       <h2 className="mb-3 text-lg font-semibold tracking-tight">Your requests</h2>
       <ul className="space-y-2">
         {shown.map((r) => (

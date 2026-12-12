@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, Copy, LogOut, MessageCircle, Plus, Settings, UserPlus, X } from "lucide-react";
-import { bookValue, useBooks } from "@/lib/books";
+import { bookValue, minStakeToVote, useBooks } from "@/lib/books";
 import { addInvite, leaveClub } from "@/lib/local-store";
 import { sampleVotes } from "@/lib/sample-chats";
 import { PriceChart } from "@/components/chart/price-chart";
@@ -16,6 +16,9 @@ import { ClubProposals } from "@/components/proposals/club-proposals";
 
 const avatarTones = ["bg-navy dark:bg-surface-hover", "bg-[#2f6f4f]", "bg-[#8a3b52]", "bg-[#4f5bd5]", "bg-[#b45309]"];
 const pill = "inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm font-semibold hover:bg-surface-raised";
+
+const pct = (x: number) => `${(x * 100).toFixed(x * 100 < 10 ? 1 : 0)}%`;
+const usd = (x: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(x);
 
 const useHydrated = () =>
   useSyncExternalStore(
@@ -35,6 +38,7 @@ export function ClubView({ slug }: { slug: string }) {
   const router = useRouter();
   const [sheet, setSheet] = useState<"invite" | "leave" | null>(null);
   const club = books.get(slug);
+  const minStake = club ? minStakeToVote(slug, club.members.length) : 0;
 
   if (!club || slug === "me")
     return hydrated ? (
@@ -97,6 +101,19 @@ export function ClubView({ slug }: { slug: string }) {
         </div>
         <div className="min-w-0 space-y-10">
           <BuyingPower label="Club cash" amount={club.cash} />
+          <section className="rounded-card border border-border bg-surface px-5 py-4">
+            <div className="text-sm text-muted">Your stake</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums">{pct(club.share)}</div>
+            <div className="mt-1 text-sm text-muted">
+              Worth {usd(bookValue(club).total * club.share)}
+              {club.paidIn != null && <> · you put in {usd(club.paidIn)}</>}
+            </div>
+            <div className="mt-2 text-xs text-subtle">
+              {club.share >= minStake
+                ? `Members need ${pct(minStake)} to vote.`
+                : `You need ${pct(minStake)} to vote.`}
+            </div>
+          </section>
           <section>
             <SectionTitle aside={`${club.members.length} ${club.members.length === 1 ? "member" : "members"}`}>Members</SectionTitle>
             <div className="rounded-card border border-border bg-surface">
@@ -106,7 +123,11 @@ export function ClubView({ slug }: { slug: string }) {
                     <span className={`flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white ${avatarTones[i % avatarTones.length]}`}>
                       {m === "You" ? "Me" : m[0]}
                     </span>
-                    <span className="text-sm font-medium">{m}</span>
+                    <span className="flex-1 text-sm font-medium">{m}</span>
+                    <span className="text-right">
+                      <span className="block text-sm font-semibold tabular-nums">{pct(club.stakes[m] ?? 0)}</span>
+                      {(club.stakes[m] ?? 0) < minStake && <span className="block text-[11px] text-subtle">Can&apos;t vote</span>}
+                    </span>
                   </li>
                 ))}
                 {club.invited.map((m) => (

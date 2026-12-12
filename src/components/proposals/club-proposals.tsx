@@ -6,7 +6,7 @@ import { useBooks } from "@/lib/books";
 import { useNow } from "@/lib/vote-sim";
 import { ChatVote, isDone, type VoteCardProposal } from "@/components/messages/chat-vote";
 
-type Row = VoteCardProposal & { members: number };
+type Row = VoteCardProposal & { members: number; slug?: string };
 
 /** Open votes first; finished ones fold into a collapsed Completed section. */
 function SplitList({ rows, showClub, grid }: { rows: Row[]; showClub?: boolean; grid: string }) {
@@ -19,7 +19,7 @@ function SplitList({ rows, showClub, grid }: { rows: Row[]; showClub?: boolean; 
       {open.length ? (
         <div className={grid}>
           {open.map((p) => (
-            <ChatVote key={p.id} p={p} members={p.members} showClub={showClub} />
+            <ChatVote key={p.id} p={p} members={p.members} showClub={showClub} slug={p.slug} />
           ))}
         </div>
       ) : (
@@ -33,7 +33,7 @@ function SplitList({ rows, showClub, grid }: { rows: Row[]; showClub?: boolean; 
           </summary>
           <div className={`${grid} mt-3 opacity-80`}>
             {done.map((p) => (
-              <ChatVote key={p.id} p={p} members={p.members} showClub={showClub} />
+              <ChatVote key={p.id} p={p} members={p.members} showClub={showClub} slug={p.slug} />
             ))}
           </div>
         </details>
@@ -49,7 +49,7 @@ export function ClubProposals({ slug, members, samples }: { slug: string; member
     .filter((p) => p.club === slug)
     .reverse()
     .map((p) => ({ ...p, proposer: "You", closesIn: "New" }));
-  const rows = [...mine, ...samples].map((p) => ({ ...p, members }));
+  const rows = [...mine, ...samples].map((p) => ({ ...p, members, slug }));
   return <SplitList rows={rows} grid="grid gap-3 sm:grid-cols-2 lg:grid-cols-1" />;
 }
 

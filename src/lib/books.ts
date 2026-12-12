@@ -42,6 +42,8 @@ export type Book = {
   joinedAt?: number;
   /** Each member's part of the club, 0–1. */
   stakes: Record<string, number>;
+  /** What you put in (clubs made or joined on this device). */
+  paidIn?: number;
 };
 
 /** What a club is worth now: its cash plus its holdings at today's prices. */
@@ -300,6 +302,7 @@ export function computeBooks(data: LocalData, now: number) {
       chat: conversations.some((c) => c.id === slug),
       dayChange: dayChangeOf(trades),
       share,
+      paidIn,
       stakes: Object.fromEntries(members.map((m) => [m, m === "You" ? share : n > 1 ? (1 - share) / (n - 1) : 0])),
     };
   };
