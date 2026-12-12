@@ -1,40 +1,40 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { SectionTitle } from "@/components/portfolio/sections";
 import { Island } from "@/components/islands/island";
-import { SectorArt } from "@/components/search/sector-art";
-import { pricesAsOf, sectorRows, sectors } from "@/lib/market-board";
+import { listRows, lists, pricesAsOf, sectorRows, sectors } from "@/lib/market-board";
 
 export function generateStaticParams() {
-  return sectors.map((s) => ({ sector: s.slug }));
+  return [...sectors.map((s) => ({ sector: s.slug })), ...lists.map((l) => ({ sector: l.slug }))];
 }
 
 export async function generateMetadata({ params }: PageProps<"/search/[sector]">) {
   const { sector } = await params;
-  return { title: sectors.find((s) => s.slug === sector)?.name ?? "Sector" };
+  return { title: sectors.find((s) => s.slug === sector)?.name ?? lists.find((l) => l.slug === sector)?.name ?? "Stocks" };
 }
 
-/** One sector's stocks, sortable; biggest movers first. */
+/** A sector's stocks, or a list like Top movers, with the sort menu at the top. */
 export default async function SectorPage({ params }: PageProps<"/search/[sector]">) {
   const { sector } = await params;
   const s = sectors.find((x) => x.slug === sector);
-  if (!s) notFound();
-  const rows = sectorRows(s);
+  const list = lists.find((l) => l.slug === sector);
+  if (!s && !list) notFound();
+  const rows = s ? sectorRows(s) : listRows(list!.slug);
+  const as = pricesAsOf ?? "Sample data";
   return (
     <div className="max-w-3xl">
-      <Link href="/search" className="mb-5 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-foreground">
+      <Link href="/search" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-foreground">
         <ChevronLeft className="size-4" /> Search
       </Link>
-      <div className="mb-6 flex items-center gap-4">
-        <SectorArt slug={s.slug} className="w-28 shrink-0 sm:w-36" />
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{s.name}</h1>
-          <p className="mt-1 text-sm text-muted">{rows.length} of the biggest names</p>
-        </div>
-      </div>
-      <SectionTitle aside={pricesAsOf ?? "Sample data"}>Stocks</SectionTitle>
-      <Island name="SectorStocks" props={{ rows }} />
+      <Island
+        name="SectorStocks"
+        props={{
+          rows,
+          title: s ? s.name : list!.name,
+          initial: list ? list.sort : "movers",
+          note: `${s ? `${rows.length} of the biggest names` : list!.blurb} · ${as}`,
+        }}
+      />
     </div>
   );
 }

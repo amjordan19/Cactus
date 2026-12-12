@@ -25,6 +25,7 @@ routes['proposal-new'] = '/proposals/new';
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/lib/catalog.json'), 'utf8'));
 routes.search = '/search';
 for (const sec of catalog.sectors) routes['sector-' + sec.slug] = '/search/' + sec.slug;
+for (const l of ['top-movers', 'gainers', 'losers', 'largest']) routes['sector-' + l] = '/search/' + l;
 const stockList = [...new Set(['SPY','QQQ','VTI','AAPL','MSFT','NVDA', ...catalog.sectors.flatMap((x) => x.stocks.map((st) => st[0]))])];
 for (const s of stockList) routes['stock-' + s] = '/stocks/' + s;
 for (const id of ['weekend-ledger','maya','dorm-room-fund','omar','sunday-brunch', 'new']) routes['msg-' + id] = '/messages/' + id;
