@@ -20,8 +20,9 @@ function cap(m?: number) {
 
 type Col = "name" | "cap" | "price" | "change";
 /** How a list opens. "movers" is the biggest moves either way (Top movers). */
-export type SortKey = "movers" | "gainers" | "losers" | "largest" | "price" | "az";
-type Sort = { col: Col | "move"; desc: boolean };
+export type SortKey = "movers" | "gainers" | "losers" | "largest" | "price" | "az" | "list";
+/** "list" keeps the list's own order (e.g. highest dividend first). */
+type Sort = { col: Col | "move" | "list"; desc: boolean };
 
 const fromKey: Record<SortKey, Sort> = {
   movers: { col: "move", desc: true },
@@ -30,6 +31,7 @@ const fromKey: Record<SortKey, Sort> = {
   largest: { col: "cap", desc: true },
   price: { col: "price", desc: true },
   az: { col: "name", desc: false },
+  list: { col: "list", desc: false },
 };
 
 const value = (r: BoardRow, col: Sort["col"]) =>
@@ -58,7 +60,7 @@ function Head({ col, label, sort, onTap, className }: { col: Col; label: string;
 export function SectorStocks({ rows, initial = "movers", title, note }: { rows: BoardRow[]; initial?: SortKey; title: string; note?: string }) {
   const [sort, setSort] = useState<Sort>(fromKey[initial]);
   const hasCap = rows.some((r) => r.marketCap);
-  const sorted = [...rows].sort((a, b) => {
+  const sorted = sort.col === "list" ? rows : [...rows].sort((a, b) => {
     if (sort.col === "name") return sort.desc ? b.symbol.localeCompare(a.symbol) : a.symbol.localeCompare(b.symbol);
     const d = value(a, sort.col) - value(b, sort.col);
     return sort.desc ? -d : d;
@@ -90,7 +92,7 @@ export function SectorStocks({ rows, initial = "movers", title, note }: { rows: 
                     <StockLogo symbol={r.symbol} className="size-8" />
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">{r.symbol}</span>
-                      <span className="block truncate text-xs text-muted">{r.name}</span>
+                      <span className="block truncate text-xs text-muted">{r.note ? `${r.note} · ${r.name}` : r.name}</span>
                     </span>
                     <Spark values={r.spark} up={up} className="ml-auto hidden h-7 w-16 shrink-0 sm:block" />
                   </span>
