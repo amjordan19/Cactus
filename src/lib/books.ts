@@ -79,7 +79,9 @@ function joinRequests(data: LocalData, now: number) {
     if (!inv) return [];
     const existing = othersIn(inv).length;
     const rule = joinRule(r.slug, existing);
-    const v = rule.open ? { yes: 0, no: 0 } : othersVotes({ id: r.id, at: r.at, yes: 0, no: 0, needed: rule.needed }, existing + 1, now);
+    // Sample members say yes, one every few seconds, until real members can vote.
+    const cast = rule.open ? 0 : Math.min(existing, Math.max(0, Math.floor((now - r.at) / 4000)));
+    const v = { yes: cast, no: 0 };
     const state: "pending" | "approved" | "declined" =
       r.status === "declined" ? "declined" : rule.open || v.yes >= rule.needed ? "approved" : v.no > existing - rule.needed ? "declined" : "pending";
     return [{ ...r, name: inv.name, inv, existing, needed: rule.needed, yes: v.yes, no: v.no, state }];
