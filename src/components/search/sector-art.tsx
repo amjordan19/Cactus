@@ -155,21 +155,11 @@ const art: Record<string, ReactNode> = {
       <rect x="58" y="18" width="12" height="14" rx="3" className="art-ink" />
       <rect x="48" y="28" width="32" height="54" rx="10" className="art-ink" />
       <rect x="48" y="46" width="32" height="16" className="art-green" />
-      {/* An apple: one body, with its stem and leaf attached at the top. */}
-      <g transform="translate(3 0)">
-        <path
-          d="M101 53c-5-4-19-5-21 9-2 12 6 21 12 21 3 0 6-2 9-2s6 2 9 2c6 0 14-9 12-21-2-14-16-13-21-9z"
-          className="art-red"
-        />
-        <path
-          d="M99.5 54c0-5 .5-9 3-13"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          fill="none"
-          stroke="var(--art-ink)"
-        />
-        <path d="M102 42c3-8 11-10 17-8-2 7-9 10-17 8z" className="art-green" />
-      </g>
+      {/* A red box of goods with a fresh leaf on top. */}
+      <rect x="86" y="48" width="28" height="34" rx="6" className="art-red" />
+      <rect x="86" y="48" width="28" height="6" rx="3" className="art-ink-2" />
+      <path d="M100 48c0-11 8-17 18-17 0 10-7 17-18 17z" className="art-green" />
+      <path d="M100 48c4-5 9-9 14-12" strokeWidth="2" strokeLinecap="round" fill="none" stroke="var(--art-cut)" opacity="0.5" />
     </>
   ),
   financials: (
@@ -250,7 +240,7 @@ const art: Record<string, ReactNode> = {
   ),
   materials: (
     <>
-      {/* A stack of metal ingots with a raw nugget */}
+      {/* A stack of metal ingots with a cut diamond */}
       <path d="M38 82 43.5 64h31L80 82z" className="art-ink" />
       <path d="M82 82 87.5 64h31l5.5 18z" className="art-ink-2" />
       <path d="M59.5 62 65 44h31l5.5 18z" className="art-green" />
@@ -281,18 +271,14 @@ const art: Record<string, ReactNode> = {
         className="art-cut"
         opacity="0.45"
       />
+      {/* A cut diamond: flat top, wide girdle, pointed base, with facet lines. */}
+      <path d="M114 28h16l6 8-14 17-14-17z" className="art-red" />
       <path
-        d="m112 40 6-9h9l5 9-10 10z"
-        className="art-red"
-        stroke="var(--brand-red)"
-        strokeWidth="2"
+        d="M108 36h28M114 28l4 8 4-8 4 8 4-8M118 36l4 17 4-17"
+        strokeWidth="1.4"
         strokeLinejoin="round"
-      />
-      <path
-        d="M118 31l4 9h10M122 40v10"
-        strokeWidth="1.5"
         stroke="var(--art-cut)"
-        opacity="0.4"
+        opacity="0.55"
         fill="none"
       />
     </>
