@@ -68,7 +68,7 @@ export function SectorStocks({ rows, initial = "movers", title, note }: { rows: 
   // First tap: names A–Z, numbers biggest first. Next tap flips it.
   const tap = (col: Col) => setSort((s) => (s.col === col ? { col, desc: !s.desc } : { col, desc: col !== "name" }));
 
-  const grid = hasCap ? "grid-cols-[minmax(0,1fr)_52px_78px_66px]" : "grid-cols-[minmax(0,1fr)_78px_66px]";
+  const grid = hasCap ? "grid-cols-[minmax(0,1fr)_44px_68px_60px] sm:grid-cols-[minmax(0,1fr)_64px_84px_70px]" : "grid-cols-[minmax(0,1fr)_72px_62px] sm:grid-cols-[minmax(0,1fr)_84px_70px]";
   return (
     <>
       <div className="mb-4">
@@ -76,7 +76,7 @@ export function SectorStocks({ rows, initial = "movers", title, note }: { rows: 
         {note && <p className="mt-1 text-sm text-muted">{note}</p>}
       </div>
       <div className="overflow-hidden rounded-card border border-border bg-surface">
-        <div className={cn("grid items-center gap-2 border-b border-border bg-surface-raised/40 px-4 py-2.5 sm:px-5", grid)}>
+        <div className={cn("grid items-center gap-1.5 border-b border-border bg-surface-raised/40 px-3.5 py-2.5 sm:px-5", grid)}>
           <Head col="name" label="Stock" sort={sort} onTap={tap} />
           {hasCap && <Head col="cap" label="Value" sort={sort} onTap={tap} className="justify-end" />}
           <Head col="price" label="Price" sort={sort} onTap={tap} className="justify-end" />
@@ -87,9 +87,9 @@ export function SectorStocks({ rows, initial = "movers", title, note }: { rows: 
             const up = r.changePct >= 0;
             return (
               <li key={r.symbol}>
-                <Link href={`/stocks/${r.symbol}`} className={cn("grid items-center gap-2 px-4 py-3 transition-colors hover:bg-surface-raised/60 sm:px-5", grid)}>
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <StockLogo symbol={r.symbol} className="size-8" />
+                <Link href={`/stocks/${r.symbol}`} className={cn("grid items-center gap-1.5 px-3.5 py-3 transition-colors hover:bg-surface-raised/60 sm:px-5", grid)}>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <StockLogo symbol={r.symbol} className="size-7 sm:size-8" />
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">{r.symbol}</span>
                       <span className="block truncate text-xs text-muted">{r.note ?? r.name}</span>
@@ -97,11 +97,11 @@ export function SectorStocks({ rows, initial = "movers", title, note }: { rows: 
                     <Spark values={r.spark} up={up} className="ml-auto hidden h-7 w-16 shrink-0 sm:block" />
                   </span>
                   {hasCap && <span className="tabular text-right text-xs text-muted">{cap(r.marketCap)}</span>}
-                  <span className="tabular text-right text-sm font-semibold">{usd.format(r.price)}</span>
+                  <span className="tabular text-right text-[13px] font-semibold sm:text-sm">{usd.format(r.price)}</span>
                   <span className="text-right">
                     <span
                       className={cn(
-                        "tabular inline-block rounded-md px-1.5 py-0.5 text-xs font-semibold text-white dark:text-black",
+                        "tabular inline-block rounded-md px-1 py-0.5 text-[11px] font-semibold sm:px-1.5 sm:text-xs text-white dark:text-black",
                         up ? "bg-gain" : "bg-loss",
                       )}
                     >
