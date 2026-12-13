@@ -155,9 +155,8 @@ const art: Record<string, ReactNode> = {
       <rect x="58" y="18" width="12" height="14" rx="3" className="art-ink" />
       <rect x="48" y="28" width="32" height="54" rx="10" className="art-ink" />
       <rect x="48" y="46" width="32" height="16" className="art-green" />
-      {/* A red box of goods with a fresh leaf on top. */}
+      {/* A red box of goods with a fresh leaf above it. */}
       <rect x="86" y="48" width="28" height="34" rx="6" className="art-red" />
-      <rect x="86" y="48" width="28" height="6" rx="3" className="art-ink-2" />
       <path d="M100 48c0-11 8-17 18-17 0 10-7 17-18 17z" className="art-green" />
       <path d="M100 48c4-5 9-9 14-12" strokeWidth="2" strokeLinecap="round" fill="none" stroke="var(--art-cut)" opacity="0.5" />
     </>
