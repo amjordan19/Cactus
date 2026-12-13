@@ -159,7 +159,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
           <h2 className="mb-2.5 flex items-center gap-1.5 text-lg font-semibold tracking-tight">
             <TrendingUp className="size-5 text-gain" /> Trending
           </h2>
-          <div className="-mx-6 flex snap-x scroll-px-6 gap-2.5 overflow-x-auto px-6 pb-1 sm:mx-0 sm:px-0" aria-label="Trending tickers">
+          <div className="-mx-6 flex snap-x scroll-px-6 gap-2.5 overflow-x-auto px-6 py-1 [-webkit-tap-highlight-color:transparent] sm:mx-0 sm:px-0.5" aria-label="Trending tickers">
             {trending.map(([t, n]) => {
               const r = boardRow(t, t);
               const up = r.changePct >= 0;
@@ -171,7 +171,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
                   onClick={() => setFilter(filter === t ? null : t)}
                   className={cn(
                     "flex w-32 shrink-0 snap-start flex-col rounded-2xl border bg-surface p-3 text-left transition-colors",
-                    filter === t ? "border-accent ring-1 ring-accent" : "border-border hover:border-border-strong",
+                    filter === t ? "border-accent bg-accent/5 ring-1 ring-accent ring-inset" : "border-border hover:border-border-strong",
                   )}
                 >
                   <span className="text-sm font-semibold">${t}</span>
