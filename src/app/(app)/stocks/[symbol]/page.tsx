@@ -40,7 +40,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
   const found = await loadStock(symbol);
   if (!found) notFound();
   const { s, quote, snap } = found;
-  const liveNews = await liveCompanyNews(s.symbol, s.sample ? 5 : 3);
+  const liveNews = await liveCompanyNews(s.symbol, 6);
   const stockNews = liveNews?.items ?? [];
   // A ticker outside the price snapshot: hand its price to the chart.
   const chartQuote =
@@ -86,12 +86,6 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
               ))}
             </dl>
           </section>
-          {stockNews.length > 0 && (
-            <section>
-              <SectionTitle aside={updatedLabel(liveNews!.at)}>News</SectionTitle>
-              <NewsList items={stockNews} />
-            </section>
-          )}
           {s.about && (
             <section>
               <SectionTitle>About</SectionTitle>
@@ -118,6 +112,16 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
               </ul>
             </section>
           )}
+          <section>
+            <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : undefined}>News about {s.symbol}</SectionTitle>
+            {stockNews.length ? (
+              <NewsList items={stockNews} />
+            ) : (
+              <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">
+                No recent stories name {s.symbol}.
+              </p>
+            )}
+          </section>
         </div>
         <div className="order-first min-w-0 space-y-10 lg:order-none">
           <Island name="TradeBar" props={{ symbol: s.symbol, name: s.name, price: quote?.price ?? s.price }} className="block" />
