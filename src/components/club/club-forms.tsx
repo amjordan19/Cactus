@@ -1,18 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Ticket, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { inviteValue, joinRule, minStakeToVote, useBooks } from "@/lib/books";
 import { addClub, addInvite, cancelJoin, rejoinClub, requestJoin } from "@/lib/local-store";
 import { Sheet } from "@/components/club/club-view";
 import { othersIn, sampleInvites, type SampleInvite } from "@/lib/sample-invites";
+import { SettingsForm } from "@/components/settings/settings-form";
+import { clubSettingsSections, type SettingsSection } from "@/lib/settings-sections";
+import { clubSettingsKey, readSaved, writeSaved } from "@/lib/settings-store";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 const field = "h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-[15px] outline-none focus:border-accent";
-const amounts = [1_000, 5_000, 10_000, 25_000];
+/** Rule choices made while starting a club; moved to the club's own key when it's created. */
+const DRAFT_KEY = "cactus.club.new-draft.v1";
 
 function Back({ href, label }: { href: string; label: string }) {
   return (
@@ -23,17 +27,30 @@ function Back({ href, label }: { href: string; label: string }) {
   );
 }
 
-/** Start a club: name, starting paper cash, and friends to invite. */
+/** How many of a section's rules differ from their defaults. */
+function changedIn(section: SettingsSection, values: Record<string, string>) {
+  return (section.cards ?? [])
+    .flatMap((c) => c.settings)
+    .filter((st) => values[st.id] !== undefined && values[st.id] !== st.default).length;
+}
+
+/** Start a club: name, how much cash you put in, its rules, and friends to invite. */
 export function NewClubForm() {
   const router = useRouter();
   const cash = useBooks().me.cash;
   const [name, setName] = useState("");
-  const [pick, setStart] = useState(5_000);
-  // The club's starting cash comes out of your buying power.
-  const start = pick <= cash ? pick : ([...amounts].reverse().find((a) => a <= cash) ?? 0);
+  const [text, setText] = useState("");
+  const [rules, setRules] = useState<Record<string, string>>({});
+  // Every visit starts from the default rules (rule forms only mount once a section is opened).
+  useEffect(() => writeSaved({}, DRAFT_KEY), []);
+  const [open, setOpen] = useState<string | null>(null);
   const [friend, setFriend] = useState("");
   const [friends, setFriends] = useState<string[]>([]);
-  const ok = name.trim().length >= 2 && start > 0;
+  // The club's starting cash comes out of your buying power: any amount up to all of it.
+  const start = Math.round(Number(text.replace(/[^0-9.]/g, "")) * 100) / 100 || 0;
+  const tooMuch = start > cash + 1e-6;
+  const ok = name.trim().length >= 2 && start > 0 && !tooMuch;
+  const changed = clubSettingsSections.reduce((n, sec) => n + changedIn(sec, rules), 0);
 
   const addFriend = () => {
     const f = friend.trim();
@@ -45,13 +62,15 @@ export function NewClubForm() {
     <div className="max-w-lg">
       <Back href="/clubs" label="Clubs" />
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">New club</h1>
-      <p className="mt-1.5 mb-8 text-sm text-muted">Pick a name and how much paper cash the club starts with. Club rules start at their defaults; change them by vote.</p>
+      <p className="mt-1.5 mb-8 text-sm text-muted">Name it, put in some cash and set the rules. Once it&apos;s made, rules only change by vote.</p>
       <form
-        className="space-y-6"
+        className="space-y-7"
         onSubmit={(e) => {
           e.preventDefault();
           if (!ok) return;
           const slug = addClub({ name: name.trim(), members: ["You"], start, paidIn: start });
+          writeSaved(readSaved(DRAFT_KEY), clubSettingsKey(slug));
+          writeSaved({}, DRAFT_KEY);
           friends.forEach((f) => addInvite(slug, f));
           router.push(`/clubs/${slug}`);
         }}
@@ -60,36 +79,81 @@ export function NewClubForm() {
           Club name
           <input className={cn(field, "mt-1.5")} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Friday Night Fund" maxLength={40} />
         </label>
+
         <div>
-          <p className="text-sm font-medium">Starting cash</p>
-          <div className="mt-1.5 grid grid-cols-4 gap-2">
-            {amounts.map((a) => (
-              <button
-                key={a}
-                type="button"
-                disabled={a > cash}
-                aria-pressed={start === a}
-                onClick={() => setStart(a)}
-                className={cn(
-                  "tabular rounded-xl border py-2.5 text-sm font-semibold transition-colors disabled:opacity-35",
-                  start === a ? "border-accent bg-accent text-accent-foreground" : "border-border hover:bg-surface-raised",
-                )}
-              >
-                {usd.format(a).replace(",000", "k")}
-              </button>
-            ))}
+          <label className="text-sm font-medium" htmlFor="start-amount">
+            How much are you putting in?
+          </label>
+          <div className={cn("mt-1.5 flex items-center rounded-xl border bg-surface px-3.5", tooMuch ? "border-loss" : "border-border focus-within:border-accent")}>
+            <span className="text-lg text-muted">$</span>
+            <input
+              id="start-amount"
+              inputMode="decimal"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="0"
+              className="tabular h-12 min-w-0 flex-1 bg-transparent px-1 text-lg font-semibold outline-none"
+            />
+            <button
+              type="button"
+              disabled={cash < 1}
+              onClick={() => setText(String(Math.max(0, Math.floor(cash))))}
+              className="text-sm font-semibold text-muted hover:text-foreground disabled:opacity-40"
+            >
+              Max
+            </button>
           </div>
-          {cash >= amounts[0] ? (
-            <p className="mt-1.5 text-xs text-muted">Comes out of your buying power ({usd.format(cash)}). It&apos;s yours again if you leave.</p>
-          ) : (
-            <p className="mt-1.5 text-xs text-loss">
-              You need at least {usd.format(amounts[0])} of buying power.{" "}
+          <p className="mt-1.5 text-xs text-muted">
+            Buying power: <span className="tabular font-semibold text-foreground">{money(Math.max(0, cash))}</span>. This becomes the club&apos;s starting cash, and your share comes back if you leave.
+          </p>
+          {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
+          {cash < 0.01 && (
+            <p className="mt-1 text-sm text-loss">
+              You have no buying power yet.{" "}
               <Link href="/individual" className="font-semibold underline">
                 Redeem your code on Home
               </Link>
             </p>
           )}
         </div>
+
+        <div>
+          <p className="text-sm font-medium">Club rules</p>
+          <p className="mt-0.5 text-xs text-muted">
+            {changed === 0 ? "All at their defaults. " : `${changed} changed from the defaults. `}
+            Set them now; after the club is made, a change needs a vote.
+          </p>
+          <div className="mt-2 divide-y divide-border rounded-card border border-border bg-surface">
+            {clubSettingsSections.map((sec) => {
+              const n = changedIn(sec, rules);
+              const isOpen = open === sec.slug;
+              return (
+                <div key={sec.slug}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? null : sec.slug)}
+                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
+                  >
+                    <sec.icon className="size-5 shrink-0 text-subtle" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold">{sec.title}</span>
+                      <span className="block text-xs text-muted">{sec.description}</span>
+                    </span>
+                    <span className={cn("text-xs font-medium", n ? "text-accent" : "text-subtle")}>{n ? `${n} changed` : "Defaults"}</span>
+                    <ChevronDown className={cn("size-4 shrink-0 text-subtle transition-transform", isOpen && "rotate-180")} />
+                  </button>
+                  {isOpen && sec.cards && (
+                    <div className="border-t border-border bg-surface-raised/40 p-3 sm:p-4">
+                      <SettingsForm cards={sec.cards} storageKey={DRAFT_KEY} onChange={setRules} />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         <div>
           <label className="text-sm font-medium" htmlFor="friend">
             Invite friends <span className="font-normal text-muted">(optional)</span>
@@ -127,7 +191,7 @@ export function NewClubForm() {
           <p className="mt-1.5 text-xs text-muted">You&apos;ll also get a code to share once the club is made.</p>
         </div>
         <button type="submit" disabled={!ok} className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-foreground transition disabled:opacity-40">
-          Create club
+          {start > 0 && !tooMuch ? `Create club with ${money(start)}` : "Create club"}
         </button>
       </form>
     </div>
@@ -231,7 +295,6 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
   const minAmount = Math.ceil((min * value) / (1 - min));
   const tooMuch = amount > cash + 1e-6;
   const ok = amount > 0 && !tooMuch;
-  const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
   return (
     <Sheet title={`Join ${inv.name}`} onClose={onClose}>
       <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -247,7 +310,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
       <label className="mt-4 block text-sm font-medium" htmlFor="join-amount">
         How much are you putting in?
       </label>
-      <div className={cn("mt-1.5 flex items-center rounded-xl border bg-surface px-3.5 focus-within:border-accent", tooMuch ? "border-loss" : "border-border")}>
+      <div className={cn("mt-1.5 flex items-center rounded-xl border bg-surface px-3.5", tooMuch ? "border-loss" : "border-border focus-within:border-accent")}>
         <span className="text-lg text-muted">$</span>
         <input
           id="join-amount"
@@ -301,7 +364,6 @@ export function JoinRequests({ className = "mt-8" }: { className?: string }) {
   const { requests } = useBooks();
   const shown = requests.filter((r) => r.state !== "approved");
   if (!shown.length) return null;
-  const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
   return (
     <section className={className}>
       <h2 className="mb-3 text-lg font-semibold tracking-tight">Your requests</h2>

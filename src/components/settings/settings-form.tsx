@@ -27,7 +27,16 @@ function visible(showIf: ShowIf | undefined, values: Values, all: Setting[]) {
  *
  * data-* attributes mirror the logic for the standalone mockup; keep them.
  */
-export function SettingsForm({ cards, storageKey = STORAGE_KEY }: { cards: SettingsCard[]; storageKey?: string }) {
+export function SettingsForm({
+  cards,
+  storageKey = STORAGE_KEY,
+  onChange,
+}: {
+  cards: SettingsCard[];
+  storageKey?: string;
+  /** Called with every saved value after a change. */
+  onChange?: (values: Values) => void;
+}) {
   const all = cards.flatMap((c) => c.settings);
   const [values, setValues] = useState<Values>({});
 
@@ -41,6 +50,7 @@ export function SettingsForm({ cards, storageKey = STORAGE_KEY }: { cards: Setti
     const next = { ...readSaved(storageKey), [id]: value };
     writeSaved(next, storageKey);
     setValues(next);
+    onChange?.(next);
     if (storageKey === STORAGE_KEY) applyVisualSettings(next);
   }
 
