@@ -38,7 +38,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
   const tickers = data.tickerFollows ?? [];
 
   return (
-    <div className="max-w-2xl">
+    <div className="mx-auto max-w-2xl">
       <Link href="/social" className="-ml-1 mb-5 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
         <ChevronLeft className="size-4" /> Social
       </Link>
@@ -106,7 +106,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
         ))}
       </div>
       ) : (
-        <h2 className="mt-8 border-b border-border pb-3 text-sm font-semibold">Posts</h2>
+        <h2 className="mt-8 border-b border-border pb-3 text-center text-sm font-semibold">Posts</h2>
       )}
 
       <div className="mt-4">

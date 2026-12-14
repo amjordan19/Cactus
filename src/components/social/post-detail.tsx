@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { addComment, timeLabel, toggleFollow, toggleLike, toggleRepost, useLocalData } from "@/lib/local-store";
 import type { MyComment } from "@/lib/local-store";
 import { defaultFollows, handleFor } from "@/lib/people";
-import { ageHours, sincePosted, tradeQuote, type FeedPost, type SampleReply, type Sentiment } from "@/lib/sample-feed";
+import { tradeQuote, type FeedPost, type SampleReply } from "@/lib/sample-feed";
 import { instruments } from "@/lib/sample-market";
 import { findInCatalog } from "@/lib/catalog";
 import { getNews } from "@/lib/sample-news";
@@ -18,7 +18,7 @@ import { MyAvatar } from "@/components/settings/account-settings";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import { Avatar } from "./social-feed";
 import { postTickers } from "./post-card";
-import { MiniLine, PctBadge, SentimentPill, signedPct } from "./social-bits";
+import { PctBadge, SentimentPill } from "./social-bits";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
@@ -100,7 +100,6 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
   const news = shown.news ?? getNews(shown.newsId);
   const tickers = postTickers(shown);
   const main = tickers[0];
-  const hours = ageHours(shown.time);
   const open = (cid: string) => {
     setFocus((f) => [...f, cid]);
     window.scrollTo({ top: 0 });
@@ -123,7 +122,7 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
       {back}
 
       <article className="overflow-hidden rounded-card border border-border bg-surface">
-        {main && <SincePosted symbol={main} sentiment={shown.sentiment} hours={hours} at={own?.at} author={mine ? "you" : shown.author.split(" ")[0]} others={tickers.slice(1)} />}
+        {main && <StockLine symbol={main} others={tickers.slice(1)} />}
 
         <div className="p-4 sm:p-5">
           <div className="flex items-center gap-3">
@@ -132,6 +131,7 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
               <Link href={`/people/${shown.handle}`} className="block truncate font-semibold hover:underline">
                 {shown.author}
               </Link>
+              <SentimentPill sentiment={shown.sentiment} className="mt-1" />
             </div>
             {!mine && (
               <button
@@ -199,61 +199,24 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
   );
 }
 
-/** The stock a post is about: its line since the post went up and how far it has moved. */
-function SincePosted({
-  symbol,
-  sentiment,
-  hours,
-  at,
-  author,
-  others,
-}: {
-  symbol: string;
-  sentiment?: Sentiment;
-  hours: number;
-  at?: number;
-  author: string;
-  others: string[];
-}) {
-  const m = sincePosted(symbol, hours, at);
-  const today = tradeQuote(symbol);
+/** The stock a post is about, in one line: price and today's move, linking to its page. */
+function StockLine({ symbol, others }: { symbol: string; others: string[] }) {
+  const q = tradeQuote(symbol);
   const name = instruments[symbol]?.name ?? findInCatalog(symbol)?.name ?? symbol;
   return (
-    <div className="border-b border-border bg-surface-raised/50">
-      <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
-        <Link href={`/stocks/${symbol}`} className="flex min-w-0 flex-1 items-center gap-3 hover:opacity-80">
-          <StockLogo symbol={symbol} className="size-10" />
-          <span className="min-w-0">
-            <span className="block text-base font-bold tracking-tight">${symbol}</span>
-            <span className="block truncate text-xs text-muted">{name}</span>
-          </span>
+    <div className="flex items-center gap-2 border-b border-border px-4 py-2.5 sm:px-5">
+      <Link href={`/stocks/${symbol}`} className="flex min-w-0 flex-1 items-center gap-2.5 hover:opacity-80">
+        <StockLogo symbol={symbol} className="size-8! text-[8px]" />
+        <span className="text-sm font-bold tracking-tight">${symbol}</span>
+        <span className="min-w-0 truncate text-xs text-muted">{name}</span>
+      </Link>
+      {others.slice(0, 2).map((t) => (
+        <Link key={t} href={`/stocks/${t}`} className="hidden rounded-full border border-border px-2 py-0.5 text-xs font-semibold hover:border-border-strong sm:inline">
+          ${t}
         </Link>
-        <div className="text-right">
-          <p className="tabular text-base font-semibold">{usd.format(m.price)}</p>
-          <p className="text-xs text-muted">
-            <PctBadge pct={today.pct} /> today
-          </p>
-        </div>
-      </div>
-      <MiniLine values={m.points} up={m.up} mark={m.mark} className="mt-2 h-16" />
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-1 pb-3 text-xs sm:px-5">
-        <span className="text-muted">
-          {m.fresh ? (
-            <>Just posted at {usd.format(m.then)}</>
-          ) : (
-            <>
-              <span className={cn("font-semibold", m.up ? "text-gain" : "text-loss")}>{signedPct(m.pct)}</span> since {author === "you" ? "you" : author} posted at{" "}
-              {usd.format(m.then)}
-            </>
-          )}
-        </span>
-        {others.slice(0, 3).map((t) => (
-          <Link key={t} href={`/stocks/${t}`} className="rounded-full border border-border bg-surface px-2 py-0.5 font-semibold hover:border-border-strong">
-            ${t}
-          </Link>
-        ))}
-        <SentimentPill sentiment={sentiment} className="ml-auto" />
-      </div>
+      ))}
+      <span className="tabular text-sm font-semibold">{usd.format(q.price)}</span>
+      <PctBadge pct={q.pct} />
     </div>
   );
 }

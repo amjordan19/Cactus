@@ -28,35 +28,6 @@ export type FeedPost = {
 /** Bullish, bearish or neutral on the post's stock. */
 export type Sentiment = "bull" | "bear" | "neutral";
 
-/** Hours since a sample post was made, from its time label ("4m", "3h", "Yesterday", "2d"). */
-export function ageHours(time: string) {
-  const n = parseFloat(time);
-  if (time.endsWith("m")) return n / 60;
-  if (time.endsWith("h")) return n;
-  if (time.endsWith("d")) return n * 24;
-  if (time === "Yesterday") return 24;
-  return 0;
-}
-
-/**
- * How a stock has moved since a post about it: the price then and now, and a
- * line around it with the post's moment marked. `at` (a timestamp) is used
- * for your own posts; sample posts give their age in hours. Sample history,
- * so the path is approximate.
- */
-export function sincePosted(symbol: string, hours: number, at?: number) {
-  const day = getSymbolSeries(symbol, "1D");
-  const age = at !== undefined ? (day[day.length - 1].t - at) / 3_600_000 : hours;
-  const s = age <= 6 ? day : getSymbolSeries(symbol, age <= 24 * 5 ? "1W" : "1M");
-  const end = s[s.length - 1];
-  const from = at ?? end.t - hours * 3_600_000;
-  let mark = s.findIndex((p) => p.t >= from);
-  if (mark < 0) mark = s.length - 1;
-  const then = s[mark].v;
-  const pct = ((end.v - then) / then) * 100;
-  return { pct, up: pct >= 0, points: s.map((p) => p.v), mark, then, price: end.v, fresh: mark >= s.length - 2 };
-}
-
 /** A sample comment, which can have replies of its own. */
 export type SampleReply = { author: string; text: string; time: string; likes?: number; replies?: SampleReply[] };
 

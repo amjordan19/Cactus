@@ -2,7 +2,7 @@ import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Sentiment } from "@/lib/sample-feed";
 
-/* Small Social pieces: bullish / bearish takes, percent badges and the post page's chart. */
+/* Small Social pieces: bullish / bearish takes and percent badges. */
 
 /** A signed percent with a real minus sign, e.g. "+3.12%". */
 export const signedPct = (pct: number, digits = 2) => `${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(digits)}%`;
@@ -66,39 +66,6 @@ export function SentimentPicker({ value, onChange }: { value?: Sentiment; onChan
           </button>
         );
       })}
-    </div>
-  );
-}
-
-/** A small line chart that fills its box, green or red. */
-export function MiniLine({ values, up, mark, className }: { values: number[]; up: boolean; mark?: number; className?: string }) {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const pts = values.map((v, i) => [(i / (values.length - 1)) * 100, 38 - ((v - min) / (max - min || 1)) * 34] as const);
-  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`).join("");
-  const color = up ? "var(--gain)" : "var(--loss)";
-  const id = `ml-${up ? "u" : "d"}`;
-  const m = mark !== undefined ? pts[mark] : undefined;
-  return (
-    <div className={cn("relative", className)}>
-    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="block size-full" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity="0.22" />
-          <stop offset="1" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={`${line}L100,40L0,40Z`} fill={`url(#${id})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      {m && <line x1={m[0]} x2={m[0]} y1="0" y2="40" stroke="var(--border-strong)" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />}
-    </svg>
-    {/* The post's moment, drawn outside the stretched SVG so the dot stays round. */}
-    {m && (
-      <span
-        className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface"
-        style={{ left: `${m[0]}%`, top: `${(m[1] / 40) * 100}%`, background: color }}
-      />
-    )}
     </div>
   );
 }
