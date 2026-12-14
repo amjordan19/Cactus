@@ -47,7 +47,14 @@ export type MyPost = {
 };
 
 /** A comment you left on a feed post (sample or your own). */
-export type MyComment = { id: string; at: number; postId: string; text: string };
+export type MyComment = {
+  id: string;
+  at: number;
+  postId: string;
+  text: string;
+  /** The comment this answers, when it's a reply to a comment rather than to the post. */
+  replyTo?: string;
+};
 
 /** A trade in your own account, filled right away at the last price. */
 export type MyTrade = { id: string; at: number; symbol: string; name: string; shares: number; price: number };
@@ -225,9 +232,10 @@ export function markNotificationsSeen() {
   write({ ...d, seenAt: Date.now() });
 }
 
-export function addComment(postId: string, text: string) {
+export function addComment(postId: string, text: string, replyTo?: string) {
   const d = read();
-  write({ ...d, comments: [...d.comments, { id: newId(), at: Date.now(), postId, text }] });
+  const c: MyComment = { id: newId(), at: Date.now(), postId, text, ...(replyTo ? { replyTo } : {}) };
+  write({ ...d, comments: [...d.comments, c] });
 }
 
 /** Records your confirmed vote on a proposal. */
