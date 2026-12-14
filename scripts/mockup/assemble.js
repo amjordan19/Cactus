@@ -158,6 +158,11 @@ function localClubPage(key) {
     const id = key.slice(12).replace(/[^a-zA-Z0-9_-]/g, "");
     return { title: t.title, body: t.body.split("__local").join(id) };
   }
+  if (key.startsWith("social/stock/") && PAGES["social/stock/__local"]) {
+    const t = PAGES["social/stock/__local"];
+    const sym = key.slice(13).toUpperCase().replace(/[^A-Z]/g, "");
+    return { title: t.title.split("__local").join(sym), body: t.body.split("__local").join(sym) };
+  }
   const m = key.match(/^(club|propose|clubset)-(.+)$/);
   const tpl = m && PAGES[m[1] + "-__local"];
   if (!tpl) return null;

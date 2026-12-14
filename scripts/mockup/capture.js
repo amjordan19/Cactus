@@ -17,6 +17,9 @@ routes['club-join'] = '/clubs/join';
 routes['club-__local'] = '/clubs/__local';
 for (const m of fs.readFileSync(path.join(ROOT, 'src/lib/sample-feed.ts'), 'utf8').matchAll(/^    id: "([^"]+)"/gm)) routes['social/post/' + m[1]] = '/social/post/' + m[1];
 routes['social/post/__local'] = '/social/post/__local';
+// Each stock's Social page: tickers the sample posts tag, plus a template for any other ticker.
+for (const m of new Set([...fs.readFileSync(path.join(ROOT, 'src/lib/sample-feed.ts'), 'utf8').matchAll(/\$([A-Z]{1,5})\b|symbol: "([A-Z]{1,5})"|stock: "([A-Z]{1,5})"/g)].map((x) => x[1] || x[2] || x[3]))) routes['social/stock/' + m] = '/social/stock/' + m;
+routes['social/stock/__local'] = '/social/stock/__local';
 routes['propose-__local'] = '/clubs/__local/propose';
 routes['clubset-__local'] = '/clubs/__local/settings';
 routes.login = '/login';

@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { PenLine, Search, TrendingUp, X } from "lucide-react";
+import { ChevronLeft, PenLine, Search, TrendingUp } from "lucide-react";
+import { StockLogo } from "@/components/stocks/stock-logo";
 import { cn } from "@/lib/cn";
 import { useLocalData } from "@/lib/local-store";
 import { catalog, findInCatalog } from "@/lib/catalog";
@@ -22,17 +23,12 @@ function ago(at: number) {
   return h < 24 ? `${h}h` : new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-/** Social: a stocks-only feed with search, trending tickers and who you follow. */
-export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Target[] }) {
-  const data = useLocalData();
-  const [q, setQ] = useState("");
-  const [tab, setTab] = useState<"all" | "following">("all");
-  const [filter, setFilter] = useState<string | null>(null);
-  const follows = data.follows ?? defaultFollows;
-  const tickerFollows = data.tickerFollows ?? [];
+type Row = { key: string; post: FeedPost; at: number; repostedBy?: string; mine?: boolean };
 
-  type Row = { key: string; post: FeedPost; at: number; repostedBy?: string; mine?: boolean };
-  const rows: Row[] = [
+/** Every post on Social: yours (and your reposts) from this device first, then the sample posts. */
+function useRows(posts: FeedPost[]): Row[] {
+  const data = useLocalData();
+  return [
     ...data.posts
       .slice()
       .reverse()
@@ -51,15 +47,10 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
       .filter((r): r is Row => r !== null),
     ...posts.map((p) => ({ key: p.id, post: p, at: 0 })),
   ];
+}
 
-  const trending = useMemo(() => {
-    const count = new Map<string, number>();
-    for (const r of rows) for (const t of postTickers(r.post)) count.set(t, (count.get(t) ?? 0) + 1);
-    return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posts, data.posts]);
-
-  // Bullish vs bearish takes per ticker, from posts that picked one.
+/** Bullish vs bearish takes per ticker, from posts that picked one. */
+function moodsOf(rows: Row[]) {
   const moods = new Map<string, { bull: number; bear: number }>();
   for (const r of rows) {
     const s = r.post.sentiment;
@@ -70,10 +61,13 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
       moods.set(t, m);
     }
   }
+  return moods;
+}
 
-  const list = (rs: Row[]) => (
+function PostList({ rows, targets }: { rows: Row[]; targets: Target[] }) {
+  return (
     <ul className="space-y-3">
-      {rs.map((r) => (
+      {rows.map((r) => (
         <PostCard
           key={r.key}
           post={r.post}
@@ -94,6 +88,28 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
       ))}
     </ul>
   );
+}
+
+/** Social: a stocks-only feed with search, trending tickers and who you follow. */
+export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Target[] }) {
+  const data = useLocalData();
+  const [q, setQ] = useState("");
+  const [tab, setTab] = useState<"all" | "following">("all");
+  const follows = data.follows ?? defaultFollows;
+  const tickerFollows = data.tickerFollows ?? [];
+
+  const rows = useRows(posts);
+
+  const trending = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const r of rows) for (const t of postTickers(r.post)) count.set(t, (count.get(t) ?? 0) + 1);
+    return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posts, data.posts]);
+
+  const moods = moodsOf(rows);
+
+  const list = (rs: Row[]) => <PostList rows={rs} targets={targets} />;
 
   const query = q.trim().replace(/^\$/, "");
   let body: React.ReactNode;
@@ -117,18 +133,14 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
             <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
               {tickers.map(([symbol, name]) => (
                 <li key={symbol} className="flex items-center gap-2 pr-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFilter(symbol);
-                      setQ("");
-                    }}
+                  <Link
+                    href={`/social/stock/${symbol}`}
                     className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 text-left hover:bg-surface-raised/60"
                   >
                     <span className="text-sm font-semibold">${symbol}</span>
                     <span className="min-w-0 flex-1 truncate text-sm text-muted">{name}</span>
                     <span className="text-xs text-subtle">{counts.get(symbol) ?? 0} posts</span>
-                  </button>
+                  </Link>
                   <FollowTicker symbol={symbol} className="px-3 py-1 text-xs" />
                 </li>
               ))}
@@ -171,7 +183,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
             (r) => r.mine || r.repostedBy === "You" || follows.includes(r.post.handle) || postTickers(r.post).some((t) => tickerFollows.includes(t)),
           )
         : rows;
-    const shown = filter ? base.filter((r) => postTickers(r.post).includes(filter)) : base;
+    const shown = base;
     body = (
       <>
         {/* Trending: what people are posting about and how they lean. Price moves wait for the post's own page. */}
@@ -185,15 +197,10 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
               const takes = mood.bull + mood.bear;
               const bullPct = takes ? Math.round((mood.bull / takes) * 100) : null;
               return (
-                <button
+                <Link
                   key={t}
-                  type="button"
-                  aria-pressed={filter === t}
-                  onClick={() => setFilter(filter === t ? null : t)}
-                  className={cn(
-                    "flex w-28 shrink-0 snap-start flex-col rounded-2xl border bg-surface px-3 py-2.5 text-left transition-colors",
-                    filter === t ? "border-accent ring-1 ring-accent ring-inset" : "border-border hover:border-border-strong",
-                  )}
+                  href={`/social/stock/${t}`}
+                  className="flex w-28 shrink-0 snap-start flex-col rounded-2xl border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:border-border-strong"
                 >
                   <span className="text-sm font-semibold">${t}</span>
                   <span className="text-xs text-muted">
@@ -208,7 +215,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
                     )}
                   </span>
                   <span className="mt-1 text-[11px] text-muted">{bullPct === null ? "No takes yet" : `${bullPct}% bullish`}</span>
-                </button>
+                </Link>
               );
             })}
           </div>
@@ -237,30 +244,12 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
           ))}
         </div>
 
-        {filter && (
-          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-surface-raised px-4 py-2.5 text-sm">
-            <span>
-              Posts about <span className="font-semibold">${filter}</span>
-            </span>
-            <span className="flex items-center gap-3">
-              <FollowTicker symbol={filter} className="px-3 py-1 text-xs" />
-              <Link href={`/stocks/${filter}`} className="font-semibold hover:underline">
-                Stock
-              </Link>
-              <button type="button" onClick={() => setFilter(null)} aria-label="Clear filter" className="text-muted hover:text-foreground">
-                <X className="size-4" />
-              </button>
-            </span>
-          </div>
-        )}
 
         {shown.length ? (
           list(shown)
         ) : (
           <p className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
-            {tab === "following" && !filter
-              ? "Follow people from their profiles, or tickers from Trending and stock pages, to see their posts here."
-              : `No posts about $${filter} here yet.`}
+            Follow people from their profiles, or stocks from their Social pages, to see their posts here.
           </p>
         )}
       </>
@@ -301,5 +290,65 @@ export function Avatar({ name, size = "size-10" }: { name: string; size?: string
     <span className={cn("flex shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white", size, tone)}>
       {name[0]}
     </span>
+  );
+}
+
+/**
+ * One stock on Social: every post about it, how people lean, and Follow.
+ * Opened from Trending and from ticker search. Prices stay on the stock page.
+ */
+export function StockFeed({ symbol, posts, targets }: { symbol: string; posts: FeedPost[]; targets: Target[] }) {
+  const rows = useRows(posts).filter((r) => postTickers(r.post).includes(symbol));
+  const mood = moodsOf(rows).get(symbol) ?? { bull: 0, bear: 0 };
+  const takes = mood.bull + mood.bear;
+  const bullPct = takes ? Math.round((mood.bull / takes) * 100) : null;
+  const name = findInCatalog(symbol)?.name;
+  return (
+    <div className="max-w-2xl pb-16">
+      <Link href="/social" className="-ml-1 mb-5 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
+        <ChevronLeft className="size-4" /> Social
+      </Link>
+      <header className="mb-6 flex items-center gap-3">
+        <StockLogo symbol={symbol} className="size-12" />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-semibold tracking-tight">${symbol}</h1>
+          {name && <p className="truncate text-sm text-muted">{name}</p>}
+        </div>
+        <FollowTicker symbol={symbol} />
+      </header>
+
+      <div className="mb-5 flex items-center gap-4 rounded-card border border-border bg-surface px-4 py-3 text-sm">
+        <span>
+          <span className="font-semibold tabular-nums">{rows.length}</span> <span className="text-muted">{rows.length === 1 ? "post" : "posts"}</span>
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="flex h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-surface-raised" aria-hidden>
+            {takes > 0 && (
+              <>
+                <span className="bg-gain" style={{ width: `${bullPct}%` }} />
+                <span className="flex-1 bg-loss" />
+              </>
+            )}
+          </span>
+          <span className="shrink-0 text-muted">{bullPct === null ? "No takes yet" : `${bullPct}% bullish`}</span>
+        </span>
+        <Link href={`/stocks/${symbol}`} className="shrink-0 font-semibold hover:underline">
+          Stock
+        </Link>
+      </div>
+
+      {rows.length ? (
+        <PostList rows={rows} targets={targets} />
+      ) : (
+        <p className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">No posts about ${symbol} yet. Be the first.</p>
+      )}
+      <Link
+        href="/social/new"
+        aria-label="New post"
+        className="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg transition hover:brightness-110 lg:right-10 lg:bottom-10"
+      >
+        <PenLine className="size-6" />
+      </Link>
+    </div>
   );
 }
