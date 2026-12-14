@@ -489,7 +489,7 @@ function CommentView({
         <h1 className="text-lg font-semibold">Reply</h1>
         {main && (
           <Link href={`/stocks/${main}`} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-semibold hover:border-border-strong">
-            <StockLogo symbol={main} className="size-4" /> ${main}
+            ${main}
           </Link>
         )}
       </div>

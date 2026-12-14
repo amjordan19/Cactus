@@ -90,7 +90,7 @@ export function TickerStrip({ tickers, sentiment }: { tickers: string[]; sentime
   return (
     <div className="flex items-center gap-2 border-b border-border bg-surface-raised/50 px-4 py-2">
       <Link href={`/stocks/${main}`} className="flex min-w-0 items-center gap-2 rounded-full hover:opacity-80">
-        <StockLogo symbol={main} className="size-6" />
+        <StockLogo symbol={main} className="size-6! text-[7px]" />
         <span className="text-sm font-bold tracking-tight">${main}</span>
         <span className="tabular text-sm text-muted">{usd.format(q.price)}</span>
         <PctBadge pct={q.pct} />
