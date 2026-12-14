@@ -1,17 +1,8 @@
-import Link from "next/link";
-import { Minus, TrendingDown, TrendingUp, Users } from "lucide-react";
+import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { findPerson } from "@/lib/people";
-import { tradeQuote, type Sentiment } from "@/lib/sample-feed";
-import { StockLogo } from "@/components/stocks/stock-logo";
+import type { Sentiment } from "@/lib/sample-feed";
 
-/*
- * Small pieces that make Social feel like Cactus rather than a generic feed:
- * the stock a post is about leads it, authors carry their club and how
- * they're doing, and every post can say whether it's bullish or bearish.
- */
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+/* Small Social pieces: bullish / bearish takes, percent badges and the post page's chart. */
 
 /** A signed percent with a real minus sign, e.g. "+3.12%". */
 export const signedPct = (pct: number, digits = 2) => `${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(digits)}%`;
@@ -76,64 +67,6 @@ export function SentimentPicker({ value, onChange }: { value?: Sentiment; onChan
         );
       })}
     </div>
-  );
-}
-
-/**
- * The band at the top of a post: the stock it's about with its price and
- * today's move, any other tickers as chips, and the author's take.
- */
-export function TickerStrip({ tickers, sentiment }: { tickers: string[]; sentiment?: Sentiment }) {
-  if (!tickers.length) return null;
-  const [main, ...rest] = tickers;
-  const q = tradeQuote(main);
-  return (
-    <div className="flex items-center gap-2 border-b border-border bg-surface-raised/50 px-4 py-2">
-      <Link href={`/stocks/${main}`} className="flex min-w-0 items-center gap-2 rounded-full hover:opacity-80">
-        <StockLogo symbol={main} className="size-6! text-[7px]" />
-        <span className="text-sm font-bold tracking-tight">${main}</span>
-        <span className="tabular text-sm text-muted">{usd.format(q.price)}</span>
-        <PctBadge pct={q.pct} />
-      </Link>
-      {rest.slice(0, 2).map((t) => {
-        const r = tradeQuote(t);
-        return (
-          <Link
-            key={t}
-            href={`/stocks/${t}`}
-            className="hidden shrink-0 items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-semibold hover:border-border-strong sm:inline-flex"
-          >
-            ${t} <span className={r.up ? "text-gain" : "text-loss"}>{signedPct(r.pct, 1)}</span>
-          </Link>
-        );
-      })}
-      <SentimentPill sentiment={sentiment} className="ml-auto" />
-    </div>
-  );
-}
-
-/** Next to a name: the person's club and how their account did this month. */
-export function AuthorBadges({ handle, club, className }: { handle?: string; club?: string; className?: string }) {
-  const p = handle && handle !== "you" ? findPerson(handle) : undefined;
-  const clubName = club ?? p?.clubs[0]?.name;
-  if (!clubName && !p) return null;
-  return (
-    <span className={cn("inline-flex min-w-0 flex-wrap items-center gap-1.5", className)}>
-      {clubName && (
-        <span className="inline-flex max-w-44 items-center gap-1 truncate rounded-full bg-navy/[0.07] px-2 py-0.5 text-[11px] font-semibold text-navy dark:bg-surface-raised dark:text-foreground">
-          <Users className="size-3 shrink-0" />
-          <span className="truncate">{clubName}</span>
-        </span>
-      )}
-      {p && (
-        <span
-          title="Their return this month"
-          className={cn("tabular text-[11px] font-semibold", p.month >= 0 ? "text-gain" : "text-loss")}
-        >
-          {signedPct(p.month, 1)} this month
-        </span>
-      )}
-    </span>
   );
 }
 

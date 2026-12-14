@@ -10,14 +10,14 @@ import type { FeedPost } from "@/lib/sample-feed";
 import { useSession } from "@/lib/session";
 import { useBooks } from "@/lib/books";
 import { PostActions } from "@/components/activity/post-actions";
-import { PostCard, postTickers } from "./post-card";
+import { PostCard } from "./post-card";
 import { FollowTicker } from "./follow-ticker";
 import { Avatar } from "./social-feed";
 import { MyAvatar } from "@/components/settings/account-settings";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
-/** Someone's profile: who they are, their clubs, Follow, and their posts. "you" is your own. */
+/** Someone's profile: who they are, Follow, and their posts. Clubs stay private; "you" also sees yours. */
 export function ProfileView({ person, posts, targets }: { person: Person; posts: FeedPost[]; targets: Target[] }) {
   const data = useLocalData();
   const session = useSession();
@@ -51,8 +51,8 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
         <dl className="mt-4 flex justify-center gap-8 text-sm">
           {[
             ["Posts", mine.length],
-            ["Clubs", clubs.length],
-            ...(!me ? [["This month", `${person.month >= 0 ? "+" : "−"}${Math.abs(person.month).toFixed(1)}%`] as const] : []),
+            // Clubs are private: only your own count shows.
+            ...(me ? [["Clubs", clubs.length] as const] : []),
             ...(me ? [["Following", follows.length + (data.tickerFollows ?? []).length] as const] : []),
           ].map(([label, n]) => (
             <div key={label}>
@@ -90,8 +90,9 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
         </div>
       </header>
 
-      <div role="tablist" className={cn("mt-8 grid border-b border-border text-sm font-semibold", me ? "grid-cols-3" : "grid-cols-2")}>
-        {(me ? (["posts", "clubs", "following"] as const) : (["posts", "clubs"] as const)).map((t) => (
+      {me ? (
+      <div role="tablist" className="mt-8 grid grid-cols-3 border-b border-border text-sm font-semibold">
+        {(["posts", "clubs", "following"] as const).map((t) => (
           <button
             key={t}
             type="button"
@@ -104,6 +105,9 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
           </button>
         ))}
       </div>
+      ) : (
+        <h2 className="mt-8 border-b border-border pb-3 text-sm font-semibold">Posts</h2>
+      )}
 
       <div className="mt-4">
         {tab === "following" ? (
@@ -181,7 +185,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
                 key={p.id}
                 post={p}
                 href={`/social/post/${p.id}`}
-                actions={<PostActions postId={p.id} href={`/social/post/${p.id}`} likes={p.likes} reposts={p.reposts} replies={p.replies} targets={me ? undefined : targets} canRepost={!me} symbol={postTickers(p)[0]} />}
+                actions={<PostActions postId={p.id} href={`/social/post/${p.id}`} likes={p.likes} reposts={p.reposts} replies={p.replies} targets={me ? undefined : targets} canRepost={!me} />}
               />
             ))}
           </ul>

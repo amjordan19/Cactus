@@ -34,7 +34,8 @@ export function PostText({ text, links = true }: { text: string; links?: boolean
   );
 }
 
-export function TradeCard({ trade, link = true }: { trade: NonNullable<FeedPost["trade"]>; link?: boolean }) {
+/** A shared trade. `quiet` leaves out the price and today's move (the feed keeps those for the post's own page). */
+export function TradeCard({ trade, link = true, quiet = false }: { trade: NonNullable<FeedPost["trade"]>; link?: boolean; quiet?: boolean }) {
   const q = tradeQuote(trade.symbol);
   const Box = link ? Link : "div";
   return (
@@ -49,7 +50,8 @@ export function TradeCard({ trade, link = true }: { trade: NonNullable<FeedPost[
         </p>
         <p className="truncate text-xs text-muted">{instruments[trade.symbol]?.name ?? findInCatalog(trade.symbol)?.name}</p>
       </div>
-      <Spark values={q.spark} up={q.up} className="hidden h-8 w-16 sm:block" />
+      {!quiet && <Spark values={q.spark} up={q.up} className="hidden h-8 w-16 sm:block" />}
+      {!quiet && (
       <div className="text-right">
         <p className="tabular text-sm font-semibold">{usd.format(q.price)}</p>
         <p className={cn("tabular text-xs", q.up ? "text-gain" : "text-loss")}>
@@ -57,6 +59,7 @@ export function TradeCard({ trade, link = true }: { trade: NonNullable<FeedPost[
           {Math.abs(q.pct).toFixed(2)}% today
         </p>
       </div>
+      )}
     </Box>
   );
 }

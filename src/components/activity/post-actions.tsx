@@ -5,9 +5,7 @@ import { handleFor } from "@/lib/people";
 import Link from "next/link";
 
 import { useState } from "react";
-import { Heart, MessageCircle, Repeat2, Users } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { saveDraft } from "@/components/proposals/proposal-form";
+import { Heart, MessageCircle, Repeat2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   addComment,
@@ -34,7 +32,6 @@ export function PostActions({
   canRepost = true,
   href,
   expanded = false,
-  symbol,
 }: {
   postId: string;
   likes: number;
@@ -47,10 +44,7 @@ export function PostActions({
   href?: string;
   /** On the post's own page: comments always shown, with the box to add one. */
   expanded?: boolean;
-  /** The stock the post is about: adds "Propose" to take it to a club vote. */
-  symbol?: string;
 }) {
-  const router = useRouter();
   const data = useLocalData();
   const mine = data.comments.filter((c) => c.postId === postId && !c.replyTo);
   const liked = !!data.likes[postId];
@@ -109,19 +103,6 @@ export function PostActions({
           <div className={cn(chip, "p-0 [&>button]:px-2.5 [&>button]:py-1.5")}>
             <SendToChat postId={postId} targets={targets} />
           </div>
-        )}
-        {symbol && (
-          <button
-            type="button"
-            onClick={() => {
-              saveDraft({ symbol, action: "Buy" });
-              router.push("/proposals/new");
-            }}
-            aria-label={`Propose ${symbol} to a club`}
-            className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-navy/[0.07] px-3 py-1.5 whitespace-nowrap text-navy transition-colors hover:bg-navy/[0.12] dark:bg-surface-raised dark:text-foreground"
-          >
-            <Users className="size-3.5" /> Propose
-          </button>
         )}
       </div>
       {open && (

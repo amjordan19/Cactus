@@ -3,11 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LineChart, Search, X } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { Search, X } from "lucide-react";
 import { addPost } from "@/lib/local-store";
 import { catalog } from "@/lib/catalog";
-import { StockCard } from "@/components/activity/feed-list-parts";
 import type { Sentiment } from "@/lib/sample-feed";
 import { SentimentPicker } from "./social-bits";
 
@@ -15,15 +13,13 @@ const tagRe = /\$[A-Z]{1,5}\b/g;
 
 /**
  * Writing a post, on its own screen. Every post is about at least one stock:
- * type $TICKER in the text or pick one below. One picked stock can ride along
- * as a card with its price.
+ * type $TICKER in the text or pick one below. You can add your take: bullish, bearish or neutral.
  */
 export function ComposePost() {
   const router = useRouter();
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [find, setFind] = useState("");
-  const [card, setCard] = useState(true);
   const [sentiment, setSentiment] = useState<Sentiment | undefined>();
   const typed = [...new Set((text.match(tagRe) ?? []).map((t) => t.slice(1)))];
   const tickers = [...new Set([...picked, ...typed])];
@@ -32,13 +28,13 @@ export function ComposePost() {
   const matches = lq
     ? [...new Map(catalog.filter((c) => c.symbol.toLowerCase().startsWith(lq) || c.name.toLowerCase().includes(lq)).map((c) => [c.symbol, c.name]))].slice(0, 6)
     : [];
-  const cardSymbol = card ? tickers[0] : undefined;
 
   const post = () => {
     if (!ready) return;
     const missing = picked.filter((t) => !typed.includes(t));
     const body = missing.length ? `${text.trim()} ${missing.map((t) => `$${t}`).join(" ")}` : text.trim();
-    addPost({ text: body, stock: cardSymbol, sentiment });
+    // The first stock leads the post's own page.
+    addPost({ text: body, stock: tickers[0], sentiment });
     router.push("/social");
   };
 
@@ -123,26 +119,12 @@ export function ComposePost() {
             ))}
           </ul>
         )}
-        {tickers.length > 0 && (
-          <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 text-sm">
-            <span className="flex items-center gap-2">
-              <LineChart className="size-4 text-muted" /> Attach a ${tickers[0]} card with its price
-            </span>
-            <input type="checkbox" checked={card} onChange={(e) => setCard(e.target.checked)} className={cn("size-4 accent-[var(--accent)]")} />
-          </label>
-        )}
       </section>
       <section className="mt-4 rounded-card border border-border bg-surface p-4">
         <p className="text-sm font-semibold">Your take{tickers[0] ? ` on $${tickers[0]}` : ""}</p>
         <p className="mt-0.5 mb-3 text-xs text-muted">Optional. Shows on your post and counts toward the stock&apos;s mood on Trending.</p>
         <SentimentPicker value={sentiment} onChange={setSentiment} />
       </section>
-      {cardSymbol && (
-        <div className="mt-4">
-          <p className="text-xs font-semibold text-muted">Preview</p>
-          <StockCard symbol={cardSymbol} />
-        </div>
-      )}
     </div>
   );
 }

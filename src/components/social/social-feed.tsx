@@ -6,7 +6,6 @@ import { PenLine, Search, TrendingUp, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useLocalData } from "@/lib/local-store";
 import { catalog, findInCatalog } from "@/lib/catalog";
-import { boardRow } from "@/lib/market-board";
 import { defaultFollows, people } from "@/lib/people";
 import type { FeedPost } from "@/lib/sample-feed";
 import { PostActions } from "@/components/activity/post-actions";
@@ -89,7 +88,6 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
               replies={r.post.replies}
               targets={r.mine ? undefined : targets}
               canRepost={!r.mine}
-              symbol={postTickers(r.post)[0]}
             />
           }
         />
@@ -176,15 +174,13 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
     const shown = filter ? base.filter((r) => postTickers(r.post).includes(filter)) : base;
     body = (
       <>
-        {/* Trending runs like a ticker tape on the brand navy. Literal hex so themes don't recolor it. */}
-        <section className="mb-5 overflow-hidden rounded-card bg-[#11113A] text-white" aria-label="Trending tickers">
-          <h2 className="flex items-center gap-1.5 px-4 pt-3.5 text-xs font-bold tracking-[0.12em] text-[#62E862] uppercase">
-            <TrendingUp className="size-4" /> Trending on Cactus
+        {/* Trending: what people are posting about and how they lean. Price moves wait for the post's own page. */}
+        <section className="mb-5" aria-label="Trending tickers">
+          <h2 className="mb-2.5 flex items-center gap-1.5 text-lg font-semibold tracking-tight">
+            <TrendingUp className="size-5 text-gain" /> Trending
           </h2>
-          <div className="flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pt-2.5 pb-3.5 [-webkit-tap-highlight-color:transparent] [scrollbar-width:none]">
+          <div className="-mx-6 flex snap-x scroll-px-6 gap-2 overflow-x-auto px-6 py-0.5 [-webkit-tap-highlight-color:transparent] [scrollbar-width:none] sm:mx-0 sm:px-0.5">
             {trending.map(([t, n]) => {
-              const r = boardRow(t, t);
-              const up = r.changePct >= 0;
               const mood = moods.get(t) ?? { bull: 0, bear: 0 };
               const takes = mood.bull + mood.bear;
               const bullPct = takes ? Math.round((mood.bull / takes) * 100) : null;
@@ -195,28 +191,23 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
                   aria-pressed={filter === t}
                   onClick={() => setFilter(filter === t ? null : t)}
                   className={cn(
-                    "flex w-[8.5rem] shrink-0 snap-start flex-col rounded-xl px-3 py-2.5 text-left transition-colors",
-                    filter === t ? "bg-white/15 ring-1 ring-[#62E862] ring-inset" : "bg-white/[0.06] hover:bg-white/10",
+                    "flex w-28 shrink-0 snap-start flex-col rounded-2xl border bg-surface px-3 py-2.5 text-left transition-colors",
+                    filter === t ? "border-accent ring-1 ring-accent ring-inset" : "border-border hover:border-border-strong",
                   )}
                 >
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-sm font-bold">${t}</span>
-                    <span className={cn("tabular text-xs font-semibold", up ? "text-[#62E862]" : "text-[#FF4D4F]")}>
-                      {up ? "+" : "−"}
-                      {Math.abs(r.changePct).toFixed(2)}%
-                    </span>
+                  <span className="text-sm font-semibold">${t}</span>
+                  <span className="text-xs text-muted">
+                    {n} {n === 1 ? "post" : "posts"}
                   </span>
-                  <span className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden>
+                  <span className="mt-2 flex h-1 overflow-hidden rounded-full bg-surface-raised" aria-hidden>
                     {takes > 0 && (
                       <>
-                        <span className="bg-[#62E862]" style={{ width: `${bullPct}%` }} />
-                        <span className="flex-1 bg-[#FF4D4F]" />
+                        <span className="bg-gain" style={{ width: `${bullPct}%` }} />
+                        <span className="flex-1 bg-loss" />
                       </>
                     )}
                   </span>
-                  <span className="mt-1.5 text-[11px] text-white/60">
-                    {bullPct === null ? "No takes yet" : `${bullPct}% bullish`} · {n} {n === 1 ? "post" : "posts"}
-                  </span>
+                  <span className="mt-1 text-[11px] text-muted">{bullPct === null ? "No takes yet" : `${bullPct}% bullish`}</span>
                 </button>
               );
             })}
@@ -294,7 +285,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
       <Link
         href="/social/new"
         aria-label="New post"
-        className="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-[#62E862] text-[#11113A] shadow-lg ring-4 ring-background transition hover:brightness-105 lg:right-10 lg:bottom-10"
+        className="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg transition hover:brightness-110 lg:right-10 lg:bottom-10"
       >
         <PenLine className="size-6" />
       </Link>

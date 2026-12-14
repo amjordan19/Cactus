@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronRight, Heart, MessageCircle, Repeat2, Users } from "lucide-react";
+import { ArrowLeft, ChevronRight, Heart, MessageCircle, Repeat2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { addComment, timeLabel, toggleFollow, toggleLike, toggleRepost, useLocalData } from "@/lib/local-store";
 import type { MyComment } from "@/lib/local-store";
@@ -15,12 +14,11 @@ import { getNews } from "@/lib/sample-news";
 import { NewsCard } from "@/components/news/news-card";
 import { PostText, TradeCard } from "@/components/activity/feed-list-parts";
 import { SendToChat } from "@/components/activity/send-to-chat";
-import { saveDraft } from "@/components/proposals/proposal-form";
 import { MyAvatar } from "@/components/settings/account-settings";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import { Avatar } from "./social-feed";
 import { postTickers } from "./post-card";
-import { AuthorBadges, MiniLine, PctBadge, SentimentPill, signedPct } from "./social-bits";
+import { MiniLine, PctBadge, SentimentPill, signedPct } from "./social-bits";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
@@ -49,7 +47,6 @@ function Face({ name, handle, size }: { name: string; handle?: string; size: str
  */
 export function PostDetail({ id, post, targets }: { id: string; post: FeedPost | null; targets: Target[] }) {
   const data = useLocalData();
-  const router = useRouter();
   // The comments opened on top of the post, outermost first.
   const [focus, setFocus] = useState<string[]>([]);
   // Your own posts live on this device, so they're looked up here.
@@ -135,7 +132,6 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
               <Link href={`/people/${shown.handle}`} className="block truncate font-semibold hover:underline">
                 {shown.author}
               </Link>
-              <AuthorBadges handle={shown.handle} club={shown.club} className="mt-0.5" />
             </div>
             {!mine && (
               <button
@@ -156,16 +152,8 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
           </div>
           {news && <NewsCard item={news} />}
           {shown.trade && <TradeCard trade={shown.trade} />}
-          <p className="mt-3 flex items-center gap-2 text-sm text-muted">
+          <p className="mt-3 text-sm text-muted">
             {shown.time}
-            {shown.club && (
-              <>
-                <span aria-hidden>·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Users className="size-3.5" /> Posted in {shown.club}
-                </span>
-              </>
-            )}
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-0.5 border-t border-border pt-3 text-sm font-semibold text-muted">
@@ -196,19 +184,6 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
               <div className={cn(chip, "p-0 [&>button]:px-2.5 [&>button]:py-1.5")}>
                 <SendToChat postId={shown.id} targets={targets} />
               </div>
-            )}
-            {main && (
-              <button
-                type="button"
-                onClick={() => {
-                  saveDraft({ symbol: main, action: "Buy" });
-                  router.push("/proposals/new");
-                }}
-                aria-label={`Propose ${main} to a club`}
-                className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 whitespace-nowrap text-accent-foreground transition hover:brightness-110"
-              >
-                <Users className="size-4" /> Propose
-              </button>
             )}
           </div>
         </div>
@@ -416,7 +391,6 @@ function ThreadList({
                     <span className="font-semibold">{r.author}</span>
                   )}
                   <span className="text-xs text-subtle">{r.time}</span>
-                  <AuthorBadges handle={r.handle} />
                 </p>
                 <div className="[&>p]:mt-0.5 [&>p]:leading-snug">
                   <PostText text={r.text} />
@@ -530,7 +504,6 @@ function CommentView({
             ) : (
               <p className="truncate font-semibold">{c.author}</p>
             )}
-            <AuthorBadges handle={c.handle} className="mt-0.5" />
           </div>
           <span className="shrink-0 text-sm text-subtle">{c.time}</span>
         </div>
