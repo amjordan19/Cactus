@@ -43,7 +43,7 @@ export function PostActions({
   expanded?: boolean;
 }) {
   const data = useLocalData();
-  const mine = data.comments.filter((c) => c.postId === postId);
+  const mine = data.comments.filter((c) => c.postId === postId && !c.replyTo);
   const liked = !!data.likes[postId];
   const reposted = data.posts.some((p) => p.repostOf === postId);
   const [toggled, setOpen] = useState(false);

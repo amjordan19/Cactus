@@ -20,8 +20,11 @@ export type FeedPost = {
   reposts: number;
   comments: number;
   /** A few sample replies shown when comments are opened. */
-  replies?: { author: string; text: string; time: string }[];
+  replies?: SampleReply[];
 };
+
+/** A sample comment, which can have replies of its own. */
+export type SampleReply = { author: string; text: string; time: string; likes?: number; replies?: SampleReply[] };
 
 export const feed: FeedPost[] = [
   {
@@ -48,7 +51,21 @@ export const feed: FeedPost[] = [
     comments: 2,
     replies: [
       { author: "Maya Lin", text: "Voted yes. Makes sense to balance it out.", time: "8m" },
-      { author: "Leo Park", text: "How much of the cash would it use?", time: "5m" },
+      {
+        author: "Leo Park",
+        text: "How much of the cash would it use?",
+        time: "5m",
+        likes: 2,
+        replies: [
+          {
+            author: "Sam Carter",
+            text: "About 30%. We'd still have room for one more buy this month.",
+            time: "4m",
+            likes: 3,
+            replies: [{ author: "Leo Park", text: "Works for me. Voting yes.", time: "3m", likes: 1 }],
+          },
+        ],
+      },
     ],
   },
   {
@@ -74,7 +91,16 @@ export const feed: FeedPost[] = [
     reposts: 6,
     comments: 2,
     replies: [
-      { author: "Sam Carter", text: "Fair, but SPY is easier to explain to new members.", time: "2h" },
+      {
+        author: "Sam Carter",
+        text: "Fair, but SPY is easier to explain to new members.",
+        time: "2h",
+        likes: 5,
+        replies: [
+          { author: "Omar Haddad", text: "True. Everyone has heard of the S&P 500.", time: "2h", likes: 2 },
+          { author: "Nina Brooks", text: "Our club started with $SPY for exactly that reason.", time: "1h" },
+        ],
+      },
       { author: "Priya Shah", text: "Didn't know VTI included small caps.", time: "1h" },
     ],
   },
@@ -88,7 +114,13 @@ export const feed: FeedPost[] = [
     reposts: 4,
     comments: 2,
     replies: [
-      { author: "Omar Haddad", text: "$MSFT. Cloud is steadier.", time: "4h" },
+      {
+        author: "Omar Haddad",
+        text: "$MSFT. Cloud is steadier.",
+        time: "4h",
+        likes: 4,
+        replies: [{ author: "Nina Brooks", text: "Agreed, and the dividend helps.", time: "3h" }],
+      },
       { author: "Leo Park", text: "AAPL for us, members actually use the products 😅", time: "4h" },
     ],
   },
