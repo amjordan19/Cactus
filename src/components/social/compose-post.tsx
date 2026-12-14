@@ -8,6 +8,8 @@ import { cn } from "@/lib/cn";
 import { addPost } from "@/lib/local-store";
 import { catalog } from "@/lib/catalog";
 import { StockCard } from "@/components/activity/feed-list-parts";
+import type { Sentiment } from "@/lib/sample-feed";
+import { SentimentPicker } from "./social-bits";
 
 const tagRe = /\$[A-Z]{1,5}\b/g;
 
@@ -22,6 +24,7 @@ export function ComposePost() {
   const [picked, setPicked] = useState<string[]>([]);
   const [find, setFind] = useState("");
   const [card, setCard] = useState(true);
+  const [sentiment, setSentiment] = useState<Sentiment | undefined>();
   const typed = [...new Set((text.match(tagRe) ?? []).map((t) => t.slice(1)))];
   const tickers = [...new Set([...picked, ...typed])];
   const ready = text.trim().length > 0 && tickers.length > 0;
@@ -35,7 +38,7 @@ export function ComposePost() {
     if (!ready) return;
     const missing = picked.filter((t) => !typed.includes(t));
     const body = missing.length ? `${text.trim()} ${missing.map((t) => `$${t}`).join(" ")}` : text.trim();
-    addPost({ text: body, stock: cardSymbol });
+    addPost({ text: body, stock: cardSymbol, sentiment });
     router.push("/social");
   };
 
@@ -128,6 +131,11 @@ export function ComposePost() {
             <input type="checkbox" checked={card} onChange={(e) => setCard(e.target.checked)} className={cn("size-4 accent-[var(--accent)]")} />
           </label>
         )}
+      </section>
+      <section className="mt-4 rounded-card border border-border bg-surface p-4">
+        <p className="text-sm font-semibold">Your take{tickers[0] ? ` on $${tickers[0]}` : ""}</p>
+        <p className="mt-0.5 mb-3 text-xs text-muted">Optional. Shows on your post and counts toward the stock&apos;s mood on Trending.</p>
+        <SentimentPicker value={sentiment} onChange={setSentiment} />
       </section>
       {cardSymbol && (
         <div className="mt-4">

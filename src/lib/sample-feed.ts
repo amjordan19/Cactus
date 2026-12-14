@@ -16,6 +16,8 @@ export type FeedPost = {
   news?: import("./sample-news").NewsItem;
   /** A stock card attached to the post. */
   stock?: string;
+  /** The author's take on the stock, when they picked one. */
+  sentiment?: Sentiment;
   likes: number;
   reposts: number;
   comments: number;
@@ -23,12 +25,45 @@ export type FeedPost = {
   replies?: SampleReply[];
 };
 
+/** Bullish, bearish or neutral on the post's stock. */
+export type Sentiment = "bull" | "bear" | "neutral";
+
+/** Hours since a sample post was made, from its time label ("4m", "3h", "Yesterday", "2d"). */
+export function ageHours(time: string) {
+  const n = parseFloat(time);
+  if (time.endsWith("m")) return n / 60;
+  if (time.endsWith("h")) return n;
+  if (time.endsWith("d")) return n * 24;
+  if (time === "Yesterday") return 24;
+  return 0;
+}
+
+/**
+ * How a stock has moved since a post about it: the price then and now, and a
+ * line around it with the post's moment marked. `at` (a timestamp) is used
+ * for your own posts; sample posts give their age in hours. Sample history,
+ * so the path is approximate.
+ */
+export function sincePosted(symbol: string, hours: number, at?: number) {
+  const day = getSymbolSeries(symbol, "1D");
+  const age = at !== undefined ? (day[day.length - 1].t - at) / 3_600_000 : hours;
+  const s = age <= 6 ? day : getSymbolSeries(symbol, age <= 24 * 5 ? "1W" : "1M");
+  const end = s[s.length - 1];
+  const from = at ?? end.t - hours * 3_600_000;
+  let mark = s.findIndex((p) => p.t >= from);
+  if (mark < 0) mark = s.length - 1;
+  const then = s[mark].v;
+  const pct = ((end.v - then) / then) * 100;
+  return { pct, up: pct >= 0, points: s.map((p) => p.v), mark, then, price: end.v, fresh: mark >= s.length - 2 };
+}
+
 /** A sample comment, which can have replies of its own. */
 export type SampleReply = { author: string; text: string; time: string; likes?: number; replies?: SampleReply[] };
 
 export const feed: FeedPost[] = [
   {
     id: "5",
+    sentiment: "bull",
     author: "Leo Park",
     handle: "leo",
     time: "4m",
@@ -41,6 +76,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "1",
+    sentiment: "bull",
     author: "Sam Carter",
     handle: "sam",
     time: "12m",
@@ -70,6 +106,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "2",
+    sentiment: "bull",
     author: "Maya Lin",
     handle: "maya",
     time: "1h",
@@ -83,6 +120,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "3",
+    sentiment: "bull",
     author: "Omar Haddad",
     handle: "omar",
     time: "3h",
@@ -106,6 +144,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "6",
+    sentiment: "neutral",
     author: "Nina Brooks",
     handle: "nina",
     time: "5h",
@@ -126,6 +165,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "4",
+    sentiment: "bull",
     author: "Priya Shah",
     handle: "priya",
     time: "Yesterday",
@@ -137,6 +177,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "7",
+    sentiment: "bear",
     author: "Jordan Reyes",
     handle: "jordan",
     time: "Yesterday",
@@ -148,6 +189,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "8",
+    sentiment: "bull",
     author: "Grace Kim",
     handle: "grace",
     time: "Yesterday",
@@ -159,6 +201,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "9",
+    sentiment: "neutral",
     author: "Alex Rivera",
     handle: "alex",
     time: "2d",
@@ -169,6 +212,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "10",
+    sentiment: "bull",
     author: "Theo Grant",
     handle: "theo",
     time: "2d",
@@ -180,6 +224,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "11",
+    sentiment: "bull",
     author: "Ivy Chen",
     handle: "ivy",
     time: "3d",
@@ -190,6 +235,7 @@ export const feed: FeedPost[] = [
   },
   {
     id: "12",
+    sentiment: "bear",
     author: "Marcus Bell",
     handle: "marcus",
     time: "3d",

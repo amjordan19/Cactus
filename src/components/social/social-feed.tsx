@@ -8,7 +8,6 @@ import { useLocalData } from "@/lib/local-store";
 import { catalog, findInCatalog } from "@/lib/catalog";
 import { boardRow } from "@/lib/market-board";
 import { defaultFollows, people } from "@/lib/people";
-import { Spark } from "@/components/portfolio/sections";
 import type { FeedPost } from "@/lib/sample-feed";
 import { PostActions } from "@/components/activity/post-actions";
 import { PostCard, postTickers } from "./post-card";
@@ -47,7 +46,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
           key: p.id,
           at: p.at,
           mine: true,
-          post: { id: p.id, author: "You", handle: "you", time: ago(p.at), text: p.text, newsId: p.newsId, news: p.news, stock: p.stock, likes: 0, reposts: 0, comments: 0 },
+          post: { id: p.id, author: "You", handle: "you", time: ago(p.at), text: p.text, newsId: p.newsId, news: p.news, stock: p.stock, sentiment: p.sentiment, likes: 0, reposts: 0, comments: 0 },
         };
       })
       .filter((r): r is Row => r !== null),
@@ -61,8 +60,20 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posts, data.posts]);
 
+  // Bullish vs bearish takes per ticker, from posts that picked one.
+  const moods = new Map<string, { bull: number; bear: number }>();
+  for (const r of rows) {
+    const s = r.post.sentiment;
+    if (s !== "bull" && s !== "bear") continue;
+    for (const t of postTickers(r.post)) {
+      const m = moods.get(t) ?? { bull: 0, bear: 0 };
+      m[s]++;
+      moods.set(t, m);
+    }
+  }
+
   const list = (rs: Row[]) => (
-    <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+    <ul className="space-y-3">
       {rs.map((r) => (
         <PostCard
           key={r.key}
@@ -78,6 +89,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
               replies={r.post.replies}
               targets={r.mine ? undefined : targets}
               canRepost={!r.mine}
+              symbol={postTickers(r.post)[0]}
             />
           }
         />
@@ -164,14 +176,18 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
     const shown = filter ? base.filter((r) => postTickers(r.post).includes(filter)) : base;
     body = (
       <>
-        <section className="mb-6">
-          <h2 className="mb-2.5 flex items-center gap-1.5 text-lg font-semibold tracking-tight">
-            <TrendingUp className="size-5 text-gain" /> Trending
+        {/* Trending runs like a ticker tape on the brand navy. Literal hex so themes don't recolor it. */}
+        <section className="mb-5 overflow-hidden rounded-card bg-[#11113A] text-white" aria-label="Trending tickers">
+          <h2 className="flex items-center gap-1.5 px-4 pt-3.5 text-xs font-bold tracking-[0.12em] text-[#62E862] uppercase">
+            <TrendingUp className="size-4" /> Trending on Cactus
           </h2>
-          <div className="-mx-6 flex snap-x scroll-px-6 gap-2.5 overflow-x-auto px-6 py-1 [-webkit-tap-highlight-color:transparent] sm:mx-0 sm:px-0.5" aria-label="Trending tickers">
+          <div className="flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pt-2.5 pb-3.5 [-webkit-tap-highlight-color:transparent] [scrollbar-width:none]">
             {trending.map(([t, n]) => {
               const r = boardRow(t, t);
               const up = r.changePct >= 0;
+              const mood = moods.get(t) ?? { bull: 0, bear: 0 };
+              const takes = mood.bull + mood.bear;
+              const bullPct = takes ? Math.round((mood.bull / takes) * 100) : null;
               return (
                 <button
                   key={t}
@@ -179,18 +195,27 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
                   aria-pressed={filter === t}
                   onClick={() => setFilter(filter === t ? null : t)}
                   className={cn(
-                    "flex w-32 shrink-0 snap-start flex-col rounded-2xl border bg-surface p-3 text-left transition-colors",
-                    filter === t ? "border-accent bg-accent/5 ring-1 ring-accent ring-inset" : "border-border hover:border-border-strong",
+                    "flex w-[8.5rem] shrink-0 snap-start flex-col rounded-xl px-3 py-2.5 text-left transition-colors",
+                    filter === t ? "bg-white/15 ring-1 ring-[#62E862] ring-inset" : "bg-white/[0.06] hover:bg-white/10",
                   )}
                 >
-                  <span className="text-sm font-semibold">${t}</span>
-                  <span className="text-xs text-muted">
-                    {n} {n === 1 ? "post" : "posts"}
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-bold">${t}</span>
+                    <span className={cn("tabular text-xs font-semibold", up ? "text-[#62E862]" : "text-[#FF4D4F]")}>
+                      {up ? "+" : "−"}
+                      {Math.abs(r.changePct).toFixed(2)}%
+                    </span>
                   </span>
-                  <Spark values={r.spark} up={up} className="mt-2 h-7 w-full" />
-                  <span className={cn("tabular mt-1 text-xs font-semibold", up ? "text-gain" : "text-loss")}>
-                    {up ? "+" : "−"}
-                    {Math.abs(r.changePct).toFixed(2)}%
+                  <span className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden>
+                    {takes > 0 && (
+                      <>
+                        <span className="bg-[#62E862]" style={{ width: `${bullPct}%` }} />
+                        <span className="flex-1 bg-[#FF4D4F]" />
+                      </>
+                    )}
+                  </span>
+                  <span className="mt-1.5 text-[11px] text-white/60">
+                    {bullPct === null ? "No takes yet" : `${bullPct}% bullish`} · {n} {n === 1 ? "post" : "posts"}
                   </span>
                 </button>
               );
@@ -198,7 +223,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
           </div>
         </section>
 
-        <div role="tablist" aria-label="Feed" className="mb-3 flex border-b border-border">
+        <div role="tablist" aria-label="Feed" className="mb-3 inline-flex rounded-full bg-surface-raised p-1">
           {(
             [
               ["all", "For you"],
@@ -212,8 +237,8 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
               aria-selected={tab === k}
               onClick={() => setTab(k)}
               className={cn(
-                "-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors",
-                tab === k ? "border-foreground text-foreground" : "border-transparent text-muted hover:text-foreground",
+                "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
+                tab === k ? "bg-accent text-accent-foreground shadow-sm" : "text-muted hover:text-foreground",
               )}
             >
               {label}
@@ -269,7 +294,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
       <Link
         href="/social/new"
         aria-label="New post"
-        className="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg transition hover:brightness-110 lg:right-10 lg:bottom-10"
+        className="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-[#62E862] text-[#11113A] shadow-lg ring-4 ring-background transition hover:brightness-105 lg:right-10 lg:bottom-10"
       >
         <PenLine className="size-6" />
       </Link>

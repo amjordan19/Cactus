@@ -5,7 +5,9 @@ import { handleFor } from "@/lib/people";
 import Link from "next/link";
 
 import { useState } from "react";
-import { Heart, MessageCircle, Repeat2 } from "lucide-react";
+import { Heart, MessageCircle, Repeat2, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { saveDraft } from "@/components/proposals/proposal-form";
 import { cn } from "@/lib/cn";
 import {
   addComment,
@@ -19,6 +21,9 @@ import { SendToChat } from "./send-to-chat";
 type Reply = { author: string; text: string; time: string };
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
+/** One action under a post: a soft pill that lights up on hover. */
+const chip = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-colors hover:bg-surface-raised hover:text-foreground";
+
 /** Reply, repost, like and send under a post, with the replies below. */
 export function PostActions({
   postId,
@@ -29,6 +34,7 @@ export function PostActions({
   canRepost = true,
   href,
   expanded = false,
+  symbol,
 }: {
   postId: string;
   likes: number;
@@ -41,7 +47,10 @@ export function PostActions({
   href?: string;
   /** On the post's own page: comments always shown, with the box to add one. */
   expanded?: boolean;
+  /** The stock the post is about: adds "Propose" to take it to a club vote. */
+  symbol?: string;
 }) {
+  const router = useRouter();
   const data = useLocalData();
   const mine = data.comments.filter((c) => c.postId === postId && !c.replyTo);
   const liked = !!data.likes[postId];
@@ -60,13 +69,9 @@ export function PostActions({
 
   return (
     <>
-      <div className="mt-3 flex max-w-sm items-center justify-between text-xs text-muted">
+      <div className="mt-3 flex items-center gap-1 text-xs font-semibold text-muted">
         {href && !expanded ? (
-          <Link
-            href={href}
-            aria-label={`Comments (${all.length})`}
-            className="flex items-center gap-1.5 hover:text-foreground"
-          >
+          <Link href={href} aria-label={`Comments (${all.length})`} className={chip}>
             <MessageCircle className="size-4" /> {all.length}
           </Link>
         ) : (
@@ -75,26 +80,9 @@ export function PostActions({
             aria-expanded={open}
             aria-label={`Comments (${all.length})`}
             onClick={() => !expanded && setOpen((o) => !o)}
-            className={cn(
-              "flex items-center gap-1.5 hover:text-foreground",
-              open && "text-foreground",
-            )}
+            className={cn(chip, open && "text-foreground")}
           >
             <MessageCircle className="size-4" /> {all.length}
-          </button>
-        )}
-        {canRepost && (
-          <button
-            type="button"
-            aria-pressed={reposted}
-            aria-label="Repost"
-            onClick={() => toggleRepost(postId)}
-            className={cn(
-              "flex items-center gap-1.5",
-              reposted ? "font-semibold text-gain" : "hover:text-foreground",
-            )}
-          >
-            <Repeat2 className="size-4" /> {reposts + (reposted ? 1 : 0)}
           </button>
         )}
         <button
@@ -102,18 +90,38 @@ export function PostActions({
           aria-pressed={liked}
           aria-label="Like"
           onClick={() => toggleLike(postId)}
-          className={cn(
-            "flex items-center gap-1.5",
-            liked ? "font-semibold text-loss" : "hover:text-foreground",
-          )}
+          className={cn(chip, liked && "bg-loss/10 text-loss hover:bg-loss/15 hover:text-loss")}
         >
-          <Heart className={cn("size-4", liked && "fill-current")} />{" "}
-          {likes + (liked ? 1 : 0)}
+          <Heart className={cn("size-4", liked && "fill-current")} /> {likes + (liked ? 1 : 0)}
         </button>
-        {targets ? (
-          <SendToChat postId={postId} targets={targets} />
-        ) : (
-          <span className="w-12" />
+        {canRepost && (
+          <button
+            type="button"
+            aria-pressed={reposted}
+            aria-label="Repost"
+            onClick={() => toggleRepost(postId)}
+            className={cn(chip, reposted && "bg-gain/10 text-gain hover:bg-gain/15 hover:text-gain")}
+          >
+            <Repeat2 className="size-4" /> {reposts + (reposted ? 1 : 0)}
+          </button>
+        )}
+        {targets && (
+          <div className={cn(chip, "p-0 [&>button]:px-2.5 [&>button]:py-1.5")}>
+            <SendToChat postId={postId} targets={targets} />
+          </div>
+        )}
+        {symbol && (
+          <button
+            type="button"
+            onClick={() => {
+              saveDraft({ symbol, action: "Buy" });
+              router.push("/proposals/new");
+            }}
+            aria-label={`Propose ${symbol} to a club`}
+            className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-navy/[0.07] px-3 py-1.5 whitespace-nowrap text-navy transition-colors hover:bg-navy/[0.12] dark:bg-surface-raised dark:text-foreground"
+          >
+            <Users className="size-3.5" /> Propose
+          </button>
         )}
       </div>
       {open && (
