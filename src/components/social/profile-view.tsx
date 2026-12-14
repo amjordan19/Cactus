@@ -5,12 +5,13 @@ import Link from "next/link";
 import { ChevronLeft, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { toggleFollow, useLocalData } from "@/lib/local-store";
-import { defaultFollows, type Person } from "@/lib/people";
+import { defaultFollows, people, type Person } from "@/lib/people";
 import type { FeedPost } from "@/lib/sample-feed";
 import { useSession } from "@/lib/session";
 import { useBooks } from "@/lib/books";
 import { PostActions } from "@/components/activity/post-actions";
 import { PostCard } from "./post-card";
+import { FollowTicker } from "./follow-ticker";
 import { Avatar } from "./social-feed";
 import { MyAvatar } from "@/components/settings/account-settings";
 
@@ -33,7 +34,8 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
     : posts;
   const clubs = me ? books.clubs.map((c) => ({ slug: c.slug, name: c.name })) : person.clubs;
   const name = me ? (session?.name ?? "You") : person.name;
-  const [tab, setTab] = useState<"posts" | "clubs">("posts");
+  const [tab, setTab] = useState<"posts" | "clubs" | "following">("posts");
+  const tickers = data.tickerFollows ?? [];
 
   return (
     <div className="max-w-2xl">
@@ -50,7 +52,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
           {[
             ["Posts", mine.length],
             ["Clubs", clubs.length],
-            ...(me ? [["Following", follows.length] as const] : []),
+            ...(me ? [["Following", follows.length + (data.tickerFollows ?? []).length] as const] : []),
           ].map(([label, n]) => (
             <div key={label}>
               <dt className="sr-only">{label}</dt>
@@ -87,8 +89,8 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
         </div>
       </header>
 
-      <div role="tablist" className="mt-8 grid grid-cols-2 border-b border-border text-sm font-semibold">
-        {(["posts", "clubs"] as const).map((t) => (
+      <div role="tablist" className={cn("mt-8 grid border-b border-border text-sm font-semibold", me ? "grid-cols-3" : "grid-cols-2")}>
+        {(me ? (["posts", "clubs", "following"] as const) : (["posts", "clubs"] as const)).map((t) => (
           <button
             key={t}
             type="button"
@@ -97,13 +99,58 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
             onClick={() => setTab(t)}
             className={cn("-mb-px border-b-2 py-3", tab === t ? "border-foreground text-foreground" : "border-transparent text-muted hover:text-foreground")}
           >
-            {t === "posts" ? "Posts" : "Clubs"}
+            {t === "posts" ? "Posts" : t === "clubs" ? "Clubs" : "Following"}
           </button>
         ))}
       </div>
 
       <div className="mt-4">
-        {tab === "clubs" ? (
+        {tab === "following" ? (
+          <div className="space-y-6">
+            <section>
+              <h3 className="mb-2 text-sm font-semibold text-muted">Tickers</h3>
+              {tickers.length ? (
+                <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+                  {tickers.map((t) => (
+                    <li key={t} className="flex items-center justify-between gap-3 px-5 py-3">
+                      <Link href={`/stocks/${t}`} className="text-sm font-semibold hover:underline">
+                        ${t}
+                      </Link>
+                      <FollowTicker symbol={t} className="px-3 py-1 text-xs" />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">
+                  No tickers yet. Follow one from Trending on Social or from a stock&apos;s page.
+                </p>
+              )}
+            </section>
+            <section>
+              <h3 className="mb-2 text-sm font-semibold text-muted">People</h3>
+              {follows.length ? (
+                <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+                  {follows.map((h) => {
+                    const p = people.find((x) => x.handle === h);
+                    return (
+                      <li key={h}>
+                        <Link href={`/people/${h}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-raised/60">
+                          <Avatar name={p?.name ?? h} />
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold">{p?.name ?? h}</span>
+                            <span className="block text-xs text-muted">@{h}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">No one yet. Follow people from their profiles.</p>
+              )}
+            </section>
+          </div>
+        ) : tab === "clubs" ? (
           clubs.length ? (
             <ul className="divide-y divide-border rounded-card border border-border bg-surface">
               {clubs.map((c) => (

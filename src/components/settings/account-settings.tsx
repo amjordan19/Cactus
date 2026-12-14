@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { Camera, CheckCircle2, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { Camera, CheckCircle2, ChevronRight, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { updateSession, useSession } from "@/lib/session";
 
@@ -83,6 +84,13 @@ export function ProfileSettings() {
   const changed = draft.trim() !== s.name && draft.trim().length > 0;
   return (
     <div className="space-y-4">
+      <Link
+        href="/people/you"
+        className="flex items-center justify-between rounded-card border border-border bg-surface px-5 py-4 text-sm font-semibold hover:bg-surface-raised/60"
+      >
+        View your profile
+        <ChevronRight className="size-4 text-muted" />
+      </Link>
       <Card title="Photo" note="Shown on your profile, posts and votes.">
         <div className="flex items-center gap-4">
           <MyAvatar />

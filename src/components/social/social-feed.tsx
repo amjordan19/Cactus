@@ -12,6 +12,7 @@ import { Spark } from "@/components/portfolio/sections";
 import type { FeedPost } from "@/lib/sample-feed";
 import { PostActions } from "@/components/activity/post-actions";
 import { PostCard, postTickers } from "./post-card";
+import { FollowTicker } from "./follow-ticker";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
@@ -30,6 +31,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
   const [tab, setTab] = useState<"all" | "following">("all");
   const [filter, setFilter] = useState<string | null>(null);
   const follows = data.follows ?? defaultFollows;
+  const tickerFollows = data.tickerFollows ?? [];
 
   type Row = { key: string; post: FeedPost; at: number; repostedBy?: string; mine?: boolean };
   const rows: Row[] = [
@@ -104,19 +106,20 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
             <h2 className="mb-2 text-sm font-semibold text-muted">Tickers</h2>
             <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
               {tickers.map(([symbol, name]) => (
-                <li key={symbol}>
+                <li key={symbol} className="flex items-center gap-2 pr-3">
                   <button
                     type="button"
                     onClick={() => {
                       setFilter(symbol);
                       setQ("");
                     }}
-                    className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-raised/60"
+                    className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 text-left hover:bg-surface-raised/60"
                   >
                     <span className="text-sm font-semibold">${symbol}</span>
                     <span className="min-w-0 flex-1 truncate text-sm text-muted">{name}</span>
                     <span className="text-xs text-subtle">{counts.get(symbol) ?? 0} posts</span>
                   </button>
+                  <FollowTicker symbol={symbol} className="px-3 py-1 text-xs" />
                 </li>
               ))}
             </ul>
@@ -151,7 +154,13 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
       </div>
     );
   } else {
-    const base = tab === "following" ? rows.filter((r) => r.mine || r.repostedBy === "You" || follows.includes(r.post.handle)) : rows;
+    // Following: people you follow, tickers you follow, and your own posts.
+    const base =
+      tab === "following"
+        ? rows.filter(
+            (r) => r.mine || r.repostedBy === "You" || follows.includes(r.post.handle) || postTickers(r.post).some((t) => tickerFollows.includes(t)),
+          )
+        : rows;
     const shown = filter ? base.filter((r) => postTickers(r.post).includes(filter)) : base;
     body = (
       <>
@@ -218,8 +227,9 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
               Posts about <span className="font-semibold">${filter}</span>
             </span>
             <span className="flex items-center gap-3">
+              <FollowTicker symbol={filter} className="px-3 py-1 text-xs" />
               <Link href={`/stocks/${filter}`} className="font-semibold hover:underline">
-                See stock
+                Stock
               </Link>
               <button type="button" onClick={() => setFilter(null)} aria-label="Clear filter" className="text-muted hover:text-foreground">
                 <X className="size-4" />
@@ -232,7 +242,9 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
           list(shown)
         ) : (
           <p className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
-            {tab === "following" && !filter ? "Follow people from their profiles to see their posts here." : `No posts about $${filter} here yet.`}
+            {tab === "following" && !filter
+              ? "Follow people from their profiles, or tickers from Trending and stock pages, to see their posts here."
+              : `No posts about $${filter} here yet.`}
           </p>
         )}
       </>

@@ -8,7 +8,10 @@ export const metadata = { title: "Social" };
 export default function SocialPage() {
   return (
     <>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:text-3xl">Social</h1>
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Social</h1>
+        <Island name="MyProfileLink" props={{}} />
+      </div>
       <Island name="SocialFeed" props={{ posts: feed, targets: chatTargets }} />
     </>
   );

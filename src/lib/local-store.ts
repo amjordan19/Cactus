@@ -100,6 +100,8 @@ export type LocalData = {
   redeemedAt?: number;
   /** People you follow on Social, once you've changed it. */
   follows?: string[];
+  /** Tickers you follow on Social: their posts show in Following. */
+  tickerFollows?: string[];
   /** Clubs you left, with what came back to your buying power. */
   payouts?: ClubPayout[];
   /** Your requests to join clubs. */
@@ -307,6 +309,13 @@ export function toggleFollow(handle: string, current: string[]) {
   const d = read();
   const list = d.follows ?? current;
   write({ ...d, follows: list.includes(handle) ? list.filter((h) => h !== handle) : [...list, handle] });
+}
+
+/** Follows or unfollows a ticker on Social. */
+export function toggleTickerFollow(symbol: string) {
+  const d = read();
+  const list = d.tickerFollows ?? [];
+  write({ ...d, tickerFollows: list.includes(symbol) ? list.filter((s) => s !== symbol) : [...list, symbol] });
 }
 
 /** The tester code for $10,000 in paper money. Checked on the device until accounts exist. */

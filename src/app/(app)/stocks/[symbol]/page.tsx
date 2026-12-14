@@ -92,9 +92,11 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
               <p className="text-[15px] leading-relaxed text-foreground">{s.about}</p>
             </section>
           )}
-          {s.posts.length > 0 && (
-            <section>
-              <SectionTitle>Posts about {s.symbol}</SectionTitle>
+          <section>
+            <SectionTitle aside={<Island name="FollowTicker" props={{ symbol: s.symbol, className: "px-3 py-1 text-xs" }} />}>
+              Posts about {s.symbol}
+            </SectionTitle>
+            {s.posts.length > 0 ? (
               <ul className="divide-y divide-border rounded-card border border-border bg-surface">
                 {s.posts.map((p) => (
                   <PostCard
@@ -110,8 +112,12 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
                   />
                 ))}
               </ul>
-            </section>
-          )}
+            ) : (
+              <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">
+                No posts about {s.symbol} yet. Follow it to see new ones in your Social feed.
+              </p>
+            )}
+          </section>
           <section>
             <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : undefined}>News about {s.symbol}</SectionTitle>
             {stockNews.length ? (
