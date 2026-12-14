@@ -10,7 +10,7 @@ import type { FeedPost } from "@/lib/sample-feed";
 import { useSession } from "@/lib/session";
 import { useBooks } from "@/lib/books";
 import { PostActions } from "@/components/activity/post-actions";
-import { PostCard } from "./post-card";
+import { PostCard, postTickers } from "./post-card";
 import { FollowTicker } from "./follow-ticker";
 import { Avatar } from "./social-feed";
 import { MyAvatar } from "@/components/settings/account-settings";
@@ -30,7 +30,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
         .filter((p) => !p.repostOf)
         .slice()
         .reverse()
-        .map((p) => ({ id: p.id, author: "You", handle: "you", time: new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }), text: p.text, newsId: p.newsId, news: p.news, stock: p.stock, likes: 0, reposts: 0, comments: 0 }))
+        .map((p) => ({ id: p.id, author: "You", handle: "you", time: new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }), text: p.text, newsId: p.newsId, news: p.news, stock: p.stock, sentiment: p.sentiment, likes: 0, reposts: 0, comments: 0 }))
     : posts;
   const clubs = me ? books.clubs.map((c) => ({ slug: c.slug, name: c.name })) : person.clubs;
   const name = me ? (session?.name ?? "You") : person.name;
@@ -52,6 +52,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
           {[
             ["Posts", mine.length],
             ["Clubs", clubs.length],
+            ...(!me ? [["This month", `${person.month >= 0 ? "+" : "−"}${Math.abs(person.month).toFixed(1)}%`] as const] : []),
             ...(me ? [["Following", follows.length + (data.tickerFollows ?? []).length] as const] : []),
           ].map(([label, n]) => (
             <div key={label}>
@@ -174,13 +175,13 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
             </p>
           )
         ) : mine.length ? (
-          <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+          <ul className="space-y-3">
             {mine.map((p) => (
               <PostCard
                 key={p.id}
                 post={p}
                 href={`/social/post/${p.id}`}
-                actions={<PostActions postId={p.id} href={`/social/post/${p.id}`} likes={p.likes} reposts={p.reposts} replies={p.replies} targets={me ? undefined : targets} canRepost={!me} />}
+                actions={<PostActions postId={p.id} href={`/social/post/${p.id}`} likes={p.likes} reposts={p.reposts} replies={p.replies} targets={me ? undefined : targets} canRepost={!me} symbol={postTickers(p)[0]} />}
               />
             ))}
           </ul>

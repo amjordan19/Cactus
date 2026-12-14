@@ -44,6 +44,8 @@ export type MyPost = {
   repostOf?: string;
   /** A stock card attached to the post. */
   stock?: string;
+  /** Your take on the stock: bullish, bearish or neutral. */
+  sentiment?: import("./sample-feed").Sentiment;
 };
 
 /** A comment you left on a feed post (sample or your own). */
