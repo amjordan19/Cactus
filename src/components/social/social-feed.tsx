@@ -5,6 +5,10 @@ import Link from "next/link";
 import { ChevronLeft, PenLine, Search, TrendingUp } from "lucide-react";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import { moodLabel } from "./social-bits";
+import { boardRow } from "@/lib/market-board";
+import { Spark } from "@/components/portfolio/sections";
+
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 import { cn } from "@/lib/cn";
 import { useLocalData } from "@/lib/local-store";
 import { catalog, findInCatalog } from "@/lib/catalog";
@@ -108,8 +112,6 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posts, data.posts]);
 
-  const moods = moodsOf(rows);
-
   const list = (rs: Row[]) => <PostList rows={rs} targets={targets} />;
 
   const query = q.trim().replace(/^\$/, "");
@@ -187,25 +189,28 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
     const shown = base;
     body = (
       <>
-        {/* Trending: what people are posting about and how they lean. Price moves wait for the post's own page. */}
+        {/* Trending: the most talked-about stocks with today's price and line, like Home. How people lean is on each stock's Social page. */}
         <section className="mb-5" aria-label="Trending tickers">
           <h2 className="mb-2.5 flex items-center gap-1.5 text-lg font-semibold tracking-tight">
             <TrendingUp className="size-5 text-gain" /> Trending
           </h2>
           <div className="-mx-6 flex snap-x scroll-px-6 gap-2 overflow-x-auto px-6 py-0.5 [-webkit-tap-highlight-color:transparent] [scrollbar-width:none] sm:mx-0 sm:px-0.5">
-            {trending.map(([t, n]) => {
-              const mood = moods.get(t) ?? { bull: 0, bear: 0 };
+            {trending.map(([t]) => {
+              const r = boardRow(t, t);
+              const up = r.changePct >= 0;
               return (
                 <Link
                   key={t}
                   href={`/social/stock/${t}`}
-                  className={cn("flex w-28 shrink-0 snap-start flex-col rounded-2xl border px-3 py-2.5 text-left transition hover:brightness-[0.98]", moodTint(mood))}
+                  className="flex w-32 shrink-0 snap-start flex-col rounded-2xl border border-border bg-surface p-3 text-left transition-colors hover:border-border-strong"
                 >
                   <span className="text-sm font-semibold">${t}</span>
-                  <span className="mt-1 text-xs text-muted">
-                    {n} {n === 1 ? "post" : "posts"}
+                  <span className="tabular text-xs text-muted">{usd.format(r.price)}</span>
+                  <Spark values={r.spark} up={up} className="mt-2 h-7 w-full" />
+                  <span className={cn("tabular mt-1 text-xs font-semibold", up ? "text-gain" : "text-loss")}>
+                    {up ? "+" : "−"}
+                    {Math.abs(r.changePct).toFixed(2)}%
                   </span>
-                  <MoodText bull={mood.bull} bear={mood.bear} className="text-[11px]" />
                 </Link>
               );
             })}
