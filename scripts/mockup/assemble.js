@@ -38,7 +38,7 @@ const html = `<!DOCTYPE html>
 <script>
 /* Fresh start: bump FRESH to wipe every device's saved Cactus data once (Andrew asked for a clean slate, Dec 11). */
 window.__cactusMockup = true;
-(function () { var FRESH = "2026-12-11b"; try { if (localStorage.getItem("cactus.fresh") !== FRESH) {
+(function () { var FRESH = window.__cactusFresh = "2026-12-11b"; try { if (localStorage.getItem("cactus.fresh") !== FRESH) {
   Object.keys(localStorage).forEach(function (k) { if (k.indexOf("cactus.") === 0) localStorage.removeItem(k); });
   Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf("cactus.") === 0) sessionStorage.removeItem(k); });
   localStorage.setItem("cactus.fresh", FRESH); } } catch (e) {} })();
@@ -169,8 +169,33 @@ function localClubPage(key) {
   const slug = m[2].replace(/[^a-z0-9-]/g, "");
   return { title: tpl.title, body: tpl.body.split("__local").join(slug) };
 }
+// A price update publishes a new version, and open pages reload onto it. So the
+// screen you were on is kept on this device, and a reload within half an hour
+// of using the app reopens it instead of the splash.
+const WKEY = "cactus.where", SKIP_WHERE = ["welcome", "login", "redeem"];
+let firstRoute = true;
+function resumeKey() {
+  try {
+    const w = JSON.parse(localStorage.getItem(WKEY) || "null");
+    if (w && typeof w.key === "string" && Date.now() - w.t < 30 * 60000 && localStorage.getItem("cactus.session.v1")) return w.key;
+  } catch (e) {}
+  return "";
+}
+function markWhere(key) { try { localStorage.setItem(WKEY, JSON.stringify({ key: key, t: Date.now() })); } catch (e) {} }
+let lastMark = 0;
+document.addEventListener("pointerdown", () => {
+  const key = location.hash.slice(1);
+  if (key && !SKIP_WHERE.includes(key) && Date.now() - lastMark > 60000) { lastMark = Date.now(); markWhere(key); }
+}, true);
 function route() {
-  const key = location.hash.slice(1) || "welcome";
+  let key = location.hash.slice(1);
+  if (firstRoute) {
+    firstRoute = false;
+    const back = (!key || key === "welcome") && resumeKey();
+    if (back && back !== key) { key = back; try { history.replaceState(null, "", "#" + back); } catch (e) {} }
+  }
+  key = key || "welcome";
+  if (!SKIP_WHERE.includes(key)) { lastMark = Date.now(); markWhere(key); }
   const pg = PAGES[key] || newsPage(key) || localClubPage(key) || PAGES.individual;
   document.getElementById("app").innerHTML = pg.body;
   document.title = pg.title;
@@ -182,6 +207,63 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
+// Backup: what you've saved in the app (session, trades, clubs, settings) is
+// copied to your own private store on this artifact, so a new version, another
+// device or a cleared browser gets it back. The newest copy wins.
+(function () {
+  const use = window.claude && window.claude.use;
+  if (typeof use !== "function") return;
+  const LOCAL_ONLY = ["cactus.fresh", "cactus.sync", WKEY];
+  const mine = (k) => typeof k === "string" && k.indexOf("cactus.") === 0 && !LOCAL_ONLY.includes(k);
+  const P = Storage.prototype, setI = P.setItem, remI = P.removeItem;
+  let ls = null;
+  try { ls = window.localStorage; } catch (e) { return; }
+  function snap() { const o = {}; try { for (const k of Object.keys(ls)) if (mine(k)) o[k] = ls.getItem(k); } catch (e) {} return o; }
+  let ref = null, last = "", busy = false, again = false, timer = 0;
+  async function save() {
+    if (!ref) return;
+    if (busy) { again = true; return; }
+    const keys = snap(), body = JSON.stringify(keys);
+    if (body === last || body.length > 240000) return;
+    busy = true;
+    const at = Date.now();
+    try { await ref.set({ stamp: window.__cactusFresh, savedAt: at, keys: keys }); last = body; setI.call(ls, "cactus.sync", String(at)); } catch (e) {}
+    busy = false;
+    if (again) { again = false; save(); }
+  }
+  function soon() { clearTimeout(timer); timer = setTimeout(save, 400); }
+  P.setItem = function (k, v) { setI.call(this, k, v); if (this === ls && mine(k)) soon(); };
+  P.removeItem = function (k) { remI.call(this, k); if (this === ls && mine(k)) soon(); };
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
+  (async () => {
+    let db = null, uid = null;
+    try { db = await use("db"); const u = await use("user"); uid = u ? await u.id() : null; } catch (e) { return; }
+    if (!db || !uid) return;
+    const r = db.doc("data/users/" + uid + "/backup");
+    let got = null;
+    for (let i = 0; i < 3 && !got; i++) {
+      try { const x = await r.get(); if (!x.metadata || !x.metadata.fromCache) got = x; } catch (e) {}
+      if (!got) await new Promise((f) => setTimeout(f, 4000));
+    }
+    if (!got) return;
+    const d = got.exists ? got.data() : null;
+    const localAt = Number(ls.getItem("cactus.sync") || 0);
+    ref = r;
+    if (d && d.stamp === window.__cactusFresh && d.keys && typeof d.keys === "object" && Number(d.savedAt) > localAt) {
+      for (const k of Object.keys(ls)) if (mine(k)) remI.call(ls, k);
+      for (const k of Object.keys(d.keys)) if (mine(k) && typeof d.keys[k] === "string") setI.call(ls, k, d.keys[k]);
+      setI.call(ls, "cactus.sync", String(d.savedAt));
+      last = JSON.stringify(snap());
+      applyVisual(loadS());
+      const k = location.hash.slice(1);
+      if ((!k || SKIP_WHERE.includes(k)) && ls.getItem("cactus.session.v1")) location.hash = "#individual";
+      else route();
+      return;
+    }
+    if (d && d.stamp === window.__cactusFresh && d.keys) last = JSON.stringify(d.keys);
+    save();
+  })();
+})();
 }
 </script>
 </body>
