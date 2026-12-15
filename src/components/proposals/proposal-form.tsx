@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { addProposal, useLocalData } from "@/lib/local-store";
@@ -124,13 +125,15 @@ export function ProposalForm({ only }: { only?: string }) {
       <div className="max-w-lg">
         <div className="rounded-card border border-border bg-surface p-5">
           <p className="text-xs font-semibold tracking-wide text-muted uppercase">Review your proposal</p>
+          <p className="mt-1 text-sm">
+            To <span className="font-semibold">{club.name}</span>
+          </p>
           <p className="mt-2 text-xl font-semibold">
             <span className={action === "Buy" ? "text-gain" : "text-loss"}>{action}</span> {n} {stock.symbol}
           </p>
           <p className="text-sm text-muted">{stock.name}</p>
           <dl className="mt-4 space-y-2 text-sm">
             {[
-              ["Club", club.name],
               ["Price", usd.format(stock.price)],
               [action === "Buy" ? "Estimated cost" : "Estimated proceeds", usd.format(total)],
               [action === "Buy" ? "Cash left after" : "Shares left after", action === "Buy" ? usd.format(club.cash - total) : String(held - n)],
@@ -177,25 +180,45 @@ export function ProposalForm({ only }: { only?: string }) {
         window.scrollTo(0, 0);
       }}
     >
-      {clubs.length > 1 && (
-        <label className="block text-sm font-medium">
-          Club
-          <select
-            value={slug}
-            onChange={(e) => {
-              setSlug(e.target.value);
-              setAction("Buy");
-              setShares("1");
-            }}
-            className={field}
-          >
-            {clubs.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+      {!only && (
+        <fieldset>
+          <legend className="text-sm font-medium">Club</legend>
+          <div className="mt-1.5 space-y-2">
+            {clubs.map((c) => {
+              const on = c.slug === club.slug;
+              return (
+                <button
+                  key={c.slug}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    if (on) return;
+                    setSlug(c.slug);
+                    setAction("Buy");
+                    setShares("1");
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors",
+                    on ? "border-accent bg-accent/5 ring-1 ring-accent" : "border-border bg-surface hover:bg-surface-raised",
+                  )}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold">{c.name}</span>
+                    <span className="tabular block text-xs text-muted">Can spend {usd.format(c.spendable)}</span>
+                  </span>
+                  <span
+                    className={cn(
+                      "flex size-5 shrink-0 items-center justify-center rounded-full border",
+                      on ? "border-accent bg-accent text-accent-foreground" : "border-border-strong",
+                    )}
+                  >
+                    {on && <Check className="size-3.5" strokeWidth={3} />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
       )}
       <div className="inline-flex rounded-full bg-surface-raised p-1">
         {(["Buy", "Sell"] as const).map((a) => (
