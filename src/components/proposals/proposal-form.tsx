@@ -258,13 +258,13 @@ export function ProposalForm({ only }: { only?: string }) {
           <span>Estimated {action === "Buy" ? "cost" : "proceeds"}</span>
           <span className="tabular">{usd.format(total)}</span>
         </div>
-        <div className="mt-1 flex justify-between text-xs text-muted">
-          <span>
+        <div className="mt-1 flex justify-between gap-3 text-xs text-muted">
+          <span className="min-w-0">
             {action === "Buy"
               ? `Can spend ${usd.format(club.spendable)}${club.reservePct ? ` (${Math.round(club.reservePct * 100)}% kept in reserve)` : ""}`
               : `Club owns ${held} ${stock?.symbol ?? ""}`}
           </span>
-          <span>Needs {barLabel(club.bar).toLowerCase()}</span>
+          <span className="shrink-0 whitespace-nowrap">Needs {barLabel(club.bar).toLowerCase()}</span>
         </div>
         {over && (
           <p className="mt-2 text-xs font-semibold text-loss">

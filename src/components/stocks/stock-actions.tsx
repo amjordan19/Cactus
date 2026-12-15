@@ -196,7 +196,7 @@ export function TradeSheet({
               <dt>{buy ? "Estimated cost" : "Estimated credit"}</dt>
               <dd className="tabular">{usd.format(total)}</dd>
             </div>
-            <div className="flex justify-between text-xs text-muted">
+            <div className="flex justify-between gap-3 text-xs text-muted">
               <dt>{buy ? `Buying power ${usd.format(cash)}` : `You own ${owned}`}</dt>
               <dd>
                 <button type="button" onClick={() => setShares(String(max))} className="font-semibold hover:text-foreground">
