@@ -100,7 +100,7 @@ export function TradeBar({ symbol, name, price }: { symbol: string; name: string
   );
 }
 
-function TradeSheet({
+export function TradeSheet({
   side,
   symbol,
   name,
