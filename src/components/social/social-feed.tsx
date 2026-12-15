@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, PenLine, Search, TrendingUp } from "lucide-react";
 import { StockLogo } from "@/components/stocks/stock-logo";
+import { MoodRing } from "./social-bits";
 import { cn } from "@/lib/cn";
 import { useLocalData } from "@/lib/local-store";
 import { catalog, findInCatalog } from "@/lib/catalog";
@@ -202,19 +203,16 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
                   href={`/social/stock/${t}`}
                   className="flex w-28 shrink-0 snap-start flex-col rounded-2xl border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:border-border-strong"
                 >
-                  <span className="text-sm font-semibold">${t}</span>
-                  <span className="text-xs text-muted">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">${t}</span>
+                    <MoodRing bull={mood.bull} bear={mood.bear} size={24} />
+                  </span>
+                  <span className="mt-1 text-xs text-muted">
                     {n} {n === 1 ? "post" : "posts"}
                   </span>
-                  <span className="mt-2 flex h-1 overflow-hidden rounded-full bg-surface-raised" aria-hidden>
-                    {takes > 0 && (
-                      <>
-                        <span className="bg-gain" style={{ width: `${bullPct}%` }} />
-                        <span className="flex-1 bg-loss" />
-                      </>
-                    )}
+                  <span className={cn("text-[11px] font-semibold", bullPct === null ? "text-subtle" : bullPct >= 50 ? "text-gain" : "text-loss")}>
+                    {bullPct === null ? "No takes yet" : bullPct >= 50 ? `${bullPct}% bullish` : `${100 - bullPct}% bearish`}
                   </span>
-                  <span className="mt-1 text-[11px] text-muted">{bullPct === null ? "No takes yet" : `${bullPct}% bullish`}</span>
                 </Link>
               );
             })}
@@ -287,7 +285,8 @@ const tones = ["bg-navy", "bg-[#2F6B4F]", "bg-[#8A3A50]", "bg-[#3D4F8F]", "bg-[#
 export function Avatar({ name, size = "size-10" }: { name: string; size?: string }) {
   const tone = tones[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % tones.length];
   return (
-    <span className={cn("flex shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white", size, tone)}>
+    // The letter's size comes with `size` when given (e.g. "size-20 text-2xl"); small otherwise.
+    <span className={cn("flex shrink-0 items-center justify-center rounded-full font-semibold text-white", !/\btext-/.test(size) && "text-sm", size, tone)}>
       {name[0]}
     </span>
   );
@@ -322,15 +321,10 @@ export function StockFeed({ symbol, posts, targets }: { symbol: string; posts: F
           <span className="font-semibold tabular-nums">{rows.length}</span> <span className="text-muted">{rows.length === 1 ? "post" : "posts"}</span>
         </span>
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="flex h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-surface-raised" aria-hidden>
-            {takes > 0 && (
-              <>
-                <span className="bg-gain" style={{ width: `${bullPct}%` }} />
-                <span className="flex-1 bg-loss" />
-              </>
-            )}
+          <MoodRing bull={mood.bull} bear={mood.bear} size={34} />
+          <span className={cn("font-semibold", bullPct === null ? "text-subtle" : bullPct >= 50 ? "text-gain" : "text-loss")}>
+            {bullPct === null ? "No takes yet" : bullPct >= 50 ? `${bullPct}% bullish` : `${100 - bullPct}% bearish`}
           </span>
-          <span className="shrink-0 text-muted">{bullPct === null ? "No takes yet" : `${bullPct}% bullish`}</span>
         </span>
         <Link href={`/stocks/${symbol}`} className="shrink-0 font-semibold hover:underline">
           Stock
