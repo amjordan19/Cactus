@@ -3,7 +3,8 @@ const ROOT = path.resolve(__dirname, '../..');
 const OUT = process.env.MOCKUP_OUT || path.join(ROOT, '.mockup');
 const { chromium } = require('playwright');
 const fs = require('fs');
-const sections = ['trading','chat','visual','profile','security'];
+// Keep in step with the slugs in src/lib/settings-sections.ts.
+const sections = ['notifications','display','profile','security'];
 const routes = { individual: '/individual', clubs: '/clubs', proposals: '/proposals', social: '/social', notifications: '/notifications', prefs: '/settings' };
 for (const s of sections) routes['prefs-' + s] = '/settings/' + s;
 for (const c of ['weekend-ledger','dorm-room-fund','sunday-brunch']) { routes['club-' + c] = '/clubs/' + c; routes['propose-' + c] = '/clubs/' + c + '/propose'; routes['clubset-' + c] = '/clubs/' + c + '/settings'; }
