@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, PenLine, Search, TrendingUp } from "lucide-react";
+import { ChevronLeft, Minus, PenLine, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import { moodLabel } from "./social-bits";
 import { boardRow } from "@/lib/market-board";
@@ -297,31 +297,56 @@ export function Avatar({ name, size = "size-10" }: { name: string; size?: string
 export function StockFeed({ symbol, posts, targets }: { symbol: string; posts: FeedPost[]; targets: Target[] }) {
   const rows = useRows(posts).filter((r) => postTickers(r.post).includes(symbol));
   const mood = moodsOf(rows).get(symbol) ?? { bull: 0, bear: 0 };
+  const lean = moodLabel(mood.bull, mood.bear);
   const name = findInCatalog(symbol)?.name;
+  const quote = boardRow(symbol, symbol);
+  const quoteUp = quote.changePct >= 0;
   return (
     <div className="max-w-2xl pb-16">
       <Link href="/social" className="-ml-1 mb-5 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
         <ChevronLeft className="size-4" /> Social
       </Link>
-      <header className="mb-6 flex items-center gap-3">
+      <header className="flex items-center gap-3">
         <StockLogo symbol={symbol} className="size-12" />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold tracking-tight">${symbol}</h1>
           {name && <p className="truncate text-sm text-muted">{name}</p>}
         </div>
-        <FollowTicker symbol={symbol} />
+        <div className="text-right">
+          <p className="tabular text-xl font-semibold tracking-tight">{usd.format(quote.price)}</p>
+          <p className={cn("tabular text-sm font-semibold", quoteUp ? "text-gain" : "text-loss")}>
+            {quoteUp ? "+" : "\u2212"}
+            {Math.abs(quote.changePct).toFixed(2)}% today
+          </p>
+        </div>
       </header>
 
-      <div className={cn("mb-5 flex items-center gap-4 rounded-card border px-4 py-3 text-sm", moodTint(mood))}>
-        <span>
-          <span className="font-semibold tabular-nums">{rows.length}</span> <span className="text-muted">{rows.length === 1 ? "post" : "posts"}</span>
-        </span>
-        <span className="flex min-w-0 flex-1 items-center gap-2">
-          <MoodText bull={mood.bull} bear={mood.bear} />
-        </span>
-        <Link href={`/stocks/${symbol}`} className="shrink-0 font-semibold hover:underline">
-          Stock
+      <div className="mt-4 flex gap-2">
+        <FollowTicker symbol={symbol} className="flex-1 justify-center py-2.5" />
+        <Link href={`/stocks/${symbol}`} className="flex-1 rounded-full border border-border py-2.5 text-center text-sm font-semibold hover:bg-surface-raised">
+          View stock
         </Link>
+      </div>
+
+      {/* How people lean: just the side that's ahead, from posts that picked one. */}
+      <div className="mt-5 flex items-center gap-3 border-t border-border py-3.5">
+        <span
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-full",
+            !lean ? "bg-surface-raised text-subtle" : lean.bullish ? "bg-gain/10 text-gain" : "bg-loss/10 text-loss",
+          )}
+        >
+          {!lean ? <Minus className="size-5" /> : lean.bullish ? <TrendingUp className="size-5" /> : <TrendingDown className="size-5" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className={cn("text-[15px] font-semibold", !lean ? "text-muted" : lean.bullish ? "text-gain" : "text-loss")}>
+            {lean ? lean.text.replace("bullish", "Bullish").replace("bearish", "Bearish") : "No takes yet"}
+          </p>
+          <p className="text-xs text-muted">
+            {lean ? `From ${mood.bull + mood.bear} ${mood.bull + mood.bear === 1 ? "take" : "takes"} · ` : ""}
+            {rows.length} {rows.length === 1 ? "post" : "posts"}
+          </p>
+        </div>
       </div>
 
       {rows.length ? (
@@ -338,21 +363,4 @@ export function StockFeed({ symbol, posts, targets }: { symbol: string; posts: F
       </Link>
     </div>
   );
-}
-
-/** "67% bearish" in the winning side's color, or "No takes yet". */
-function MoodText({ bull, bear, className }: { bull: number; bear: number; className?: string }) {
-  const m = moodLabel(bull, bear);
-  return (
-    <span className={cn("font-semibold", m ? (m.bullish ? "text-gain" : "text-loss") : "text-subtle", className)}>{m ? m.text : "No takes yet"}</span>
-  );
-}
-
-/** A soft gradient in the leading side's color: green when bullish leads, red when bearish does. Plain with no takes. */
-function moodTint({ bull, bear }: { bull: number; bear: number }) {
-  const m = moodLabel(bull, bear);
-  if (!m) return "border-border bg-surface";
-  return m.bullish
-    ? "border-gain/25 bg-linear-to-br from-gain/15 via-gain/5 to-surface"
-    : "border-loss/25 bg-linear-to-br from-loss/15 via-loss/5 to-surface";
 }
