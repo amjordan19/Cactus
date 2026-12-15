@@ -93,6 +93,16 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
             </section>
           )}
           <section>
+            <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : undefined}>News about {s.symbol}</SectionTitle>
+            {stockNews.length ? (
+              <NewsList items={stockNews} />
+            ) : (
+              <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">
+                No recent stories name {s.symbol}.
+              </p>
+            )}
+          </section>
+          <section>
             <SectionTitle aside={<Island name="FollowTicker" props={{ symbol: s.symbol, className: "px-3 py-1 text-xs" }} />}>
               Posts about {s.symbol}
             </SectionTitle>
@@ -115,16 +125,6 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
             ) : (
               <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">
                 No posts about {s.symbol} yet. Follow it to see new ones in your Social feed.
-              </p>
-            )}
-          </section>
-          <section>
-            <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : undefined}>News about {s.symbol}</SectionTitle>
-            {stockNews.length ? (
-              <NewsList items={stockNews} />
-            ) : (
-              <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">
-                No recent stories name {s.symbol}.
               </p>
             )}
           </section>
