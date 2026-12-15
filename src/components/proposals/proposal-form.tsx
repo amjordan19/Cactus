@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { addProposal, useLocalData } from "@/lib/local-store";
@@ -82,9 +83,20 @@ export function ProposalForm({ only }: { only?: string }) {
 
   if (!clubs.length)
     return (
-      <p className="max-w-lg rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
-        Join or start a club to propose trades.
-      </p>
+      <div className="max-w-lg rounded-card border border-dashed border-border px-5 py-8 text-center">
+        <p className="text-sm font-semibold">You&apos;re not in a club yet</p>
+        <p className="mt-1 text-sm text-muted">
+          Start or join one to propose {draft?.symbol ? `${draft.symbol} and other trades` : "trades"} for your club to vote on.
+        </p>
+        <div className="mx-auto mt-5 grid max-w-xs grid-cols-2 gap-2">
+          <Link href="/clubs/new" className="rounded-full bg-accent py-2.5 text-sm font-semibold text-accent-foreground">
+            Start a club
+          </Link>
+          <Link href="/clubs/join" className="rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised">
+            Join a club
+          </Link>
+        </div>
+      </div>
     );
 
   const club = clubs.find((c) => c.slug === slug) ?? clubs[0];

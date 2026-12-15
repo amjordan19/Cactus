@@ -73,18 +73,16 @@ export function TradeBar({ symbol, name, price }: { symbol: string; name: string
           Sell
         </button>
       </div>
-      {books.clubs.length > 0 && (
-        <button
-          type="button"
-          onClick={() => {
-            saveDraft({ symbol, action: "Buy" });
-            router.push("/proposals/new");
-          }}
-          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised"
-        >
-          <Users className="size-4" /> Propose to a club
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => {
+          saveDraft({ symbol, action: "Buy" });
+          router.push("/proposals/new");
+        }}
+        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised"
+      >
+        <Users className="size-4" /> Propose to a club
+      </button>
       {side && (
         <TradeSheet
           side={side}

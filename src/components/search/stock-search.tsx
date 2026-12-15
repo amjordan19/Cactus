@@ -64,18 +64,16 @@ export function StockSearch({ known }: { known: Hit[] }) {
           >
             Buy {peek}
           </button>
-          {books.clubs.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                saveDraft({ symbol: peek, action: "Buy" });
-                router.push("/proposals/new");
-              }}
-              className="flex w-full items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised"
-            >
-              <Users className="size-4" /> Propose to a club
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              saveDraft({ symbol: peek, action: "Buy" });
+              router.push("/proposals/new");
+            }}
+            className="flex w-full items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised"
+          >
+            <Users className="size-4" /> Propose to a club
+          </button>
         </StockPeek>
       )}
       {buying && (
