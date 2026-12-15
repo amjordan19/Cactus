@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, PenLine, Search, TrendingUp } from "lucide-react";
 import { StockLogo } from "@/components/stocks/stock-logo";
-import { MoodRing } from "./social-bits";
+import { moodLabel } from "./social-bits";
 import { cn } from "@/lib/cn";
 import { useLocalData } from "@/lib/local-store";
 import { catalog, findInCatalog } from "@/lib/catalog";
@@ -195,24 +195,17 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
           <div className="-mx-6 flex snap-x scroll-px-6 gap-2 overflow-x-auto px-6 py-0.5 [-webkit-tap-highlight-color:transparent] [scrollbar-width:none] sm:mx-0 sm:px-0.5">
             {trending.map(([t, n]) => {
               const mood = moods.get(t) ?? { bull: 0, bear: 0 };
-              const takes = mood.bull + mood.bear;
-              const bullPct = takes ? Math.round((mood.bull / takes) * 100) : null;
               return (
                 <Link
                   key={t}
                   href={`/social/stock/${t}`}
-                  className="flex w-28 shrink-0 snap-start flex-col rounded-2xl border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:border-border-strong"
+                  className={cn("flex w-28 shrink-0 snap-start flex-col rounded-2xl border px-3 py-2.5 text-left transition hover:brightness-[0.98]", moodTint(mood))}
                 >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold">${t}</span>
-                    <MoodRing bull={mood.bull} bear={mood.bear} size={24} />
-                  </span>
+                  <span className="text-sm font-semibold">${t}</span>
                   <span className="mt-1 text-xs text-muted">
                     {n} {n === 1 ? "post" : "posts"}
                   </span>
-                  <span className={cn("text-[11px] font-semibold", bullPct === null ? "text-subtle" : bullPct >= 50 ? "text-gain" : "text-loss")}>
-                    {bullPct === null ? "No takes yet" : bullPct >= 50 ? `${bullPct}% bullish` : `${100 - bullPct}% bearish`}
-                  </span>
+                  <MoodText bull={mood.bull} bear={mood.bear} className="text-[11px]" />
                 </Link>
               );
             })}
@@ -299,8 +292,6 @@ export function Avatar({ name, size = "size-10" }: { name: string; size?: string
 export function StockFeed({ symbol, posts, targets }: { symbol: string; posts: FeedPost[]; targets: Target[] }) {
   const rows = useRows(posts).filter((r) => postTickers(r.post).includes(symbol));
   const mood = moodsOf(rows).get(symbol) ?? { bull: 0, bear: 0 };
-  const takes = mood.bull + mood.bear;
-  const bullPct = takes ? Math.round((mood.bull / takes) * 100) : null;
   const name = findInCatalog(symbol)?.name;
   return (
     <div className="max-w-2xl pb-16">
@@ -316,15 +307,12 @@ export function StockFeed({ symbol, posts, targets }: { symbol: string; posts: F
         <FollowTicker symbol={symbol} />
       </header>
 
-      <div className="mb-5 flex items-center gap-4 rounded-card border border-border bg-surface px-4 py-3 text-sm">
+      <div className={cn("mb-5 flex items-center gap-4 rounded-card border px-4 py-3 text-sm", moodTint(mood))}>
         <span>
           <span className="font-semibold tabular-nums">{rows.length}</span> <span className="text-muted">{rows.length === 1 ? "post" : "posts"}</span>
         </span>
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          <MoodRing bull={mood.bull} bear={mood.bear} size={34} />
-          <span className={cn("font-semibold", bullPct === null ? "text-subtle" : bullPct >= 50 ? "text-gain" : "text-loss")}>
-            {bullPct === null ? "No takes yet" : bullPct >= 50 ? `${bullPct}% bullish` : `${100 - bullPct}% bearish`}
-          </span>
+          <MoodText bull={mood.bull} bear={mood.bear} />
         </span>
         <Link href={`/stocks/${symbol}`} className="shrink-0 font-semibold hover:underline">
           Stock
@@ -345,4 +333,21 @@ export function StockFeed({ symbol, posts, targets }: { symbol: string; posts: F
       </Link>
     </div>
   );
+}
+
+/** "67% bearish" in the winning side's color, or "No takes yet". */
+function MoodText({ bull, bear, className }: { bull: number; bear: number; className?: string }) {
+  const m = moodLabel(bull, bear);
+  return (
+    <span className={cn("font-semibold", m ? (m.bullish ? "text-gain" : "text-loss") : "text-subtle", className)}>{m ? m.text : "No takes yet"}</span>
+  );
+}
+
+/** A soft gradient in the leading side's color: green when bullish leads, red when bearish does. Plain with no takes. */
+function moodTint({ bull, bear }: { bull: number; bear: number }) {
+  const m = moodLabel(bull, bear);
+  if (!m) return "border-border bg-surface";
+  return m.bullish
+    ? "border-gain/25 bg-linear-to-br from-gain/15 via-gain/5 to-surface"
+    : "border-loss/25 bg-linear-to-br from-loss/15 via-loss/5 to-surface";
 }

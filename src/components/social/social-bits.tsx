@@ -70,44 +70,10 @@ export function SentimentPicker({ value, onChange }: { value?: Sentiment; onChan
   );
 }
 
-/**
- * How people lean on a stock, as a small ring: green for the bullish share,
- * red for the bearish rest, grey when nobody has picked a side yet.
- * With `label`, the bullish percent sits in the middle.
- */
-export function MoodRing({ bull, bear, size = 22, label = false }: { bull: number; bear: number; size?: number; label?: boolean }) {
+/** The side that's ahead and its share, e.g. "67% bearish"; null when nobody has picked a side. */
+export function moodLabel(bull: number, bear: number) {
   const takes = bull + bear;
-  const share = takes ? bull / takes : 0;
-  const r = 15.5;
-  const c = 2 * Math.PI * r;
-  // A small gap between the two colors when both are there.
-  const gap = takes && bull && bear ? 6 : 0; // round caps eat 4 of it
-  const green = Math.max(0, share * c - gap);
-  const red = Math.max(0, (1 - share) * c - gap);
-  return (
-    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 36 36" className="size-full -rotate-90" aria-hidden="true">
-        <circle cx="18" cy="18" r={r} fill="none" stroke="var(--surface-raised)" strokeWidth="4" />
-        {takes > 0 && bull > 0 && (
-          <circle cx="18" cy="18" r={r} fill="none" stroke="var(--gain)" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${green} ${c}`} strokeDashoffset={-gap / 2} />
-        )}
-        {takes > 0 && bear > 0 && (
-          <circle
-            cx="18"
-            cy="18"
-            r={r}
-            fill="none"
-            stroke="var(--loss)"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeDasharray={`${red} ${c}`}
-            strokeDashoffset={-(share * c + gap / 2)}
-          />
-        )}
-      </svg>
-      {label && takes > 0 && (
-        <span className="absolute text-[11px] font-bold tabular-nums">{Math.round(share * 100)}%</span>
-      )}
-    </span>
-  );
+  if (!takes) return null;
+  const bullish = bull >= bear;
+  return { bullish, text: `${Math.round(((bullish ? bull : bear) / takes) * 100)}% ${bullish ? "bullish" : "bearish"}` };
 }
