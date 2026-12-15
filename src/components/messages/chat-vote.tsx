@@ -61,7 +61,7 @@ export function ChatVote({
   p: VoteCardProposal;
   members: number;
   showClub?: boolean;
-  /** The club's slug: when given, members under the club's ownership minimum can't vote. */
+  /** The club's slug: when given, members under the club's stake to vote can't vote. */
   slug?: string;
 }) {
   const book = useBooks().get(slug ?? "");

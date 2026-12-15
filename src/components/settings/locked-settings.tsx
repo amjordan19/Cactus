@@ -9,6 +9,7 @@ import { clubSettingsKey, readSaved } from "@/lib/settings-store";
 import { addProposal, useLocalData } from "@/lib/local-store";
 import { othersVotes, useNow } from "@/lib/vote-sim";
 import { settingsChangeNeeded, valueLabel } from "@/lib/club-rules";
+import { minStakeToVote, useBooks } from "@/lib/books";
 
 type Values = Record<string, string>;
 
@@ -37,6 +38,8 @@ export function LockedSettings({
   const [values, setValues] = useState<Values>({});
   const data = useLocalData();
   const now = useNow();
+  // Clubs made on this device aren't known at build time: count members from the device.
+  const members = useBooks().get(club.slug)?.members.length || club.members;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setValues(readSaved(key));
@@ -72,7 +75,7 @@ export function LockedSettings({
                   key={s.id}
                   s={s}
                   values={values}
-                  club={club}
+                  club={{ ...club, members }}
                   pending={pending.has(s.id)}
                 />
               ))}
@@ -123,9 +126,15 @@ function Row({
           {s.description && (
             <p className="mt-0.5 text-sm text-muted">{s.description}</p>
           )}
-          <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold">
+          <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm font-semibold">
             <Lock className="size-3.5 shrink-0 text-subtle" />
             {currentLabel}
+            {s.id === "club.stakeToVote" && current !== "0" && club.members > 0 && (
+              <span className="font-normal text-muted">
+                ({(minStakeToVote(club.slug, club.members) * 100).toFixed(1)}% in this club)
+              </span>
+            )}
+            {current === s.default && <span className="rounded-full bg-surface-raised px-2 py-0.5 text-[11px] font-semibold text-muted">Default</span>}
           </p>
         </div>
         {step === "view" &&

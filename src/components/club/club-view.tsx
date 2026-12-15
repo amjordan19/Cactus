@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, Copy, LogOut, MessageCircle, Plus, Settings, UserPlus, X } from "lucide-react";
 import { bookValue, minStakeToVote, useBooks } from "@/lib/books";
+import { quote } from "@/lib/holdings";
 import { addInvite, leaveClub } from "@/lib/local-store";
 import { sampleVotes } from "@/lib/sample-chats";
 import { handleFor } from "@/lib/people";
@@ -182,9 +183,31 @@ export function ClubView({ slug }: { slug: string }) {
           ) : (
             <div>
               <p className="text-sm text-muted">
-                You&apos;ll stop seeing its votes and chat. Your share, about{" "}
-                {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(bookValue(club).total * club.share)}, goes back to your buying power.
+                You take your {pct(club.share)} stake out of everything. Your share of each stock is sold at the next
+                trade, and you get the same share of club cash. It all goes to your buying power.
               </p>
+              <ul className="mt-4 divide-y divide-border rounded-xl border border-border text-sm">
+                {club.holdings.map((h) => {
+                  const q = quote(h);
+                  return (
+                    <li key={h.symbol} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                      <span>
+                        Sell {+(h.shares * club.share).toFixed(4)} {h.symbol}
+                      </span>
+                      <span className="tabular-nums">{usd(q.value * club.share)}</span>
+                    </li>
+                  );
+                })}
+                <li className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <span>{pct(club.share)} of club cash</span>
+                  <span className="tabular-nums">{usd(club.cash * club.share)}</span>
+                </li>
+                <li className="flex items-center justify-between gap-3 px-4 py-2.5 font-semibold">
+                  <span>You get about</span>
+                  <span className="tabular-nums">{usd(bookValue(club).total * club.share)}</span>
+                </li>
+              </ul>
+              <p className="mt-3 text-xs text-subtle">You&apos;ll stop seeing its votes and chat. Everyone else keeps the same stake.</p>
               <div className="mt-5 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setSheet(null)} className="rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised">
                   Stay

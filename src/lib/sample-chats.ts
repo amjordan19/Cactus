@@ -81,7 +81,7 @@ const sampleSettingVotes: Record<string, VoteCardProposal[]> = {
       change: {
         club: "dorm-room-fund",
         settingId: "club.votingTime",
-        label: "Voting time",
+        label: "Time to vote",
         from: "30 minutes",
         to: "1 hour",
         value: "1h",

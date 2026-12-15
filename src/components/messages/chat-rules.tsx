@@ -12,7 +12,7 @@ export function ChatRules({ slug }: { slug: string }) {
   useEffect(() => {
     // Saved settings live in the browser, so read them after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHide(readSaved(clubSettingsKey(slug))["club.chat.proposals"] === "no");
+    setHide(readSaved(clubSettingsKey(slug))["club.chat.proposals"] === "off");
   }, [slug]);
   if (!hide) return null;
   return <style>{`[data-conv="${slug}"] [data-chat-event]{display:none}`}</style>;

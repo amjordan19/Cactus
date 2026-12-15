@@ -334,7 +334,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
           <span className="text-muted"> of the club</span>
         </p>
         <p className={cn("mt-1 text-xs", amount > 0 && stake < min ? "text-loss" : "text-muted")}>
-          Voting needs {pct(min)} (club rule: ownership needed to vote). Put in at least {money(minAmount)} to vote.
+          Voting needs {pct(min)} (club rule: stake to vote). Put in at least {money(minAmount)} to vote.
         </p>
       </div>
 

@@ -10,12 +10,10 @@ export function yesNeeded(rule: string | undefined, members: number) {
 
 /**
  * Yes votes needed to change a club setting, from the club's own
- * "Settings changes" rule and its approval percentage.
+ * "Big decisions" rule and its approval percentage.
  */
 export function settingsChangeNeeded(values: Record<string, string>, members: number) {
-  const rule = values["club.settingsChanges"] ?? "match-proposal";
-  if (rule === "unanimous") return members;
-  if (rule === "any" || rule === "admins") return Math.floor(members / 2) + 1;
+  if (values["club.bigDecisions"] === "unanimous") return members;
   return yesNeeded(values["club.approval"] ?? "75", members);
 }
 

@@ -41,140 +41,101 @@ const c = (value: string, label: string, application?: boolean): Choice => ({
   application,
 });
 
-/** n is the number of members in the club. */
-const stakeChoices = [
-  c("n-over-3", "Based on club size"),
-  c("0", "None"),
-  c("5", "5%"),
-  c("10", "10%"),
-  c("15", "15%"),
-  c("20", "20%"),
-  c("25", "25%"),
-  c("30", "30%"),
-  c("33", "33%"),
-  c("n-over-2", "Based on club size, higher"),
-  c("n-over-4", "Based on club size, lower"),
-];
-
-const memberVoteChoices = () => [
-  c("match-proposal", "Same as proposals"),
-  c("unanimous", "Unanimous vote"),
-  c("any", "Any yes votes"),
-  c("admins", "Admins decide"),
-];
-
-const profanity: Setting = {
-  id: "profanity",
-  label: "Profanity filter",
-  choices: [c("on", "On"), c("off", "Off")],
-  default: "on",
-};
-
 /* ---------------------------------------------------------------- Club */
 
+/**
+ * Club rules, simplified (Andrew, Dec 15). Words used everywhere: member,
+ * proposal, vote, skip (not "abstain"), stake, equal share (100% / members),
+ * club cash, cash reserve. Every member is equal: there are no admins.
+ * Options trading is left out until options exist.
+ */
 export const clubVoting: SettingsCard[] = [
   {
     settings: [
       {
         id: "club.approval",
-        label: "Votes needed to pass",
+        label: "Votes to pass",
         description: "Share of votes that must be yes.",
         choices: [
-          c("75", "75%"),
           c("majority", "Majority"),
-          c("unanimous", "Unanimous"),
-          ...["55", "60", "65", "70", "80", "85", "90", "95"].map((p) => c(p, `${p}%`)),
+          c("60", "60%"),
+          c("75", "75%"),
+          c("90", "90%"),
+          c("unanimous", "Everyone"),
         ],
         default: "75",
       },
       {
         id: "club.abstains",
-        label: "If someone doesn't vote",
+        label: "Skipped votes",
+        description: "How a skipped vote is counted.",
         choices: [
-          c("removed", "Not counted"),
-          c("yes", "Counts as yes"),
-          c("no", "Counts as no"),
-          c("hybrid", "Each member chooses"),
+          c("removed", "Left out"),
+          c("yes", "Count as yes"),
+          c("no", "Count as no"),
         ],
         default: "removed",
+        // Rules for us (not shown): a member can tap Skip, and anyone who hasn't voted when time runs out counts as skipped.
       },
       {
         id: "club.votingTime",
-        label: "Voting time",
-        description: "How long a vote stays open.",
+        label: "Time to vote",
+        description: "How long members have to vote.",
         choices: [
-          c("30m", "30 minutes"),
-          c("5m", "5 minutes"),
-          c("10m", "10 minutes"),
           c("15m", "15 minutes"),
-          c("20m", "20 minutes"),
-          c("25m", "25 minutes"),
-          c("45m", "45 minutes"),
+          c("30m", "30 minutes"),
           c("1h", "1 hour"),
           c("custom", "Custom"),
         ],
         default: "30m",
         customDuration: { choice: "custom", maxHours: 24 },
+        // Rules for us (not shown): real time, nights and weekends too. A trade that passes after hours fills at the next trade.
       },
       {
         id: "club.stakeToVote",
-        label: "Ownership needed to vote",
-        description: "How much of the club a member must own.",
-        choices: stakeChoices,
+        label: "Stake to vote",
+        description: "The smallest stake a member needs to vote.",
+        choices: [
+          c("0", "None"),
+          c("n-over-4", "A quarter of an equal share"),
+          c("n-over-3", "A third of an equal share"),
+          c("n-over-2", "Half an equal share"),
+        ],
         default: "n-over-3",
       },
       {
-        id: "club.votingPeriod",
-        label: "When a vote ends",
-        choices: [
-          c("early", "When decided"),
-          c("everyone", "When everyone has voted"),
-          c("timed", "When time runs out"),
-        ],
-        default: "early",
+        id: "club.endEarly",
+        label: "End votes early",
+        description: "Close a vote as soon as the result can't change.",
+        choices: [c("on", "On"), c("off", "Off")],
+        default: "on",
       },
       {
         id: "club.cancellation",
         label: "Canceling a proposal",
+        description: "When the proposer can take it back.",
         choices: [
-          c("none", "Not allowed"),
-          c("anytime", "Anytime"),
-          c("no-votes", "Before any votes"),
-          c("after-suggestion", "After a suggestion"),
+          c("none", "Never"),
+          c("no-votes", "Before anyone votes"),
+          c("anytime", "Anytime before it closes"),
         ],
         default: "none",
       },
       {
-        id: "club.suggestions",
-        label: "Suggestions",
-        choices: [
-          c("1-per-proposal", "1 per proposal"),
-          c("off", "Off"),
-          c("1-per-week", "1 a week"),
-          c("1-per-day", "1 a day"),
-        ],
-        default: "1-per-proposal",
-      },
-      {
-        id: "club.autoAbstain",
+        id: "club.awayMode",
         label: "Away mode",
-        description: "Members can set times they're away and skip votes.",
-        choices: [
-          c("anytime", "On"),
-          c("off", "Off"),
-          c("12h", "12 hours notice"),
-          c("1d", "1 day notice"),
-        ],
-        default: "anytime",
+        description: "Members set away hours 12 hours ahead. Votes then count as skipped.",
+        choices: [c("on", "On"), c("off", "Off")],
+        default: "on",
       },
       {
-        id: "club.abstainPenalty",
-        label: "Missing too many votes",
+        id: "club.proposalLimit",
+        label: "Proposal limit",
+        description: "How many proposals each member can make.",
         choices: [
-          c("none", "Nothing happens"),
-          c("no-vote-1w", "No voting for 1 week"),
-          c("no-propose-1w", "No proposing for 1 week"),
-          c("expulsion-proposal", "Vote to remove"),
+          c("none", "No limit"),
+          c("1-day", "1 a day per member"),
+          c("3-day", "3 a day per member"),
         ],
         default: "none",
       },
@@ -182,192 +143,73 @@ export const clubVoting: SettingsCard[] = [
   },
 ];
 
-export const clubPurchasing: SettingsCard[] = [
+export const clubMembers: SettingsCard[] = [
   {
     settings: [
-      {
-        id: "club.submission",
-        label: "Placing the trade",
-        description: "After a proposal passes.",
-        choices: [
-          c("automatic", "Automatically"),
-          c("creator", "Proposer places it"),
-          c("admin", "Admin places it"),
-        ],
-        default: "automatic",
-      },
-      {
-        id: "club.priceFluctuation",
-        label: "Price wiggle room",
-        description: "How far the price can move from the proposal.",
-        choices: [
-          c("proposal-limits", "Set in each proposal"),
-          c("1", "Within 1%"),
-          c("2", "Within 2%"),
-          c("3", "Within 3%"),
-          c("none", "Exact price only"),
-        ],
-        default: "proposal-limits",
-      },
-      {
-        id: "club.proposalLimitUser",
-        label: "Proposals per member",
-        choices: [
-          c("none", "No limit"),
-          c("1-day", "1 a day"),
-          c("3-day", "3 a day"),
-          c("user", "Each member picks"),
-        ],
-        default: "none",
-      },
-      {
-        id: "club.proposalLimitClub",
-        label: "Proposals per club",
-        choices: [
-          c("none", "No limit"),
-          c("10-day", "10 a day"),
-          c("50-week", "50 a week"),
-          c("n", "1 per member"),
-          c("2n", "2 per member"),
-          c("5n", "5 per member"),
-        ],
-        default: "none",
-      },
-      {
-        id: "club.options",
-        label: "Options trading",
-        choices: [
-          c("off", "Off"),
-          c("level1", "Calls and puts", true),
-          c("level2", "Spreads", true),
-        ],
-        default: "off",
-      },
-    ],
-  },
-];
-
-export const clubGeneral: SettingsCard[] = [
-  {
-    settings: [
-      {
-        id: "club.cashMaintenance",
-        label: "Cash to keep",
-        description: "Share of the club kept as cash.",
-        choices: [
-          c("15", "15%"),
-          c("0", "None"),
-          c("5", "5%"),
-          c("10", "10%"),
-          c("20", "20%"),
-          c("25", "25%"),
-        ],
-        default: "15",
-      },
       {
         id: "club.visibility",
-        label: "Who can see and join",
+        label: "Privacy",
+        description: "Who can find the club and how people join.",
         choices: [
-          c("public-request", "Public, ask to join"),
-          c("private", "Private"),
-          c("private-visible", "Private, public results"),
           c("public-open", "Public, anyone can join"),
-          c("invite-only", "Invite only"),
+          c("public-request", "Public, ask to join"),
+          c("invite-only", "Private, invite only"),
         ],
         default: "public-request",
       },
       {
-        id: "club.invites",
-        label: "Adding members",
-        choices: [...memberVoteChoices(), c("anyone", "Anyone can add")],
-        default: "match-proposal",
-      },
-      {
-        id: "club.settingsChanges",
-        label: "Settings changes",
-        choices: memberVoteChoices(),
-        default: "match-proposal",
-      },
-      {
-        id: "club.expulsion",
-        label: "Removing members",
-        choices: memberVoteChoices(),
-        default: "match-proposal",
-      },
-    ],
-  },
-  {
-    title: "Withdrawals",
-    description: "Taking money out of the club.",
-    settings: [
-      {
-        id: "club.withdrawal",
-        label: "How withdrawals work",
+        id: "club.bigDecisions",
+        label: "Big decisions",
+        description: "Votes to add members, remove members or change settings.",
         choices: [
-          c("anytime", "Anytime"),
-          c("from-cash", "From cash"),
-          c("sell-positions", "Sell stocks if needed"),
+          c("match-proposal", "Same as Votes to pass"),
+          c("unanimous", "Everyone must agree"),
         ],
-        default: "anytime",
-      },
-      {
-        id: "club.withdrawalAllotted",
-        label: "Time to sell",
-        nested: true,
-        showIf: { id: "club.withdrawal", in: ["sell-positions"] },
-        choices: [
-          c("2d", "2 trading days"),
-          c("instant", "Right away"),
-          c("1d", "1 trading day"),
-          c("3d", "3 trading days"),
-          c("5d", "5 trading days"),
-        ],
-        default: "2d",
-        // Rules for us (not shown): Proposals can't use cash maintenance or margin while a withdrawal is pending. If the allotted time passes, stock positions shrink by an equal percent to cover the withdrawal. If there are no stocks, only options, the option closest in value to the withdrawal (and greater) is closed.
-      },
-      {
-        id: "club.withdrawalHours",
-        label: "When you can withdraw",
-        choices: [
-          c("always", "Anytime"),
-          c("extended", "Outside market hours"),
-          c("after-hours", "After hours only"),
-        ],
-        default: "always",
-        // Rules for us (not shown): The club can also vote to lower cash maintenance after a withdrawal instead of closing positions.
-      },
-      {
-        id: "club.restorationPeriod",
-        label: "Time to refill cash",
-        description: "After a withdrawal.",
-        showIf: { id: "club.cashMaintenance", notIn: ["0"] },
-        choices: [c("2w", "2 weeks"), c("1w", "1 week"), c("3w", "3 weeks")],
-        default: "2w",
-        // Rules for us (not shown): If it isn't restored in time, positions are sold or closed the same way as an overdue withdrawal. Withdrawal and restoration settings can't change while a withdrawal is pending; changes apply to the next one.
+        default: "match-proposal",
+        // Rules for us (not shown): a member being removed doesn't vote, and is paid out like a withdrawal.
       },
     ],
   },
 ];
 
+export const clubCash: SettingsCard[] = [
+  {
+    settings: [
+      {
+        id: "club.cashMaintenance",
+        label: "Cash reserve",
+        description: "Part of the club's value always kept as club cash.",
+        choices: [
+          c("0", "None"),
+          c("5", "5%"),
+          c("10", "10%"),
+          c("15", "15%"),
+          c("25", "25%"),
+        ],
+        default: "15",
+        // Rules for us (not shown): buys can't take club cash below the reserve. Nothing is sold to refill it.
+      },
+    ],
+  },
+];
+
+/**
+ * How withdrawals work (Andrew, Dec 15). Not a setting: a member who takes
+ * money out gets their stake's % of every stock (sold at the next trade) and
+ * the same % of club cash. Everyone else keeps the same mix and stake.
+ */
+export const WITHDRAWAL_RULE =
+  "Withdrawals: a member who takes money out gets their stake's share of every stock (sold at the next trade) and the same share of club cash. Everyone else keeps the same mix and stake.";
+
 export const clubChat: SettingsCard[] = [
   {
     settings: [
-      { ...profanity, id: "club.chat.profanity" },
       {
         id: "club.chat.proposals",
-        label: "Show proposals in chat",
-        choices: [c("yes", "Yes"), c("no", "No")],
-        default: "yes",
-      },
-      {
-        id: "club.chat.invites",
-        label: "Who can invite to chat",
-        choices: [
-          c("anyone", "Anyone in the chat"),
-          c("admin", "Admin only"),
-          c("off", "No one"),
-        ],
-        default: "anyone",
+        label: "Proposals in chat",
+        description: "Members can see and vote on proposals in the chat.",
+        choices: [c("on", "On"), c("off", "Off")],
+        default: "on",
       },
     ],
   },
@@ -380,70 +222,40 @@ const onOff = (defaultOn: boolean) => ({
   default: defaultOn ? "on" : "off",
 });
 
-export const individualTrading: SettingsCard[] = [
+/** Margin and options are left out until they exist. */
+export const individualNotifications: SettingsCard[] = [
   {
     settings: [
-      {
-        id: "me.margin",
-        label: "Margin",
-        choices: [c("off", "Off"), c("on", "On", true)],
-        default: "off",
-      },
-      {
-        id: "me.options",
-        label: "Options",
-        choices: [
-          c("off", "Off"),
-          c("level1", "Calls and puts"),
-          c("level2", "Spreads", true),
-        ],
-        default: "off",
-      },
-    ],
-  },
-  {
-    title: "Alerts",
-    settings: [
-      { id: "me.stockAlerts", label: "Stock alerts", ...onOff(true) },
-      { id: "me.accountAlerts", label: "Account alerts", ...onOff(true) },
-      { id: "me.newsNotifications", label: "News alerts", ...onOff(false) },
+      { id: "me.notify.prices", label: "Price moves", description: "A stock you own or watch moves 5% in a day.", ...onOff(true) },
+      { id: "me.notify.account", label: "Orders and money", description: "Orders filled, and money in or out.", ...onOff(true) },
+      { id: "me.notify.votes", label: "Club votes", description: "Proposals that need your vote, and results.", ...onOff(true) },
+      { id: "me.notify.chat", label: "Chat messages", description: "New messages in your chats.", ...onOff(true) },
+      { id: "me.notify.news", label: "News", description: "News about stocks you own or watch.", ...onOff(false) },
     ],
   },
 ];
 
-export const individualChat: SettingsCard[] = [
-  {
-    settings: [
-      {
-        id: "me.chat.notifications",
-        label: "Notifications",
-        choices: [
-          c("all", "All"),
-          c("proposals", "Votes only"),
-          c("none", "Off"),
-        ],
-        default: "all",
-      },
-      { ...profanity, id: "me.chat.profanity" },
-    ],
-  },
-];
-
-export const individualVisual: SettingsCard[] = [
+export const individualDisplay: SettingsCard[] = [
   {
     settings: [
       {
         id: "me.mode",
-        label: "Mode",
+        label: "Appearance",
+        description: "Light, dark or desert look.",
         choices: [c("light", "Light"), c("dark", "Dark"), c("desert", "Desert")],
         default: "light",
       },
       {
         id: "me.colorblind",
         label: "Colorblind colors",
-        description: "Gains in blue, losses in orange.",
-        choices: [c("off", "Off"), c("on", "On")],
-        default: "off",
+        description: "Shows gains in blue and losses in orange.",
+        ...onOff(false),
+      },
+      {
+        id: "me.chat.profanity",
+        label: "Hide profanity",
+        description: "Hides swear words in every chat you see.",
+        ...onOff(true),
       },
     ],
   },

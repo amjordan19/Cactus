@@ -4,7 +4,7 @@ import { quote, type Holding } from "./holdings";
 import { approveJoin, declineJoin, markExecuted, PAPER_AMOUNT, useLocalData, type LocalData, type MyClub } from "./local-store";
 import { othersIn, sampleInvites, type SampleInvite } from "./sample-invites";
 import { clubSettingsKey, readSaved } from "./settings-store";
-import { yesNeeded } from "./club-rules";
+import { settingsChangeNeeded } from "./club-rules";
 import { conversations, majority, sampleVotes } from "./sample-chats";
 import { getSymbolSeries, inSnapshot, instruments, liveQuotes, registerQuote, type Account, type Trade } from "./sample-market";
 import { clubs as sampleClubs, individualAccount, individualActivity, type ActivityItem, type TotalPart } from "./sample-portfolio";
@@ -54,7 +54,7 @@ export function inviteValue(inv: SampleInvite) {
 /** A club's rules as saved on this device. */
 const clubRules = (slug: string) => readSaved(clubSettingsKey(slug));
 
-/** The least a member must own to vote, 0–1, from the club's "Ownership needed to vote". */
+/** The least a member must own to vote, 0–1, from the club's "Stake to vote". */
 export function minStakeToVote(slug: string, members: number) {
   const rule = clubRules(slug)["club.stakeToVote"] ?? "n-over-3";
   const equal = 1 / Math.max(1, members);
@@ -68,8 +68,8 @@ export function minStakeToVote(slug: string, members: number) {
 /** How a request to join is decided, from the club's own rules. */
 export function joinRule(slug: string, existing: number) {
   const r = clubRules(slug);
-  const open = r["club.invites"] === "anyone" || r["club.visibility"] === "public-open";
-  return { open, needed: open ? 0 : yesNeeded(r["club.approval"] ?? "75", existing) };
+  const open = r["club.visibility"] === "public-open";
+  return { open, needed: open ? 0 : settingsChangeNeeded(r, existing) };
 }
 
 /** Where each of your join requests stands. Other members vote by themselves for now. */

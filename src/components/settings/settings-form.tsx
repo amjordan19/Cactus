@@ -113,6 +113,7 @@ function SettingRow({
         <label htmlFor={s.id} className="text-sm font-medium">
           {s.label}
         </label>
+        {selected.value === s.default && <span className="ml-2 rounded-full bg-surface-raised px-2 py-0.5 text-[11px] font-semibold text-muted">Default</span>}
         {s.description && <p className="mt-0.5 text-sm text-muted">{s.description}</p>}
         {s.notes && (
           <ul className="mt-2 space-y-1">
