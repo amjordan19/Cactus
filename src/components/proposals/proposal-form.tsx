@@ -64,7 +64,7 @@ export function ProposalForm({ only }: { only?: string }) {
   const max = !stock ? 0 : action === "Buy" ? Math.floor(club.cash / stock.price) : held;
   const n = Math.max(0, Math.floor(Number(shares) || 0));
   const total = stock ? n * stock.price : 0;
-  const over = n > max;
+  const over = !!stock && n > max;
   const ok = !!stock && n > 0 && !over;
 
   const field = "mt-1.5 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[15px] outline-none focus:border-border-strong";
