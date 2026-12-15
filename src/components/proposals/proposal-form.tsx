@@ -3,13 +3,27 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { addProposal } from "@/lib/local-store";
-import { majority, nameOf, priceOf, useBooks } from "@/lib/books";
+import { addProposal, useLocalData } from "@/lib/local-store";
+import { bookValue, majority, nameOf, priceOf, useBooks } from "@/lib/books";
+import { barLabel, countWord, proposalsToday, rulesOf } from "@/lib/tally";
+import { useNow } from "@/lib/vote-sim";
 import { TickerPicker } from "@/components/stocks/ticker-picker";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 type Stock = { symbol: string; name: string; price: number };
-type ClubInfo = { slug: string; name: string; cash: number; needed: number; holdings: { symbol: string; shares: number }[] };
+type ClubInfo = {
+  slug: string;
+  name: string;
+  cash: number;
+  /** Cash a buy can use: club cash above the cash reserve. */
+  spendable: number;
+  reserve: number;
+  reservePct: number;
+  needed: number;
+  bar: string;
+  perDay: number | null;
+  holdings: { symbol: string; shares: number }[];
+};
 
 const stockOf = (symbol: string): Stock => ({ symbol, name: nameOf(symbol), price: priceOf(symbol) });
 
@@ -40,7 +54,24 @@ export function ProposalForm({ only }: { only?: string }) {
   const books = useBooks();
   const clubs: ClubInfo[] = books.clubs
     .filter((c) => !only || c.slug === only)
-    .map((c) => ({ slug: c.slug, name: c.name, cash: c.cash, needed: majority(c.members.length), holdings: c.holdings }));
+    .map((c) => {
+      const r = rulesOf(c.slug);
+      const reserve = r.reserve * bookValue(c).total;
+      return {
+        slug: c.slug,
+        name: c.name,
+        cash: c.cash,
+        spendable: Math.max(0, c.cash - reserve),
+        reserve,
+        reservePct: r.reserve,
+        needed: majority(c.members.length),
+        bar: r.approval,
+        perDay: r.perDay,
+        holdings: c.holdings,
+      };
+    });
+  const data = useLocalData();
+  const now = useNow();
   const [draft] = useState(() => (typeof window === "undefined" ? null : takeDraft()));
   const [slug, setSlug] = useState(only ?? draft?.club ?? clubs[0]?.slug ?? "");
   const [action, setAction] = useState<"Buy" | "Sell">(draft?.action ?? "Buy");
@@ -61,11 +92,12 @@ export function ProposalForm({ only }: { only?: string }) {
   // Buy: whatever was searched. Sell: only what the club owns.
   const stock = !symbol ? undefined : action === "Buy" || owned.some((h) => h.symbol === symbol) ? stockOf(symbol) : undefined;
   const held = owned.find((h) => h.symbol === stock?.symbol)?.shares ?? 0;
-  const max = !stock ? 0 : action === "Buy" ? Math.floor(club.cash / stock.price) : held;
+  const max = !stock ? 0 : action === "Buy" ? Math.floor(club.spendable / stock.price) : held;
+  const atLimit = club.perDay !== null && !!now && proposalsToday(data.proposals, club.slug, now) >= club.perDay;
   const n = Math.max(0, Math.floor(Number(shares) || 0));
   const total = stock ? n * stock.price : 0;
   const over = !!stock && n > max;
-  const ok = !!stock && n > 0 && !over;
+  const ok = !!stock && n > 0 && !over && !atLimit;
 
   const field = "mt-1.5 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[15px] outline-none focus:border-border-strong";
 
@@ -90,7 +122,7 @@ export function ProposalForm({ only }: { only?: string }) {
               ["Price", usd.format(stock.price)],
               [action === "Buy" ? "Estimated cost" : "Estimated proceeds", usd.format(total)],
               [action === "Buy" ? "Cash left after" : "Shares left after", action === "Buy" ? usd.format(club.cash - total) : String(held - n)],
-              ["Needs to pass", `${club.needed} yes votes`],
+              ["Needs to pass", barLabel(club.bar)],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4">
                 <dt className="text-muted">{k}</dt>
@@ -215,17 +247,27 @@ export function ProposalForm({ only }: { only?: string }) {
           <span className="tabular">{usd.format(total)}</span>
         </div>
         <div className="mt-1 flex justify-between text-xs text-muted">
-          <span>{action === "Buy" ? `Club cash ${usd.format(club.cash)}` : `Club owns ${held} ${stock?.symbol ?? ""}`}</span>
-          <span>{club.needed} yes votes pass it</span>
+          <span>
+            {action === "Buy"
+              ? `Can spend ${usd.format(club.spendable)}${club.reservePct ? ` (${Math.round(club.reservePct * 100)}% kept in reserve)` : ""}`
+              : `Club owns ${held} ${stock?.symbol ?? ""}`}
+          </span>
+          <span>Needs {barLabel(club.bar).toLowerCase()}</span>
         </div>
         {over && (
           <p className="mt-2 text-xs font-semibold text-loss">
             {action === "Buy"
-              ? `The club's cash covers at most ${max} ${max === 1 ? "share" : "shares"}.`
+              ? `With ${usd.format(club.reserve)} kept as the cash reserve, the club can buy at most ${max} ${max === 1 ? "share" : "shares"}.`
               : `The club only owns ${held} ${held === 1 ? "share" : "shares"}.`}
           </p>
         )}
       </div>
+      {atLimit && (
+        <p className="rounded-xl bg-surface-raised/60 px-4 py-3 text-sm text-muted">
+          You&apos;ve made your {countWord(club.perDay ?? 0)} {club.perDay === 1 ? "proposal" : "proposals"} for today in {club.name}. You can
+          propose again tomorrow.
+        </p>
+      )}
       <button
         type="submit"
         disabled={!ok}

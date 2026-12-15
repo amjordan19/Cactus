@@ -4,11 +4,11 @@ import { quote, type Holding } from "./holdings";
 import { approveJoin, declineJoin, markExecuted, PAPER_AMOUNT, useLocalData, type LocalData, type MyClub } from "./local-store";
 import { othersIn, sampleInvites, type SampleInvite } from "./sample-invites";
 import { clubSettingsKey, readSaved } from "./settings-store";
-import { settingsChangeNeeded } from "./club-rules";
+import { rulesOf, tally, yesNeededOf, type Proposalish as TallyProposal } from "./tally";
 import { conversations, majority, sampleVotes } from "./sample-chats";
 import { getSymbolSeries, inSnapshot, instruments, liveQuotes, registerQuote, type Account, type Trade } from "./sample-market";
 import { clubs as sampleClubs, individualAccount, individualActivity, type ActivityItem, type TotalPart } from "./sample-portfolio";
-import { othersVotes, useNow } from "./vote-sim";
+import { useNow } from "./vote-sim";
 
 /**
  * The books of every account you can see: your own and each club. Each is the
@@ -51,25 +51,13 @@ export function inviteValue(inv: SampleInvite) {
   return (inv.trades ?? []).reduce((v, t) => v + t.shares * (priceOf(t.symbol) - t.price), inv.start);
 }
 
-/** A club's rules as saved on this device. */
-const clubRules = (slug: string) => readSaved(clubSettingsKey(slug));
+export { minStakeToVote } from "./tally";
 
-/** The least a member must own to vote, 0–1, from the club's "Stake to vote". */
-export function minStakeToVote(slug: string, members: number) {
-  const rule = clubRules(slug)["club.stakeToVote"] ?? "n-over-3";
-  const equal = 1 / Math.max(1, members);
-  if (rule === "n-over-3") return equal / 3;
-  if (rule === "n-over-2") return equal / 2;
-  if (rule === "n-over-4") return equal / 4;
-  const pct = Number(rule);
-  return Number.isFinite(pct) ? pct / 100 : equal / 3;
-}
-
-/** How a request to join is decided, from the club's own rules. */
+/** How a request to join is decided, from the club's own rules (Privacy and Big decisions). */
 export function joinRule(slug: string, existing: number) {
-  const r = clubRules(slug);
-  const open = r["club.visibility"] === "public-open";
-  return { open, needed: open ? 0 : settingsChangeNeeded(r, existing) };
+  const r = rulesOf(slug);
+  const open = readSaved(clubSettingsKey(slug))["club.visibility"] === "public-open";
+  return { open, needed: open ? 0 : yesNeededOf(r.big === "unanimous" ? "unanimous" : r.approval, existing) };
 }
 
 /** Where each of your join requests stands. Other members vote by themselves for now. */
@@ -168,20 +156,18 @@ function tradeItem(t: Trade, who: string, extra = ""): ActivityItem {
   };
 }
 
-type Proposalish = { id: string; at?: number; action?: "Buy" | "Sell"; symbol?: string; shares?: number; yes: number; no: number; needed: number };
+type Proposalish = TallyProposal & { action?: "Buy" | "Sell"; symbol?: string; shares?: number; needed: number };
 
 /** Trade proposals of a club that have passed, filled when first seen passing. */
-function passedTrades(list: Proposalish[], members: number, data: LocalData, now: number) {
+function passedTrades(list: Proposalish[], slug: string, members: number, myShare: number, data: LocalData, now: number) {
   const out: { id: string; trade: Trade; tally: string }[] = [];
   for (const p of list) {
     if (!p.action || !p.symbol || !p.shares) continue;
-    const v = othersVotes(p, members, now, data.votes[p.id]);
-    const yes = v.yes + (data.votes[p.id] === "yes" ? 1 : 0);
-    const no = v.no + (data.votes[p.id] === "no" ? 1 : 0);
-    if (yes < p.needed) continue;
-    const t = data.executed[p.id] ?? now;
+    const v = tally(p, { slug, members, now, mine: data.votes[p.id], myShare, canceledAt: data.canceled?.[p.id] });
+    if (v.status !== "passed") continue;
+    const t = data.executed[p.id] ?? v.decidedAt ?? now;
     const price = priceOf(p.symbol);
-    out.push({ id: p.id, trade: { symbol: p.symbol, shares: p.action === "Buy" ? p.shares : -p.shares, price, t }, tally: `${yes}–${no}` });
+    out.push({ id: p.id, trade: { symbol: p.symbol, shares: p.action === "Buy" ? p.shares : -p.shares, price, t }, tally: `${v.yes}–${v.no}` });
   }
   return out;
 }
@@ -261,25 +247,26 @@ export function computeBooks(data: LocalData, now: number) {
     let cashLeft = cashAfter(start + extra, base);
     const held = new Map<string, number>();
     for (const t of base) held.set(t.symbol, (held.get(t.symbol) ?? 0) + t.shares);
-    const passed = passedTrades(all, n, data, now)
+    const share = myShare ?? (paidIn != null && start > 0 ? Math.min(1, paidIn / start) : 1 / n);
+    const reserve = rulesOf(slug).reserve;
+    const passed = passedTrades(all, slug, n, share, data, now)
       .sort((a, b) => a.trade.t - b.trade.t)
       .filter(({ trade }) => {
         const cost = trade.shares * trade.price;
         const have = held.get(trade.symbol) ?? 0;
-        if (cost > cashLeft + 1e-6 || have + trade.shares < -1e-9) return false;
+        // Buys can't take club cash below the cash reserve.
+        let value = cashLeft;
+        for (const [sym, sh] of held) value += sh * priceOf(sym);
+        const floor = cost > 0 ? reserve * value : 0;
+        if (cost > cashLeft - floor + 1e-6 || have + trade.shares < -1e-9) return false;
         cashLeft -= cost;
         held.set(trade.symbol, have + trade.shares);
         return true;
       });
     passedIds.push(...passed.map((p) => p.id));
     const trades = [...base, ...passed.map((p) => p.trade).sort((a, b) => a.t - b.t)];
-    const share = myShare ?? (paidIn != null && start > 0 ? Math.min(1, paidIn / start) : 1 / n);
-    const isOpen = (p: Proposalish) => {
-      const v = othersVotes(p, n, now, data.votes[p.id]);
-      const yes = v.yes + (data.votes[p.id] === "yes" ? 1 : 0);
-      const no = v.no + (data.votes[p.id] === "no" ? 1 : 0);
-      return yes < p.needed && no <= n - p.needed;
-    };
+    const isOpen = (p: Proposalish) =>
+      tally(p, { slug, members: n, now, mine: data.votes[p.id], myShare: share, canceledAt: data.canceled?.[p.id] }).status === "open";
     const open = all.filter(isOpen).length;
     return {
       slug,

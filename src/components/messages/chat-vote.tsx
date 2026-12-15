@@ -4,9 +4,10 @@ import { ArrowLeftRight, Check, ChevronDown, Settings2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useEffect, useState } from "react";
 import { applyClubSetting } from "@/lib/settings-store";
-import { castVote, useLocalData } from "@/lib/local-store";
-import { othersVotes, useNow } from "@/lib/vote-sim";
+import { cancelProposal, castVote, useLocalData } from "@/lib/local-store";
+import { useNow } from "@/lib/vote-sim";
 import { minStakeToVote, useBooks } from "@/lib/books";
+import { barLabel, closesInLabel, rulesOf, tally } from "@/lib/tally";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -40,12 +41,12 @@ export type VoteCardProposal = {
   at?: number;
 };
 
-/** True once a proposal has passed or can no longer pass. */
-export function isDone(p: VoteCardProposal, members: number, mine?: "yes" | "no" | null, now = 0) {
-  const o = othersVotes(p, members, now, mine);
-  const yes = o.yes + (mine === "yes" ? 1 : 0);
-  const no = o.no + (mine === "no" ? 1 : 0);
-  return yes >= p.needed || no > members - p.needed;
+/** True once a proposal has passed, failed or been canceled. */
+export function isDone(
+  p: VoteCardProposal,
+  o: { slug?: string; members: number; mine?: "yes" | "no" | "skip" | null; now: number; myShare?: number; canceledAt?: number },
+) {
+  return tally(p, { ...o, slug: o.slug ?? "" }).status !== "open";
 }
 
 /**
@@ -68,17 +69,23 @@ export function ChatVote({
   const minStake = slug && book ? minStakeToVote(slug, members) : 0;
   const myStake = book?.share ?? 1;
   const blocked = myStake < minStake;
-  const mine = useLocalData().votes[p.id] ?? null;
-  const [pick, setPick] = useState<"yes" | "no" | null>(null);
+  const data = useLocalData();
+  const mine = data.votes[p.id] ?? null;
+  const [pick, setPick] = useState<"yes" | "no" | "skip" | null>(null);
   const [changing, setChanging] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const now = useNow();
-  const others = othersVotes(p, members, now, mine);
-  const yes = others.yes + (mine === "yes" ? 1 : 0);
-  const no = others.no + (mine === "no" ? 1 : 0);
-  const left = Math.max(0, members - yes - no);
-  const passed = yes >= p.needed;
-  const failed = !passed && no > members - p.needed;
+  const t = tally(p, { slug: slug ?? "", members, now, mine, myShare: book?.share, canceledAt: data.canceled?.[p.id] });
+  const { yes, no, skipped, left } = t;
+  const passed = t.status === "passed";
+  const failed = t.status === "failed";
+  const canceled = t.status === "canceled";
   const change = p.change;
+  const rules = rulesOf(slug ?? "");
+  const mineToCancel =
+    p.proposer === "You" &&
+    t.status === "open" &&
+    (rules.cancellation === "anytime" || (rules.cancellation === "no-votes" && t.othersCast === 0));
 
   // A settings change takes effect as soon as its vote passes.
   useEffect(() => {
@@ -86,10 +93,23 @@ export function ChatVote({
   }, [passed, change]);
 
   const [open, setOpen] = useState(false);
-  const status = passed ? "Passed" : failed ? "Rejected" : (p.closesIn ?? "Open");
-  const voting = !passed && !failed;
-  const pill = (choice: "yes" | "no") =>
-    choice === "yes" ? "bg-gain text-white dark:text-black" : "bg-loss text-white dark:text-black";
+  const status = passed
+    ? "Passed"
+    : failed
+      ? "Rejected"
+      : canceled
+        ? "Canceled"
+        : t.closesAt && now
+          ? closesInLabel(t.closesAt, now)
+          : (p.closesIn ?? "Open");
+  const voting = t.status === "open";
+  const total = Math.max(1, t.voters);
+  const pill = (choice: "yes" | "no" | "skip") =>
+    choice === "yes"
+      ? "bg-gain text-white dark:text-black"
+      : choice === "no"
+        ? "bg-loss text-white dark:text-black"
+        : "bg-foreground text-background";
 
   return (
     <div className="w-full max-w-md rounded-2xl border border-border bg-surface px-4 py-3 text-left shadow-sm">
@@ -102,7 +122,7 @@ export function ChatVote({
         <span
           className={cn(
             "ml-auto shrink-0 font-semibold",
-            passed ? "text-gain" : failed ? "text-loss" : "text-muted",
+            passed ? "text-gain" : failed ? "text-loss" : canceled ? "text-subtle" : "text-muted",
           )}
         >
           {status}
@@ -135,18 +155,20 @@ export function ChatVote({
           </p>
           {p.note && <p className="text-foreground">&ldquo;{p.note}&rdquo;</p>}
           <p className="tabular text-xs">
-            {yes} yes · {no} no · {left} left to vote · {p.needed} needed to pass
+            {yes} yes · {no} no{skipped ? ` · ${skipped} skipped` : ""}
+            {voting ? ` · ${left} left to vote` : ""} · needs {barLabel(t.bar).toLowerCase()}
           </p>
         </div>
       )}
 
       <div className="mt-2.5 flex items-center gap-2.5">
         <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-surface-raised">
-          <span className="bg-gain transition-all" style={{ width: `${(yes / members) * 100}%` }} />
-          <span className="bg-loss transition-all" style={{ width: `${(no / members) * 100}%` }} />
+          <span className="bg-gain transition-all" style={{ width: `${(yes / total) * 100}%` }} />
+          <span className="bg-loss transition-all" style={{ width: `${(no / total) * 100}%` }} />
+          <span className="bg-border-strong transition-all" style={{ width: `${(skipped / total) * 100}%` }} />
         </div>
         <span className="tabular shrink-0 text-xs text-muted">
-          {yes}/{p.needed} yes
+          {yes} yes · {no} no
         </span>
       </div>
 
@@ -171,14 +193,19 @@ export function ChatVote({
             }}
             className={cn("rounded-full py-2 text-sm font-semibold", pill(pick))}
           >
-            Confirm {pick}
+            {pick === "skip" ? "Confirm skip" : `Confirm ${pick}`}
           </button>
         </div>
       ) : mine && !changing ? (
         <div className="mt-2.5 flex items-center justify-between text-sm">
-          <span className={cn("inline-flex items-center gap-1 font-semibold", mine === "yes" ? "text-gain" : "text-loss")}>
-            {mine === "yes" ? <Check className="size-4" /> : <X className="size-4" />}
-            You voted {mine}
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 font-semibold",
+              mine === "yes" ? "text-gain" : mine === "no" ? "text-loss" : "text-muted",
+            )}
+          >
+            {mine === "yes" ? <Check className="size-4" /> : mine === "no" ? <X className="size-4" /> : null}
+            {mine === "skip" ? "You skipped" : `You voted ${mine}`}
           </span>
           {voting && (
             <button type="button" onClick={() => setChanging(true)} className="font-semibold text-muted hover:text-foreground">
@@ -206,8 +233,40 @@ export function ChatVote({
               {choice === "yes" ? "Yes" : "No"}
             </button>
           ))}
+          {mine !== "skip" && (
+            <button
+              type="button"
+              onClick={() => setPick("skip")}
+              className="col-span-2 text-xs font-semibold text-muted hover:text-foreground"
+            >
+              Skip this vote
+            </button>
+          )}
         </div>
       ) : null}
+
+      {mineToCancel &&
+        (confirmCancel ? (
+          <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+            <span className="text-muted">Cancel this proposal?</span>
+            <span className="flex gap-3 font-semibold">
+              <button type="button" onClick={() => setConfirmCancel(false)} className="text-muted hover:text-foreground">
+                Keep it
+              </button>
+              <button type="button" onClick={() => cancelProposal(p.id)} className="text-loss">
+                Cancel proposal
+              </button>
+            </span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmCancel(true)}
+            className="mt-2 text-xs font-semibold text-muted hover:text-foreground"
+          >
+            Cancel proposal
+          </button>
+        ))}
     </div>
   );
 }

@@ -19,7 +19,7 @@ export function othersVotes(
   p: { id: string; at?: number; yes: number; no: number; needed: number },
   members: number,
   now: number,
-  mine?: "yes" | "no" | null,
+  mine?: "yes" | "no" | "skip" | null,
 ) {
   if (!p.at) return { yes: p.yes, no: p.no };
   // Your own vote counts toward the result, so others stop once it's decided.

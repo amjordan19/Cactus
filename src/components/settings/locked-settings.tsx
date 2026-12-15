@@ -7,9 +7,10 @@ import { cn } from "@/lib/cn";
 import type { Setting, SettingsCard, ShowIf } from "@/lib/settings-schema";
 import { clubSettingsKey, readSaved } from "@/lib/settings-store";
 import { addProposal, useLocalData } from "@/lib/local-store";
-import { othersVotes, useNow } from "@/lib/vote-sim";
+import { useNow } from "@/lib/vote-sim";
 import { settingsChangeNeeded, valueLabel } from "@/lib/club-rules";
 import { minStakeToVote, useBooks } from "@/lib/books";
+import { barLabel, countWord, proposalsToday, rulesOf, tally } from "@/lib/tally";
 
 type Values = Record<string, string>;
 
@@ -39,7 +40,8 @@ export function LockedSettings({
   const data = useLocalData();
   const now = useNow();
   // Clubs made on this device aren't known at build time: count members from the device.
-  const members = useBooks().get(club.slug)?.members.length || club.members;
+  const book = useBooks().get(club.slug);
+  const members = book?.members.length || club.members;
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setValues(readSaved(key));
@@ -49,12 +51,23 @@ export function LockedSettings({
   const pending = new Set(
     data.proposals
       .filter((p) => p.club === club.slug && p.change)
-      .filter((p) => othersVotes(p, club.members, now, data.votes[p.id]).yes + (data.votes[p.id] === "yes" ? 1 : 0) < p.needed)
+      .filter(
+        (p) =>
+          tally(p, { slug: club.slug, members, now, mine: data.votes[p.id], myShare: book?.share, canceledAt: data.canceled?.[p.id] })
+            .status === "open",
+      )
       .map((p) => p.change!.settingId),
   );
 
+  const perDay = rulesOf(club.slug).perDay;
+  const limitNote =
+    perDay !== null && now && proposalsToday(data.proposals, club.slug, now) >= perDay
+      ? `You've made your ${countWord(perDay)} ${perDay === 1 ? "proposal" : "proposals"} for today. You can propose again tomorrow.`
+      : undefined;
+
   return (
     <div className="space-y-8">
+      {limitNote && <p className="rounded-xl bg-surface-raised/60 px-4 py-3 text-sm text-muted">{limitNote}</p>}
       {cards.map((card, ci) => (
         <section key={ci} className="space-y-3">
           {(card.title || card.description) && (
@@ -77,6 +90,7 @@ export function LockedSettings({
                   values={values}
                   club={{ ...club, members }}
                   pending={pending.has(s.id)}
+                  limitNote={limitNote}
                 />
               ))}
           </div>
@@ -91,11 +105,13 @@ function Row({
   values,
   club,
   pending,
+  limitNote,
 }: {
   s: Setting;
   values: Values;
   club: { slug: string; name: string; members: number };
   pending: boolean;
+  limitNote?: string;
 }) {
   const router = useRouter();
   const current = values[s.id] ?? s.default;
@@ -115,6 +131,8 @@ function Row({
     : undefined;
   const nextLabel = valueLabel(s, next, custom);
   const needed = settingsChangeNeeded(values, club.members);
+  const big = rulesOf(club.slug).big;
+  const bar = big === "unanimous" ? "unanimous" : rulesOf(club.slug).approval;
   const app = s.choices.find((c) => c.value === next)?.application;
   const same = next === current && (!isCustom || custom === (values[`${s.id}.custom`] ?? "1:00"));
 
@@ -146,7 +164,9 @@ function Row({
             <button
               type="button"
               onClick={() => setStep("edit")}
-              className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap hover:bg-surface-raised"
+              disabled={!!limitNote}
+              title={limitNote}
+              className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold whitespace-nowrap hover:bg-surface-raised disabled:opacity-40"
             >
               Propose change
             </button>
@@ -227,8 +247,8 @@ function Row({
             <span className="font-semibold">{nextLabel}</span>?
           </p>
           <p className="mt-1 text-xs text-muted">
-            It goes to a vote in {club.name}. It needs {needed} of{" "}
-            {club.members} yes votes, and only changes if it passes.
+            It goes to a vote in {club.name}. It needs {barLabel(bar).toLowerCase()} to pass, and only changes if it
+            does.
             {app && " This option also needs an approved application."}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">

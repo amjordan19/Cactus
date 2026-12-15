@@ -10,10 +10,13 @@ type Row = VoteCardProposal & { members: number; slug?: string };
 
 /** Open votes first; finished ones fold into a collapsed Completed section. */
 function SplitList({ rows, showClub, grid }: { rows: Row[]; showClub?: boolean; grid: string }) {
-  const { votes } = useLocalData();
+  const { votes, canceled } = useLocalData();
+  const books = useBooks();
   const now = useNow();
-  const open = rows.filter((p) => !isDone(p, p.members, votes[p.id], now));
-  const done = rows.filter((p) => isDone(p, p.members, votes[p.id], now));
+  const doneOf = (p: Row) =>
+    isDone(p, { slug: p.slug, members: p.members, mine: votes[p.id], now, myShare: books.get(p.slug ?? "")?.share, canceledAt: canceled?.[p.id] });
+  const open = rows.filter((p) => !doneOf(p));
+  const done = rows.filter(doneOf);
   return (
     <div>
       {open.length ? (

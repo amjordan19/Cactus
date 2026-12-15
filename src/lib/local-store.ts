@@ -88,7 +88,7 @@ export type ClubPayout = { slug: string; name: string; paidIn: number; joinedAt:
 export type LocalData = {
   chat: ChatAdd[];
   proposals: StoredProposal[];
-  votes: Record<string, "yes" | "no">;
+  votes: Record<string, "yes" | "no" | "skip">;
   posts: MyPost[];
   comments: MyComment[];
   likes: Record<string, true>;
@@ -105,6 +105,8 @@ export type LocalData = {
   invites: Record<string, string[]>;
   /** When each of your passed trade proposals was carried out. */
   executed: Record<string, number>;
+  /** Your proposals you canceled, and when. */
+  canceled?: Record<string, number>;
   /** When you redeemed your paper-money code (once per account). */
   redeemedAt?: number;
   /** People you follow on Social, once you've changed it. */
@@ -240,8 +242,14 @@ export function addComment(postId: string, text: string, replyTo?: string) {
   write({ ...d, comments: [...d.comments, c] });
 }
 
+/** Takes back one of your open proposals (when the club allows it). */
+export function cancelProposal(id: string) {
+  const d = read();
+  write({ ...d, canceled: { ...(d.canceled ?? {}), [id]: Date.now() } });
+}
+
 /** Records your confirmed vote on a proposal. */
-export function castVote(proposalId: string, choice: "yes" | "no") {
+export function castVote(proposalId: string, choice: "yes" | "no" | "skip") {
   const d = read();
   write({ ...d, votes: { ...d.votes, [proposalId]: choice } });
 }
