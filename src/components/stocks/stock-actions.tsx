@@ -76,6 +76,7 @@ export function TradeBar({ symbol, name, price }: { symbol: string; name: string
       <button
         type="button"
         onClick={() => {
+          if (!books.clubs.length) return router.push("/clubs");
           saveDraft({ symbol, action: "Buy" });
           router.push("/proposals/new");
         }}

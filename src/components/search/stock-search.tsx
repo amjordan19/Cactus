@@ -67,6 +67,7 @@ export function StockSearch({ known }: { known: Hit[] }) {
           <button
             type="button"
             onClick={() => {
+              if (!books.clubs.length) return router.push("/clubs");
               saveDraft({ symbol: peek, action: "Buy" });
               router.push("/proposals/new");
             }}
