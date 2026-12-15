@@ -16,7 +16,6 @@ import {
   clubVoting,
   individualDisplay,
   individualNotifications,
-  WITHDRAWAL_RULE,
   type SettingsCard,
 } from "./settings-schema";
 
@@ -105,7 +104,7 @@ export const clubSettingsSections: SettingsSection[] = [
   {
     slug: "cash",
     title: "Club cash",
-    description: WITHDRAWAL_RULE,
+    description: "How much the club keeps in cash.",
     icon: Landmark,
     scope: "club",
     cards: clubCash,
@@ -113,7 +112,7 @@ export const clubSettingsSections: SettingsSection[] = [
   {
     slug: "club-chat",
     title: "Chat",
-    description: "The club's chat.",
+    description: "The club chat.",
     icon: MessagesSquare,
     scope: "club",
     cards: clubChat,

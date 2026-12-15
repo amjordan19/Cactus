@@ -10,6 +10,7 @@ import { addClub, addInvite, cancelJoin, rejoinClub, requestJoin } from "@/lib/l
 import { Sheet } from "@/components/club/club-view";
 import { othersIn, sampleInvites, type SampleInvite } from "@/lib/sample-invites";
 import { SettingsForm } from "@/components/settings/settings-form";
+import { ClubRulesList } from "@/components/club/club-rules-list";
 import { clubSettingsSections, type SettingsSection } from "@/lib/settings-sections";
 import { clubSettingsKey, readSaved, writeSaved } from "@/lib/settings-store";
 
@@ -153,6 +154,8 @@ export function NewClubForm() {
             })}
           </div>
         </div>
+
+        <ClubRulesList compact />
 
         <div>
           <label className="text-sm font-medium" htmlFor="friend">

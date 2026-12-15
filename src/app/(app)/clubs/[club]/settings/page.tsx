@@ -1,4 +1,5 @@
 import { Island } from "@/components/islands/island";
+import { ClubRulesList } from "@/components/club/club-rules-list";
 import { clubSettingsSections } from "@/lib/settings-sections";
 import { clubs, getClub } from "@/lib/sample-portfolio";
 
@@ -41,6 +42,7 @@ export default async function ClubSettingsPage({ params }: PageProps<"/clubs/[cl
             )}
           </section>
         ))}
+        <ClubRulesList />
       </div>
     </div>
   );
