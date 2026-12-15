@@ -1,21 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { addProposal } from "@/lib/local-store";
 import { majority, nameOf, priceOf, useBooks } from "@/lib/books";
-import { catalogSymbols } from "@/lib/catalog";
+import { TickerPicker } from "@/components/stocks/ticker-picker";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 type Stock = { symbol: string; name: string; price: number };
 type ClubInfo = { slug: string; name: string; cash: number; needed: number; holdings: { symbol: string; shares: number }[] };
 
-/** Every stock you can propose: the catalog plus anything a club owns. */
-function stockList(held: string[]): Stock[] {
-  const syms = [...new Set(["SPY", "QQQ", "VTI", ...catalogSymbols, ...held])];
-  return syms.map((symbol) => ({ symbol, name: nameOf(symbol), price: priceOf(symbol) })).sort((a, b) => a.symbol.localeCompare(b.symbol));
-}
+const stockOf = (symbol: string): Stock => ({ symbol, name: nameOf(symbol), price: priceOf(symbol) });
 
 /** A trade picked on a stock page, waiting to be proposed. */
 const DRAFT_KEY = "cactus.draft.v1";
@@ -45,11 +41,10 @@ export function ProposalForm({ only }: { only?: string }) {
   const clubs: ClubInfo[] = books.clubs
     .filter((c) => !only || c.slug === only)
     .map((c) => ({ slug: c.slug, name: c.name, cash: c.cash, needed: majority(c.members.length), holdings: c.holdings }));
-  const stocks = useMemo(() => stockList(books.clubs.flatMap((c) => c.holdings.map((h) => h.symbol))), [books.clubs]);
   const [draft] = useState(() => (typeof window === "undefined" ? null : takeDraft()));
   const [slug, setSlug] = useState(only ?? draft?.club ?? clubs[0]?.slug ?? "");
   const [action, setAction] = useState<"Buy" | "Sell">(draft?.action ?? "Buy");
-  const [symbol, setSymbol] = useState(draft?.symbol ?? "SPY");
+  const [symbol, setSymbol] = useState(draft?.symbol ?? "");
   const [shares, setShares] = useState("1");
   const [note, setNote] = useState("");
   const [reviewing, setReviewing] = useState(false);
@@ -63,8 +58,8 @@ export function ProposalForm({ only }: { only?: string }) {
 
   const club = clubs.find((c) => c.slug === slug) ?? clubs[0];
   const owned = club.holdings.filter((h) => h.shares > 0);
-  const choices = action === "Buy" ? stocks : stocks.filter((s) => owned.some((h) => h.symbol === s.symbol));
-  const stock = choices.find((s) => s.symbol === symbol) ?? choices[0];
+  // Buy: whatever was searched. Sell: only what the club owns.
+  const stock = !symbol ? undefined : action === "Buy" || owned.some((h) => h.symbol === symbol) ? stockOf(symbol) : undefined;
   const held = owned.find((h) => h.symbol === stock?.symbol)?.shares ?? 0;
   const max = !stock ? 0 : action === "Buy" ? Math.floor(club.cash / stock.price) : held;
   const n = Math.max(0, Math.floor(Number(shares) || 0));
@@ -77,7 +72,7 @@ export function ProposalForm({ only }: { only?: string }) {
   function pickAction(a: "Buy" | "Sell") {
     setAction(a);
     setShares("1");
-    if (a === "Sell" && owned[0] && !owned.some((h) => h.symbol === symbol)) setSymbol(owned[0].symbol);
+    if (a === "Sell" && !owned.some((h) => h.symbol === symbol)) setSymbol("");
   }
 
   if (reviewing && stock) {
@@ -175,17 +170,19 @@ export function ProposalForm({ only }: { only?: string }) {
           </button>
         ))}
       </div>
-      <label className="block text-sm font-medium">
+      <div className="block text-sm font-medium">
         Stock
-        <select value={stock?.symbol} onChange={(e) => setSymbol(e.target.value)} className={field}>
-          {choices.map((s) => (
-            <option key={s.symbol} value={s.symbol}>
-              {s.symbol} · {s.name}
-              {action === "Sell" ? ` · club owns ${owned.find((h) => h.symbol === s.symbol)?.shares}` : ""}
-            </option>
-          ))}
-        </select>
-      </label>
+        <TickerPicker
+          key={`${club.slug}-${action}`}
+          value={stock?.symbol ?? ""}
+          onPick={(sym) => {
+            setSymbol(sym);
+            setShares("1");
+          }}
+          only={action === "Sell" ? owned.map((h) => h.symbol) : undefined}
+          note={action === "Sell" ? (sym) => `club owns ${owned.find((h) => h.symbol === sym)?.shares ?? 0}` : undefined}
+        />
+      </div>
       <label className="block text-sm font-medium">
         <span className="flex justify-between">
           Shares
