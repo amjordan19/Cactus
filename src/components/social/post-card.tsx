@@ -31,8 +31,8 @@ export function PostCard({
   return (
     <li
       className={cn(
-        "relative overflow-hidden rounded-card border border-border bg-surface transition-colors",
-        href && "hover:border-border-strong",
+        "relative transition-colors",
+        href && "hover:bg-surface-raised/40",
       )}
     >
       {/* Tapping anywhere on the post opens it; links and buttons inside still work. */}
@@ -42,7 +42,7 @@ export function PostCard({
           href && "pointer-events-none relative [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_form]:pointer-events-auto [&_input]:pointer-events-auto",
         )}
       >
-        <div className="px-4 pt-3.5 pb-3">
+        <div className="px-1 pt-4 pb-3 sm:px-3">
           {repostedBy && (
             <p className="mb-2 flex items-center gap-1 text-xs font-semibold text-muted">
               <Repeat2 className="size-3.5" /> {repostedBy} reposted

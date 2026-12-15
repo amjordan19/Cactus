@@ -48,12 +48,14 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
         <h1 className="mt-3 text-2xl leading-tight font-semibold tracking-tight break-words [overflow-wrap:anywhere]">{name}</h1>
         <p className="mt-0.5 text-sm text-muted">@{person.handle}</p>
         {person.bio && !me && <p className="mt-3 max-w-md text-[15px]">{person.bio}</p>}
-        <dl className="mt-4 flex justify-center gap-8 text-sm">
+        <dl className="mt-4 flex justify-center gap-7 text-sm">
           {[
             ["Posts", mine.length],
+            // Following them adds you to their sample count.
+            ["Followers", person.followers + (!me && following ? 1 : 0)],
+            ["Following", me ? follows.length + (data.tickerFollows ?? []).length : person.following],
             // Clubs are private: only your own count shows.
             ...(me ? [["Clubs", clubs.length] as const] : []),
-            ...(me ? [["Following", follows.length + (data.tickerFollows ?? []).length] as const] : []),
           ].map(([label, n]) => (
             <div key={label}>
               <dt className="sr-only">{label}</dt>
@@ -179,7 +181,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
             </p>
           )
         ) : mine.length ? (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-border border-b border-border">
             {mine.map((p) => (
               <PostCard
                 key={p.id}

@@ -121,10 +121,10 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
     <div className="max-w-2xl">
       {back}
 
-      <article className="overflow-hidden rounded-card border border-border bg-surface">
+      <article className="border-b border-border">
         {main && <StockLine symbol={main} others={tickers.slice(1)} />}
 
-        <div className="p-4 sm:p-5">
+        <div className="py-4">
           <div className="flex items-center gap-3">
             <Face name={shown.author} handle={shown.handle} size="size-11 text-base" />
             <div className="min-w-0 flex-1">
@@ -204,7 +204,7 @@ function StockLine({ symbol, others }: { symbol: string; others: string[] }) {
   const q = tradeQuote(symbol);
   const name = instruments[symbol]?.name ?? findInCatalog(symbol)?.name ?? symbol;
   return (
-    <div className="flex items-center gap-2 border-b border-border px-4 py-2.5 sm:px-5">
+    <div className="flex items-center gap-2 rounded-xl bg-surface-raised px-3 py-2">
       <Link href={`/stocks/${symbol}`} className="flex min-w-0 flex-1 items-center gap-2.5 hover:opacity-80">
         <StockLogo symbol={symbol} className="size-8! text-[8px]" />
         <span className="text-sm font-bold tracking-tight">${symbol}</span>
@@ -456,7 +456,7 @@ function CommentView({
         ))}
       </ol>
 
-      <article className="rounded-card border border-border bg-surface p-4 sm:p-5">
+      <article className="border-b border-border py-4">
         <div className="flex items-center gap-3">
           <Face name={c.author} handle={c.handle} size="size-11 text-base" />
           <div className="min-w-0 flex-1">

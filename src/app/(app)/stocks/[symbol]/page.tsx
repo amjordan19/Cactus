@@ -97,7 +97,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
               Posts about {s.symbol}
             </SectionTitle>
             {s.posts.length > 0 ? (
-              <ul className="space-y-3">
+              <ul className="divide-y divide-border border-y border-border">
                 {s.posts.map((p) => (
                   <PostCard
                     key={p.id}

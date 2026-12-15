@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/people/[handle]">
 /** A person on Cactus Social, or your own profile at /people/you. */
 export default async function PersonPage({ params }: PageProps<"/people/[handle]">) {
   const { handle } = await params;
-  const person = handle === "you" ? { handle: "you", name: "You", bio: "", clubs: [] } : findPerson(handle);
+  const person = handle === "you" ? { handle: "you", name: "You", bio: "", clubs: [], followers: 0, following: 0 } : findPerson(handle);
   if (!person) notFound();
   return (
     <Island

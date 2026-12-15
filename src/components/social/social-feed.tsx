@@ -66,7 +66,7 @@ function moodsOf(rows: Row[]) {
 
 function PostList({ rows, targets }: { rows: Row[]; targets: Target[] }) {
   return (
-    <ul className="space-y-3">
+    <ul className="divide-y divide-border border-y border-border">
       {rows.map((r) => (
         <PostCard
           key={r.key}
