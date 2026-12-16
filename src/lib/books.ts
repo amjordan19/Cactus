@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { findInCatalog } from "./catalog";
 import { quote, type Holding } from "./holdings";
-import { approveJoin, declineJoin, markExecuted, PAPER_AMOUNT, useLocalData, type LocalData, type MyClub } from "./local-store";
+import { approveJoin, declineJoin, markExecuted, PAPER_AMOUNT, useLocalData, type JoinRequest, type LocalData, type MyClub } from "./local-store";
 import { othersIn, sampleInvites, type SampleInvite } from "./sample-invites";
 import { clubSettingsKey, readSaved } from "./settings-store";
 import { rulesOf, tally, yesNeededOf, type Proposalish as TallyProposal } from "./tally";
@@ -61,8 +61,22 @@ export function joinRule(slug: string, existing: number) {
 }
 
 /** Where each of your join requests stands. Other members vote by themselves for now. */
-function joinRequests(data: LocalData, now: number) {
-  return (data.joinRequests ?? []).flatMap((r) => {
+type RequestView = JoinRequest & {
+  name: string;
+  /** The sample invite (device-only requests). */
+  inv?: SampleInvite;
+  existing: number;
+  needed: number;
+  yes: number;
+  no: number;
+  state: "pending" | "approved" | "declined";
+};
+
+function joinRequests(data: LocalData, now: number): RequestView[] {
+  return (data.joinRequests ?? []).flatMap((r): RequestView[] => {
+    if (r.server)
+      // On the server the club's members vote; how it stands shows in the club's chat.
+      return [{ ...r, name: r.server.name, existing: 0, needed: 0, yes: 0, no: 0, state: r.server.state }];
     const inv = sampleInvites.find((i) => i.slug === r.slug);
     if (!inv) return [];
     const existing = othersIn(inv).length;
@@ -162,7 +176,8 @@ type Proposalish = TallyProposal & { action?: "Buy" | "Sell"; symbol?: string; s
 function passedTrades(list: Proposalish[], slug: string, members: number, myShare: number, data: LocalData, now: number) {
   const out: { id: string; trade: Trade; tally: string }[] = [];
   for (const p of list) {
-    if (!p.action || !p.symbol || !p.shares) continue;
+    // Server clubs' trades come from the server, already filled.
+    if (p.real || !p.action || !p.symbol || !p.shares) continue;
     const v = tally(p, { slug, members, now, mine: data.votes[p.id], myShare, canceledAt: data.canceled?.[p.id] });
     if (v.status !== "passed") continue;
     const t = data.executed[p.id] ?? v.decidedAt ?? now;
@@ -237,6 +252,7 @@ export function computeBooks(data: LocalData, now: number) {
     paidIn?: number,
     myShare?: number,
     added: { amount: number; t: number }[] = [],
+    server?: MyClub["server"],
   ): Book => {
     const n = members.length;
     const extra = added.reduce((a, d) => a + d.amount, 0);
@@ -288,11 +304,11 @@ export function computeBooks(data: LocalData, now: number) {
       openVotes: open,
       local,
       code: code ?? slug.replace(/[^a-z]/g, "").slice(0, 6).toUpperCase(),
-      chat: conversations.some((c) => c.id === slug),
+      chat: conversations.some((c) => c.id === slug) || !!server,
       dayChange: dayChangeOf(trades),
       share,
       paidIn,
-      stakes: Object.fromEntries(members.map((m) => [m, m === "You" ? share : n > 1 ? (1 - share) / (n - 1) : 0])),
+      stakes: server?.stakes ?? Object.fromEntries(members.map((m) => [m, m === "You" ? share : n > 1 ? (1 - share) / (n - 1) : 0])),
     };
   };
 
@@ -308,7 +324,7 @@ export function computeBooks(data: LocalData, now: number) {
       ...base.slice().reverse().map((t) => tradeItem(t, "Club")),
       { kind: "join", title: c.joinedFrom ? `You joined ${c.name}` : `You started ${c.name}`, detail: day(c.at) },
     ];
-    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share, c.deposits ?? []), joinedAt: c.at };
+    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share, c.deposits ?? [], c.server), joinedAt: c.at };
   });
   // A fresh account is in no clubs: sample clubs exist (other people's) but
   // you only see clubs you made or joined here. Kept for their chats/routes.
@@ -328,12 +344,12 @@ export function useBooks(): Books {
     if (fresh) markExecuted(fresh.split(","));
   }, [fresh]);
   // Settle join requests once members have decided.
-  const settled = books.requests.filter((r) => r.state !== "pending" && !r.status).map((r) => `${r.id}:${r.state}`).join(",");
+  const settled = books.requests.filter((r) => !r.server && r.state !== "pending" && !r.status).map((r) => `${r.id}:${r.state}`).join(",");
   useEffect(() => {
     for (const key of settled ? settled.split(",") : []) {
       const [id, state] = key.split(":");
       const r = books.requests.find((x) => x.id === id);
-      if (!r) continue;
+      if (!r || !r.inv) continue;
       if (state === "declined") declineJoin(id);
       else {
         const at = Date.now();

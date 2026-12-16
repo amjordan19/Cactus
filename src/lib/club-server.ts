@@ -1,0 +1,410 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { backendOn, supabase } from "./backend";
+import { findInCatalog } from "./catalog";
+import { getSymbolSeries, instruments, liveQuotes } from "./sample-market";
+import { clubSettingsKey, readSaved, writeSaved } from "./settings-store";
+import type { ClubPayout, JoinRequest, MyClub, MyTrade, StoredProposal } from "./local-store";
+
+/**
+ * Money on the server: your own trades, the clubs you're in (members,
+ * stakes, cash, trades), join requests and every proposal and vote.
+ *
+ * Screens keep reading the device data's shapes: this turns the server's
+ * rows into them (trades, myClubs, proposals, votes, ...) and useLocalData()
+ * swaps them in when you're signed in. Changes go through the database
+ * functions in supabase/migrations/0005_money.sql, which check the rules.
+ *
+ * Prices: until the live feed exists, the app sends the price it shows
+ * (the Finnhub snapshot, same as on screen) with each request.
+ */
+
+type TradeRow = { id: string; user_id: string | null; club_id: string | null; symbol: string; shares: number; price_cents: number; proposal_id: string | null; at: string };
+type ClubRow = { id: string; slug: string; name: string; code: string; start_cents: number; cash_cents: number; settings: Record<string, string>; created_at: string };
+type MemberRow = { club_id: string; user_id: string; paid_in_cents: number; stake: number; joined_at: string; left_at: string | null };
+type FlowRow = { club_id: string; user_id: string; kind: "start" | "join" | "leave"; amount_cents: number; at: string };
+type ProposalRow = {
+  id: string;
+  club_id: string;
+  proposer: string;
+  kind: "trade" | "setting" | "join";
+  action: "Buy" | "Sell" | null;
+  symbol: string | null;
+  shares: number | null;
+  price_cents: number | null;
+  change: StoredProposal["change"] | null;
+  amount_cents: number | null;
+  note: string;
+  status: "open" | "passed" | "failed" | "canceled";
+  closes_at: string;
+  created_at: string;
+  decided_at: string | null;
+  result: string | null;
+  filled_price_cents: number | null;
+};
+type VoteRow = { proposal_id: string; user_id: string; choice: "yes" | "no" | "skip" };
+type Person = { id: string; handle: string; name: string };
+
+export type MoneyState = {
+  ready: boolean;
+  me: string | null;
+  trades: TradeRow[];
+  clubs: ClubRow[];
+  members: MemberRow[];
+  flows: FlowRow[];
+  proposals: ProposalRow[];
+  votes: VoteRow[];
+  people: Record<string, Person>;
+};
+
+const empty: MoneyState = { ready: false, me: null, trades: [], clubs: [], members: [], flows: [], proposals: [], votes: [], people: {} };
+let state: MoneyState = empty;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+let started = false;
+let loading: Promise<void> | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+function start() {
+  if (started || !backendOn || typeof window === "undefined") return;
+  started = true;
+  const sb = supabase();
+  sb.auth.onAuthStateChange((event, session) => {
+    if (!session) {
+      state = empty;
+      emit();
+      return;
+    }
+    if (event === "SIGNED_IN" || event === "INITIAL_SESSION") setTimeout(() => void reload(), 0);
+  });
+  // Votes, trades, joins and rule changes by any member show up here live.
+  const ch = sb.channel("money");
+  for (const table of ["proposals", "votes", "trades", "club_members", "club_flows", "clubs"])
+    ch.on("postgres_changes", { event: "*", schema: "public", table }, later);
+  ch.subscribe();
+}
+
+function later() {
+  clearTimeout(timer);
+  timer = setTimeout(() => void reload(), 300);
+}
+
+export function reload(): Promise<void> {
+  if (loading) return loading.then(() => reload());
+  loading = (async () => {
+    const sb = supabase();
+    const { data: auth } = await sb.auth.getSession();
+    const me = auth.session?.user.id ?? null;
+    if (!me) {
+      state = empty;
+      return;
+    }
+    // Row-level security returns only what you may see: your trades, your
+    // clubs (and clubs you left, by name), their members, trades and votes.
+    const [trades, clubs, members, flows, proposals, votes] = await Promise.all([
+      sb.from("trades").select("id, user_id, club_id, symbol, shares, price_cents, proposal_id, at").order("at").limit(5000),
+      sb.from("clubs").select("id, slug, name, code, start_cents, cash_cents, settings, created_at"),
+      sb.from("club_members").select("club_id, user_id, paid_in_cents, stake, joined_at, left_at"),
+      sb.from("club_flows").select("club_id, user_id, kind, amount_cents, at").order("at"),
+      sb.from("proposals").select("*").order("created_at").limit(2000),
+      sb.from("votes").select("proposal_id, user_id, choice"),
+    ]);
+    const memberRows = (members.data ?? []) as MemberRow[];
+    const proposalRows = (proposals.data ?? []) as ProposalRow[];
+    const ids = new Set<string>([me, ...memberRows.map((m) => m.user_id), ...proposalRows.map((p) => p.proposer)]);
+    const { data: profs } = await sb.from("profiles").select("id, handle, name").in("id", [...ids]);
+    state = {
+      ready: true,
+      me,
+      trades: ((trades.data ?? []) as TradeRow[]).map((t) => ({ ...t, shares: Number(t.shares) })),
+      clubs: (clubs.data ?? []) as ClubRow[],
+      members: memberRows.map((m) => ({ ...m, stake: Number(m.stake) })),
+      flows: (flows.data ?? []) as FlowRow[],
+      proposals: proposalRows.map((p) => ({ ...p, shares: p.shares == null ? null : Number(p.shares) })),
+      votes: (votes.data ?? []) as VoteRow[],
+      people: Object.fromEntries(((profs ?? []) as Person[]).map((p) => [p.id, p])),
+    };
+    // Each club's rules live on the server; the rule screens read the device copy.
+    for (const c of state.clubs) {
+      const key = clubSettingsKey(c.slug);
+      if (JSON.stringify(readSaved(key)) !== JSON.stringify(c.settings ?? {})) writeSaved(c.settings ?? {}, key);
+    }
+    void settleDue();
+  })().finally(() => {
+    loading = null;
+    emit();
+  });
+  return loading;
+}
+
+function subscribe(cb: () => void) {
+  start();
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+/** The current server money state, outside React. */
+export const moneyState = () => state;
+
+/** Everything about your money on the server (empty with the server off or signed out). */
+export function useMoney(): MoneyState {
+  return useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => empty,
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+/* Prices                                                                   */
+/* ------------------------------------------------------------------------ */
+
+/** The price the app shows for a stock (the saved real quote), in cents. */
+export function priceCents(symbol: string) {
+  const p = liveQuotes[symbol]?.price ?? getSymbolSeries(symbol, "1D").at(-1)!.v;
+  return Math.max(1, Math.round(p * 100));
+}
+
+/** Prices for everything a club holds (plus any extra symbols), for the server. */
+function pricesFor(clubId: string | null, extra: string[] = []) {
+  const syms = new Set(extra.filter(Boolean));
+  if (clubId) for (const t of state.trades) if (t.club_id === clubId) syms.add(t.symbol);
+  return Object.fromEntries([...syms].map((s) => [s, priceCents(s)]));
+}
+
+/* ------------------------------------------------------------------------ */
+/* The device data's shapes                                                 */
+/* ------------------------------------------------------------------------ */
+
+const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
+const dollars = (c: number | null | undefined) => (c ?? 0) / 100;
+const firstName = (s: MoneyState, id: string) => (id === s.me ? "You" : (s.people[id]?.name ?? "Someone").split(" ")[0]);
+
+/** The least stake to vote, from a club's rules (same rule as the server's). */
+function minStake(settings: Record<string, string>, members: number) {
+  const equal = 1 / Math.max(1, members);
+  const rule = settings?.["club.stakeToVote"] ?? "n-over-3";
+  return equal * (rule === "0" ? 0 : rule === "n-over-2" ? 0.5 : rule === "n-over-4" ? 0.25 : 1 / 3);
+}
+
+/** Real vote counts for the vote cards. Your own vote is left out: screens add it. */
+export type RealCount = {
+  yes: number;
+  no: number;
+  skipped: number;
+  voters: number;
+  meCan: boolean;
+  status: ProposalRow["status"];
+  closesAt: number;
+  decidedAt?: number;
+  result?: string;
+  kind: ProposalRow["kind"];
+};
+
+function countOf(s: MoneyState, p: ProposalRow): RealCount {
+  const club = s.clubs.find((c) => c.id === p.club_id);
+  const active = s.members.filter((m) => m.club_id === p.club_id && !m.left_at);
+  const min = minStake(club?.settings ?? {}, active.length);
+  const can = new Set(active.filter((m) => m.stake + 1e-9 >= min).map((m) => m.user_id));
+  const others = s.votes.filter((v) => v.proposal_id === p.id && v.user_id !== s.me && can.has(v.user_id));
+  return {
+    yes: others.filter((v) => v.choice === "yes").length,
+    no: others.filter((v) => v.choice === "no").length,
+    skipped: others.filter((v) => v.choice === "skip").length,
+    voters: can.size,
+    meCan: !!s.me && can.has(s.me),
+    status: p.status,
+    closesAt: ms(p.closes_at),
+    decidedAt: p.decided_at ? ms(p.decided_at) : undefined,
+    result: p.result ?? undefined,
+    kind: p.kind,
+  };
+}
+
+/** Your device-data fields, built from the server. Null when not signed in to the server. */
+export function moneyOf(s: MoneyState) {
+  if (!s.me) return null;
+  const me = s.me;
+  const slugOf = (id: string) => s.clubs.find((c) => c.id === id)?.slug ?? id;
+  const mine = s.members.filter((m) => m.user_id === me);
+
+  const trades: MyTrade[] = s.trades
+    .filter((t) => t.user_id === me)
+    .map((t) => ({ id: t.id, at: ms(t.at), symbol: t.symbol, name: instruments[t.symbol]?.name ?? findInCatalog(t.symbol)?.name ?? t.symbol, shares: t.shares, price: dollars(t.price_cents) }));
+
+  const myClubs: MyClub[] = mine
+    .filter((m) => !m.left_at)
+    .flatMap((m) => {
+      const c = s.clubs.find((x) => x.id === m.club_id);
+      if (!c) return [];
+      const active = s.members.filter((x) => x.club_id === c.id && !x.left_at).sort((a, b) => ms(a.joined_at) - ms(b.joined_at));
+      return [
+        {
+          slug: c.slug,
+          name: c.name,
+          members: active.map((x) => firstName(s, x.user_id)),
+          start: dollars(c.start_cents),
+          at: ms(m.joined_at),
+          code: c.code,
+          trades: s.trades.filter((t) => t.club_id === c.id).map((t) => ({ symbol: t.symbol, shares: t.shares, price: dollars(t.price_cents), at: ms(t.at) })),
+          joinedFrom: s.flows.some((f) => f.club_id === c.id && f.user_id === me && f.kind === "start") ? undefined : "code",
+          paidIn: dollars(m.paid_in_cents),
+          share: m.stake,
+          // Buy-ins after the start and what leaving members took out move the club's cash.
+          deposits: s.flows.filter((f) => f.club_id === c.id && f.kind !== "start").map((f) => ({ amount: dollars(f.amount_cents), t: ms(f.at) })),
+          server: {
+            id: c.id,
+            stakes: Object.fromEntries(active.map((x) => [firstName(s, x.user_id), x.stake])),
+            cash: dollars(c.cash_cents),
+          },
+        },
+      ];
+    });
+
+  const payouts: ClubPayout[] = mine
+    .filter((m) => m.left_at)
+    .flatMap((m) => {
+      const c = s.clubs.find((x) => x.id === m.club_id);
+      const out = s.flows.filter((f) => f.club_id === m.club_id && f.user_id === me && f.kind === "leave").at(-1);
+      return c && out ? [{ slug: c.slug, name: c.name, paidIn: dollars(m.paid_in_cents), joinedAt: ms(m.joined_at), amount: -dollars(out.amount_cents), at: ms(out.at) }] : [];
+    });
+
+  // Your requests to join clubs you're not in yet.
+  const joinRequests: JoinRequest[] = s.proposals
+    .filter((p) => p.kind === "join" && p.proposer === me && (p.status === "open" || p.status === "failed"))
+    .map((p) => {
+      const c = s.clubs.find((x) => x.id === p.club_id);
+      return {
+        id: p.id,
+        slug: c?.slug ?? p.club_id,
+        amount: dollars(p.amount_cents),
+        at: ms(p.created_at),
+        ...(p.status === "failed" ? { status: "declined" as const } : {}),
+        server: { name: c?.name ?? "Club", state: p.status === "failed" ? ("declined" as const) : ("pending" as const) },
+      };
+    });
+
+  // Proposals in your clubs (trades, rule changes and people asking to join).
+  const active = new Set(mine.filter((m) => !m.left_at).map((m) => m.club_id));
+  const proposals: StoredProposal[] = s.proposals
+    .filter((p) => active.has(p.club_id))
+    .map((p) => {
+      const slug = slugOf(p.club_id);
+      return {
+        id: p.id,
+        club: slug,
+        action: p.action ?? undefined,
+        symbol: p.symbol ?? undefined,
+        shares: p.shares ?? undefined,
+        price: p.filled_price_cents ? dollars(p.filled_price_cents) : p.price_cents ? dollars(p.price_cents) : undefined,
+        change: p.change ? { ...p.change, club: slug } : undefined,
+        join: p.kind === "join" ? { name: (s.people[p.proposer]?.name ?? "Someone").split(" ")[0], amount: dollars(p.amount_cents) } : undefined,
+        note: p.note,
+        at: ms(p.created_at),
+        yes: 0,
+        no: 0,
+        needed: 0,
+        proposer: firstName(s, p.proposer),
+        real: countOf(s, p),
+      };
+    });
+
+  const votes = Object.fromEntries(s.votes.filter((v) => v.user_id === me).map((v) => [v.proposal_id, v.choice])) as Record<string, "yes" | "no" | "skip">;
+  const canceled = Object.fromEntries(s.proposals.filter((p) => p.status === "canceled").map((p) => [p.id, ms(p.decided_at)]));
+  return { trades, myClubs, payouts, joinRequests, proposals, votes, canceled };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Changes                                                                  */
+/* ------------------------------------------------------------------------ */
+
+/** Plain words for a refused request. */
+function reason(message: string) {
+  const m = message.toLowerCase();
+  if (m.includes("failed to fetch")) return "Can't reach Cactus. Check your connection.";
+  return message.charAt(0).toUpperCase() + message.slice(1).replace(/\.$/, "") + ".";
+}
+
+async function call<T>(fn: string, args: Record<string, unknown>): Promise<{ data?: T; error?: string }> {
+  start();
+  const { data, error } = await supabase().rpc(fn, args);
+  await reload();
+  return error ? { error: reason(error.message) } : { data: data as T };
+}
+
+const clubId = (slug: string) => state.clubs.find((c) => c.slug === slug)?.id;
+
+/** Asks the server to decide votes whose time ran out while nobody was looking. */
+async function settleDue() {
+  const now = Date.now();
+  const due = state.proposals.filter((p) => p.status === "open" && ms(p.closes_at) <= now);
+  if (!due.length) return;
+  for (const p of due) await supabase().rpc("settle", { pid: p.id, prices: pricesFor(p.club_id, [p.symbol ?? ""]) });
+  await reload();
+}
+
+export const money = {
+  /** True when money is on the server right now (server on and signed in). */
+  live: () => backendOn && signedInId() !== null,
+  trade: (t: { symbol: string; shares: number; price: number }) =>
+    call("place_trade", { symbol: t.symbol, shares: t.shares, price_cents: Math.round(t.price * 100) }),
+  createClub: (name: string, start: number, settings: Record<string, string>) =>
+    call<{ slug: string; code: string }>("create_club", { name, start_cents: Math.round(start * 100), settings }),
+  preview: async (code: string) => {
+    const { data, error } = await supabase().rpc("club_preview", { code });
+    if (error) return null;
+    return data as {
+      slug: string;
+      name: string;
+      cash_cents: number;
+      settings: Record<string, string>;
+      member: boolean;
+      pending: boolean;
+      members: string[];
+      holdings: { symbol: string; shares: number }[];
+    } | null;
+  },
+  requestJoin: (code: string, amount: number, holdings: string[]) =>
+    call<{ status: "joined" | "pending"; slug: string }>("request_join", {
+      code,
+      amount_cents: Math.round(amount * 100),
+      prices: Object.fromEntries(holdings.map((h) => [h, priceCents(h)])),
+    }),
+  cancelJoin: (id: string) => call("cancel_join", { pid: id }),
+  leave: (slug: string) => {
+    const id = clubId(slug);
+    return id ? call<number>("leave_club", { club: id, prices: pricesFor(id) }) : Promise.resolve({ error: "Club not found." });
+  },
+  propose: (p: StoredProposal) => {
+    const id = clubId(p.club);
+    if (!id) return Promise.resolve({ error: "Club not found." });
+    return call<string>("propose", {
+      club: id,
+      kind: p.change ? "setting" : "trade",
+      action: p.action ?? null,
+      symbol: p.symbol ?? null,
+      shares: p.shares ?? null,
+      price_cents: p.price ? Math.round(p.price * 100) : null,
+      change: p.change ?? null,
+      note: p.note ?? "",
+      prices: pricesFor(id, [p.symbol ?? ""]),
+    });
+  },
+  vote: (pid: string, choice: "yes" | "no" | "skip") => {
+    const p = state.proposals.find((x) => x.id === pid);
+    return call<string>("cast_vote", { pid, choice, prices: pricesFor(p?.club_id ?? null, [p?.symbol ?? ""]) });
+  },
+  cancel: (pid: string) => call("cancel_proposal", { pid }),
+  isServerClub: (slug: string) => state.clubs.some((c) => c.slug === slug),
+  clubId,
+};
+
+function signedInId(): string | null {
+  try {
+    return (JSON.parse(localStorage.getItem("cactus.session.v1") ?? "null") as { id?: string } | null)?.id ?? null;
+  } catch {
+    return null;
+  }
+}

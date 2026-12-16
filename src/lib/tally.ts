@@ -103,6 +103,18 @@ export type Proposalish = {
   yes: number;
   no: number;
   change?: unknown;
+  /** Real votes from the server (server clubs): counted as they are, decided by the server. */
+  real?: {
+    yes: number;
+    no: number;
+    skipped: number;
+    voters: number;
+    meCan: boolean;
+    status: "open" | "passed" | "failed" | "canceled";
+    closesAt: number;
+    decidedAt?: number;
+    kind: "trade" | "setting" | "join";
+  };
 };
 
 export type Tally = {
@@ -132,7 +144,28 @@ export function tally(
   o: { slug: string; members: number; now: number; mine?: "yes" | "no" | "skip" | null; myShare?: number; canceledAt?: number },
 ): Tally {
   const r = rulesOf(o.slug);
-  const bar = p.change ? (r.big === "unanimous" ? "unanimous" : r.approval) : r.approval;
+  const big = !!p.change || p.real?.kind === "join";
+  const bar = big ? (r.big === "unanimous" ? "unanimous" : r.approval) : r.approval;
+  if (p.real) {
+    // Other members' real votes (from the server) plus yours; the server decides the result.
+    const v = p.real;
+    const mine = v.meCan ? o.mine : null;
+    const yes = v.yes + (mine === "yes" ? 1 : 0);
+    const no = v.no + (mine === "no" ? 1 : 0);
+    const skipped = v.skipped + (mine === "skip" ? 1 : 0);
+    return {
+      yes,
+      no,
+      skipped,
+      left: Math.max(0, v.voters - yes - no - skipped),
+      voters: v.voters,
+      bar,
+      closesAt: v.closesAt,
+      decidedAt: v.decidedAt,
+      othersCast: v.yes + v.no + v.skipped,
+      status: v.status,
+    };
+  }
   const n = Math.max(1, o.members);
   const min = minStakeToVote(o.slug, n);
   const myShare = o.myShare ?? 1 / n;

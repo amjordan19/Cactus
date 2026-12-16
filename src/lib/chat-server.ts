@@ -10,7 +10,19 @@ import { fetchProfile, profileByHandle, useSocial, type Profile } from "./social
  * person's @handle (/messages/<handle>).
  */
 
-type MessageRow = { id: string; conversation_id: string; sender: string; kind: "msg" | "post"; body: string; post_id: string | null; at: string };
+export type MessageRow = {
+  id: string;
+  conversation_id: string;
+  sender: string;
+  kind: "msg" | "post" | "proposal" | "trade";
+  body: string;
+  post_id: string | null;
+  proposal_id: string | null;
+  at: string;
+};
+
+/** A club's group chat on the server. */
+export type ClubChat = { id: string; clubId: string; messages: MessageRow[] };
 
 export type Dm = {
   id: string;
@@ -19,9 +31,9 @@ export type Dm = {
   messages: MessageRow[];
 };
 
-type ChatState = { ready: boolean; me: string | null; dms: Dm[] };
+type ChatState = { ready: boolean; me: string | null; dms: Dm[]; clubs: ClubChat[]; names: Record<string, string> };
 
-const empty: ChatState = { ready: false, me: null, dms: [] };
+const empty: ChatState = { ready: false, me: null, dms: [], clubs: [], names: {} };
 let state: ChatState = empty;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -63,25 +75,41 @@ export function reload(): Promise<void> {
       state = empty;
       return;
     }
-    // Row-level security only returns chats you're in.
-    const { data: convs } = await sb.from("conversations").select("id").eq("kind", "dm");
-    const ids = (convs ?? []).map((c) => c.id as string);
-    if (!ids.length) {
-      state = { ready: true, me, dms: [] };
+    // Row-level security only returns chats you're in (DMs and your clubs' chats).
+    const { data: convs } = await sb.from("conversations").select("id, kind, club_id");
+    const all = (convs ?? []) as { id: string; kind: "dm" | "club"; club_id: string | null }[];
+    const ids = all.filter((c) => c.kind === "dm").map((c) => c.id);
+    if (!all.length) {
+      state = { ready: true, me, dms: [], clubs: [], names: {} };
       return;
     }
     const [members, messages] = await Promise.all([
-      sb.from("conversation_members").select("conversation_id, user_id").in("conversation_id", ids),
-      sb.from("messages").select("id, conversation_id, sender, kind, body, post_id, at").in("conversation_id", ids).order("at").limit(2000),
+      ids.length ? sb.from("conversation_members").select("conversation_id, user_id").in("conversation_id", ids) : Promise.resolve({ data: [] }),
+      sb
+        .from("messages")
+        .select("id, conversation_id, sender, kind, body, post_id, proposal_id, at")
+        .in(
+          "conversation_id",
+          all.map((c) => c.id),
+        )
+        .order("at")
+        .limit(3000),
     ]);
     const others = new Map<string, string>();
     for (const m of (members.data ?? []) as { conversation_id: string; user_id: string }[]) if (m.user_id !== me) others.set(m.conversation_id, m.user_id);
-    const { data: profs } = await sb.from("profiles").select("id, handle, name, avatar").in("id", [...new Set(others.values())]);
-    const byId = new Map(((profs ?? []) as Profile[]).map((p) => [p.id, p]));
     const msgs = (messages.data ?? []) as MessageRow[];
+    const { data: profs } = await sb
+      .from("profiles")
+      .select("id, handle, name, avatar")
+      .in("id", [...new Set([...others.values(), ...msgs.map((m) => m.sender)])]);
+    const byId = new Map(((profs ?? []) as Profile[]).map((p) => [p.id, p]));
     state = {
       ready: true,
       me,
+      names: Object.fromEntries([...byId].map(([id, p]) => [id, p.name])),
+      clubs: all
+        .filter((c) => c.kind === "club" && c.club_id)
+        .map((c) => ({ id: c.id, clubId: c.club_id!, messages: msgs.filter((m) => m.conversation_id === c.id) })),
       dms: ids.flatMap((id) => {
         const other = byId.get(others.get(id) ?? "");
         return other ? [{ id, other, messages: msgs.filter((m) => m.conversation_id === id) }] : [];
@@ -135,6 +163,22 @@ export async function sendDm(handle: string, msg: { text: string; postId?: strin
   const { error } = await sb
     .from("messages")
     .insert({ conversation_id: conv, kind: msg.postId ? "post" : "msg", body: msg.text, post_id: msg.postId ?? null });
+  await reload();
+  return error?.message ?? null;
+}
+
+/** Posts a message (or a shared Social post) in a club's chat. */
+export async function sendClubMessage(slug: string, msg: { text: string; postId?: string }): Promise<string | null> {
+  start();
+  if (!state.me) await reload();
+  const { money } = await import("./club-server");
+  const clubId = money.clubId(slug);
+  const conv = state.clubs.find((c) => c.clubId === clubId)?.id;
+  if (!conv) return "This club's chat isn't available.";
+  const shared = msg.postId && /^[0-9a-f]{8}-/.test(msg.postId) ? msg.postId : null;
+  const { error } = await supabase()
+    .from("messages")
+    .insert({ conversation_id: conv, kind: shared ? "post" : "msg", body: msg.text || (shared ? "" : "Shared a post"), post_id: shared });
   await reload();
   return error?.message ?? null;
 }

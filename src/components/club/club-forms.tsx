@@ -13,8 +13,9 @@ import { SettingsForm } from "@/components/settings/settings-form";
 import { ClubRulesList } from "@/components/club/club-rules-list";
 import { clubSettingsSections, type SettingsSection } from "@/lib/settings-sections";
 import { clubSettingsKey, readSaved, writeSaved } from "@/lib/settings-store";
+import { money } from "@/lib/club-server";
 
-const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
+const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 const field = "h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-[15px] outline-none focus:border-accent";
 /** Rule choices made while starting a club; moved to the club's own key when it's created. */
 const DRAFT_KEY = "cactus.club.new-draft.v1";
@@ -52,6 +53,8 @@ export function NewClubForm() {
   const tooMuch = start > cash + 1e-6;
   const ok = name.trim().length >= 2 && start > 0 && !tooMuch;
   const changed = clubSettingsSections.reduce((n, sec) => n + changedIn(sec, rules), 0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   const addFriend = () => {
     const f = friend.trim();
@@ -66,9 +69,21 @@ export function NewClubForm() {
       <p className="mt-1.5 mb-8 text-sm text-muted">Name it, put in some cash and set the rules. Once it&apos;s made, rules only change by vote.</p>
       <form
         className="space-y-7"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (!ok) return;
+          if (!ok || busy) return;
+          if (money.live()) {
+            // The server takes the cash from your buying power and makes the club, its code and its chat.
+            setBusy(true);
+            setError("");
+            const r = await money.createClub(name.trim(), start, readSaved(DRAFT_KEY));
+            setBusy(false);
+            if (r.error || !r.data) return setError(r.error ?? "Couldn't create the club. Try again.");
+            writeSaved({}, DRAFT_KEY);
+            friends.forEach((f) => addInvite(r.data!.slug, f));
+            router.push(`/clubs/${r.data.slug}`);
+            return;
+          }
           const slug = addClub({ name: name.trim(), members: ["You"], start, paidIn: start });
           writeSaved(readSaved(DRAFT_KEY), clubSettingsKey(slug));
           writeSaved({}, DRAFT_KEY);
@@ -105,7 +120,7 @@ export function NewClubForm() {
             </button>
           </div>
           <p className="mt-1.5 text-xs text-muted">
-            Buying power: <span className="tabular font-semibold text-foreground">{money(Math.max(0, cash))}</span>. This becomes the club&apos;s starting cash, and your share comes back if you leave.
+            Buying power: <span className="tabular font-semibold text-foreground">{usd(Math.max(0, cash))}</span>. This becomes the club&apos;s starting cash, and your share comes back if you leave.
           </p>
           {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
           {cash < 0.01 && (
@@ -193,8 +208,9 @@ export function NewClubForm() {
           )}
           <p className="mt-1.5 text-xs text-muted">You&apos;ll also get a code to share once the club is made.</p>
         </div>
-        <button type="submit" disabled={!ok} className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-foreground transition disabled:opacity-40">
-          {start > 0 && !tooMuch ? `Create club with ${money(start)}` : "Create club"}
+        {error && <p className="text-sm text-loss">{error}</p>}
+        <button type="submit" disabled={!ok || busy} className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-foreground transition disabled:opacity-40">
+          {busy ? "Creating…" : start > 0 && !tooMuch ? `Create club with ${usd(start)}` : "Create club"}
         </button>
       </form>
     </div>
@@ -218,9 +234,29 @@ export function JoinClub() {
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Join a club</h1>
       <p className="mt-1.5 mb-8 text-sm text-muted">Enter the code a friend shared with you.</p>
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const c = code.trim().toUpperCase();
+          if (money.live()) {
+            // Real clubs: look the code up on the server.
+            const club = await money.preview(c);
+            if (!club) return setError("No club found with that code. Codes are 6 letters or numbers.");
+            if (club.member) return setError(`You're already in ${club.name}.`);
+            if (club.pending) return setError(`Your request to join ${club.name} is waiting for approval.`);
+            // Its rules (privacy, stake to vote) for the join sheet.
+            writeSaved(club.settings ?? {}, clubSettingsKey(club.slug));
+            return setOpen({
+              slug: club.slug,
+              code: c,
+              name: club.name,
+              from: "",
+              blurb: "",
+              members: [...club.members, "You"],
+              start: club.cash_cents / 100,
+              trades: club.holdings.map((h) => ({ symbol: h.symbol, shares: Number(h.shares), price: 0, at: 0 })),
+              server: { id: "", stakes: {}, cash: club.cash_cents / 100 },
+            });
+          }
           const inv = sampleInvites.find((i) => i.code === c);
           const back = left.find((b) => b.code === c);
           if (inv && clubs.some((x) => x.slug === inv.slug)) setError(`You're already in ${inv.name}.`);
@@ -297,13 +333,15 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
   const min = minStakeToVote(inv.slug, existing + 1);
   const minAmount = Math.ceil((min * value) / (1 - min));
   const tooMuch = amount > cash + 1e-6;
-  const ok = amount > 0 && !tooMuch;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const ok = amount > 0 && !tooMuch && !busy;
   return (
     <Sheet title={`Join ${inv.name}`} onClose={onClose}>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div className="rounded-xl bg-surface-raised px-3 py-2">
           <dt className="text-xs text-muted">Club is worth</dt>
-          <dd className="tabular font-semibold">{money(value)}</dd>
+          <dd className="tabular font-semibold">{usd(value)}</dd>
         </div>
         <div className="rounded-xl bg-surface-raised px-3 py-2">
           <dt className="text-xs text-muted">Members</dt>
@@ -328,7 +366,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
           Max
         </button>
       </div>
-      <p className="mt-1.5 text-xs text-muted">From your buying power ({money(Math.max(0, cash))}). It goes into the club&apos;s cash.</p>
+      <p className="mt-1.5 text-xs text-muted">From your buying power ({usd(Math.max(0, cash))}). It goes into the club&apos;s cash.</p>
       {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
 
       <div className="mt-4 rounded-xl border border-border px-4 py-3">
@@ -337,7 +375,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
           <span className="text-muted"> of the club</span>
         </p>
         <p className={cn("mt-1 text-xs", amount > 0 && stake < min ? "text-loss" : "text-muted")}>
-          Voting needs {pct(min)} (club rule: stake to vote). Put in at least {money(minAmount)} to vote.
+          Voting needs {pct(min)} (club rule: stake to vote). Put in at least {usd(minAmount)} to vote.
         </p>
       </div>
 
@@ -349,15 +387,25 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
       <button
         type="button"
         disabled={!ok}
-        onClick={() => {
+        onClick={async () => {
+          if (inv.server) {
+            setBusy(true);
+            const r = await money.requestJoin(inv.code, amount, (inv.trades ?? []).map((t) => t.symbol));
+            setBusy(false);
+            if (r.error || !r.data) return setError(r.error ?? "Couldn't send the request. Try again.");
+            onClose();
+            router.push(r.data.status === "joined" ? `/clubs/${r.data.slug}` : "/clubs");
+            return;
+          }
           requestJoin(inv.slug, amount);
           onClose();
           if (rule.open) router.push("/clubs");
         }}
         className="mt-4 w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-foreground transition disabled:opacity-40"
       >
-        {rule.open ? `Join with ${money(amount)}` : `Send request with ${money(amount)}`}
+        {rule.open ? `Join with ${usd(amount)}` : `Send request with ${usd(amount)}`}
       </button>
+      {error && <p className="mt-2 text-sm text-loss">{error}</p>}
     </Sheet>
   );
 }
@@ -378,8 +426,10 @@ export function JoinRequests({ className = "mt-8" }: { className?: string }) {
                 <p className="truncate text-sm font-semibold">{r.name}</p>
                 <p className={cn("text-xs", r.state === "declined" ? "text-loss" : "text-muted")}>
                   {r.state === "declined"
-                    ? `Not approved · your ${money(r.amount)} is back in your buying power`
-                    : `Waiting for approval · ${r.yes} of ${r.needed} yes · ${money(r.amount)} held`}
+                    ? `Not approved · your ${usd(r.amount)} is back in your buying power`
+                    : r.server
+                      ? `Waiting for members to vote · ${usd(r.amount)} held`
+                      : `Waiting for approval · ${r.yes} of ${r.needed} yes · ${usd(r.amount)} held`}
                 </p>
               </div>
               <button type="button" onClick={() => cancelJoin(r.id)} className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface-raised">
