@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import { backendOn, supabase } from "./backend";
+import { isServerComment, isServerId, mineOf, server, useSocial } from "./social-server";
+import { findPerson } from "./people";
 
 /**
  * What you do in the app before accounts and a server exist: posts you send
@@ -177,10 +180,31 @@ function subscribe(cb: () => void) {
   };
 }
 
-/** Saved data, re-rendering when it changes (also across tabs). */
+/**
+ * Saved data, re-rendering when it changes (also across tabs). With the
+ * server on, your Social posts, comments, likes and follows come from the
+ * server and are merged in here, so screens read them the same way.
+ */
 export function useLocalData(): LocalData {
-  return useSyncExternalStore(subscribe, read, () => empty);
+  const local = useSyncExternalStore(subscribe, read, () => empty);
+  const social = useSocial();
+  return useMemo(() => {
+    const mine = mineOf(social);
+    if (!mine) return local;
+    return {
+      ...local,
+      posts: [...local.posts, ...mine.posts].sort((a, b) => a.at - b.at),
+      comments: [...local.comments, ...mine.comments],
+      likes: { ...local.likes, ...mine.likes },
+      // Sample people can only be followed on the device; real people on the server.
+      follows: [...new Set([...(local.follows ?? []), ...mine.follows])],
+      tickerFollows: mine.tickerFollows,
+    };
+  }, [local, social]);
 }
+
+/** Server posts are liked, reposted and commented on the server; sample ones on the device. */
+const onServer = (postId: string) => server.live() && isServerId(postId);
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -206,6 +230,10 @@ export function addProposal(p: Omit<StoredProposal, "id" | "at">) {
 
 /** Posts to your feed (this device only for now). Returns its id. */
 export function addPost(p: Omit<MyPost, "id" | "at">) {
+  if (server.live()) {
+    void server.addPost({ text: p.text, stock: p.stock, sentiment: p.sentiment, news: p.news });
+    return "";
+  }
   const d = read();
   const id = newId();
   write({ ...d, posts: [...d.posts, { ...p, id, at: Date.now() }] });
@@ -213,6 +241,8 @@ export function addPost(p: Omit<MyPost, "id" | "at">) {
 }
 
 export function toggleLike(postId: string) {
+  // Comment likes stay on the device for now.
+  if (onServer(postId) && !isServerComment(postId)) return void server.toggleLike(postId);
   const d = read();
   const likes = { ...d.likes };
   if (likes[postId]) delete likes[postId];
@@ -222,6 +252,7 @@ export function toggleLike(postId: string) {
 
 /** Reposts a post to your feed, or takes the repost back. */
 export function toggleRepost(postId: string) {
+  if (onServer(postId)) return void server.toggleRepost(postId);
   const d = read();
   const has = d.posts.some((p) => p.repostOf === postId);
   write({
@@ -238,6 +269,7 @@ export function markNotificationsSeen() {
 }
 
 export function addComment(postId: string, text: string, replyTo?: string) {
+  if (onServer(postId)) return void server.addComment(postId, text, replyTo);
   const d = read();
   const c: MyComment = { id: newId(), at: Date.now(), postId, text, ...(replyTo ? { replyTo } : {}) };
   write({ ...d, comments: [...d.comments, c] });
@@ -325,13 +357,15 @@ export function markExecuted(ids: string[]) {
 
 /** Follows or unfollows someone. `current` is who you follow now. */
 export function toggleFollow(handle: string, current: string[]) {
+  if (server.live() && !findPerson(handle)) return void server.toggleFollow(handle);
   const d = read();
-  const list = d.follows ?? current;
+  const list = d.follows ?? current.filter((h) => findPerson(h));
   write({ ...d, follows: list.includes(handle) ? list.filter((h) => h !== handle) : [...list, handle] });
 }
 
 /** Follows or unfollows a ticker on Social. */
 export function toggleTickerFollow(symbol: string) {
+  if (server.live()) return void server.toggleTickerFollow(symbol);
   const d = read();
   const list = d.tickerFollows ?? [];
   write({ ...d, tickerFollows: list.includes(symbol) ? list.filter((s) => s !== symbol) : [...list, symbol] });

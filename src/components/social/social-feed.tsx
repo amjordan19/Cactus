@@ -11,6 +11,7 @@ import { Spark } from "@/components/portfolio/sections";
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 import { cn } from "@/lib/cn";
 import { useLocalData } from "@/lib/local-store";
+import { ago, othersPosts, serverPost, useSocial } from "@/lib/social-server";
 import { catalog, findInCatalog } from "@/lib/catalog";
 import { defaultFollows, people } from "@/lib/people";
 import type { FeedPost } from "@/lib/sample-feed";
@@ -20,38 +21,35 @@ import { FollowTicker } from "./follow-ticker";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
-function ago(at: number) {
-  const m = Math.round((Date.now() - at) / 60000);
-  if (m < 1) return "now";
-  if (m < 60) return `${m}m`;
-  const h = Math.round(m / 60);
-  return h < 24 ? `${h}h` : new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
 type Row = { key: string; post: FeedPost; at: number; repostedBy?: string; mine?: boolean };
 
-/** Every post on Social: yours (and your reposts) from this device first, then the sample posts. */
+/**
+ * Every post on Social: real posts (yours, your reposts and everyone else's
+ * from the server), newest first, then the sample posts.
+ */
 function useRows(posts: FeedPost[]): Row[] {
   const data = useLocalData();
-  return [
+  const social = useSocial();
+  const real = [
     ...data.posts
       .slice()
       .reverse()
       .map((p): Row | null => {
         if (p.repostOf) {
-          const orig = posts.find((x) => x.id === p.repostOf);
+          const orig = posts.find((x) => x.id === p.repostOf) ?? serverPost(social, p.repostOf);
           return orig ? { key: p.id, post: orig, at: p.at, repostedBy: "You" } : null;
         }
         return {
           key: p.id,
           at: p.at,
           mine: true,
-          post: { id: p.id, author: "You", handle: "you", time: ago(p.at), text: p.text, newsId: p.newsId, news: p.news, stock: p.stock, sentiment: p.sentiment, likes: 0, reposts: 0, comments: 0 },
+          post: serverPost(social, p.id) ?? { id: p.id, author: "You", handle: "you", time: ago(p.at), text: p.text, newsId: p.newsId, news: p.news, stock: p.stock, sentiment: p.sentiment, likes: 0, reposts: 0, comments: 0 },
         };
       })
       .filter((r): r is Row => r !== null),
-    ...posts.map((p) => ({ key: p.id, post: p, at: 0 })),
-  ];
+    ...othersPosts(social).map((o, i) => ({ key: `${o.post.id}-${o.repostedBy ?? ""}-${i}`, post: o.post, at: o.at, repostedBy: o.repostedBy })),
+  ].sort((a, b) => b.at - a.at);
+  return [...real, ...posts.map((p) => ({ key: p.id, post: p, at: 0 }))];
 }
 
 /** Bullish vs bearish takes per ticker, from posts that picked one. */
@@ -104,13 +102,14 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
   const tickerFollows = data.tickerFollows ?? [];
 
   const rows = useRows(posts);
+  const social = useSocial();
 
   const trending = useMemo(() => {
     const count = new Map<string, number>();
     for (const r of rows) for (const t of postTickers(r.post)) count.set(t, (count.get(t) ?? 0) + 1);
     return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posts, data.posts]);
+  }, [posts, data.posts, social]);
 
   const list = (rs: Row[]) => <PostList rows={rs} targets={targets} />;
 
@@ -126,7 +125,14 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
           .map((c) => [c.symbol, c.name]),
       ),
     ].slice(0, 5);
-    const who = people.filter((p) => p.name.toLowerCase().includes(lq) || p.handle.includes(lq)).slice(0, 5);
+    const who = [
+      ...Object.values(social.profiles)
+        .filter((p) => p.id !== social.me)
+        .map((p) => ({ handle: p.handle, name: p.name })),
+      ...people,
+    ]
+      .filter((p) => p.name.toLowerCase().includes(lq) || p.handle.toLowerCase().includes(lq))
+      .slice(0, 5);
     const found = rows.filter((r) => r.post.text.toLowerCase().includes(lq) || postTickers(r.post).some((t) => t.toLowerCase() === lq));
     body = (
       <div className="space-y-8">
@@ -266,7 +272,9 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
         />
       </label>
       {body}
-      <p className="mt-4 text-xs text-subtle">Sample posts. What you post, like and reply is saved on this device for now.</p>
+      <p className="mt-4 text-xs text-subtle">
+        {social.me ? "Posts below the real ones are samples for the preview." : "Sample posts. What you post, like and reply is saved on this device for now."}
+      </p>
       <Link
         href="/social/new"
         aria-label="New post"

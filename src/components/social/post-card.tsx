@@ -20,7 +20,7 @@ export function PostCard({
   repostedBy,
   href,
 }: {
-  post: Pick<FeedPost, "author" | "handle" | "time" | "text" | "club" | "trade" | "newsId" | "news" | "stock" | "sentiment">;
+  post: Pick<FeedPost, "author" | "handle" | "time" | "text" | "club" | "trade" | "newsId" | "news" | "stock" | "sentiment" | "photo">;
   actions: React.ReactNode;
   repostedBy?: string;
   /** Where tapping the post goes (its own page). */
@@ -57,7 +57,14 @@ export function PostCard({
                 me ? "bg-navy text-xs dark:bg-surface-raised dark:text-foreground" : tone(post.author),
               )}
             >
-              {me ? "Me" : post.author[0]}
+              {me ? (
+                "Me"
+              ) : post.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={post.photo} alt="" className="size-full rounded-full object-cover" />
+              ) : (
+                post.author[0]
+              )}
             </Link>
             <p className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
               <Link href={`/people/${post.handle}`} className="truncate font-semibold hover:underline">

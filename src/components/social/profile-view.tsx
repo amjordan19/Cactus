@@ -14,6 +14,8 @@ import { PostCard } from "./post-card";
 import { FollowTicker } from "./follow-ticker";
 import { Avatar } from "./social-feed";
 import { MyAvatar } from "@/components/settings/account-settings";
+import { feedPostOf, fetchProfile, followCounts, profileByHandle, serverPost, useSocial } from "@/lib/social-server";
+import { useEffect } from "react";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
@@ -22,7 +24,15 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
   const data = useLocalData();
   const session = useSession();
   const books = useBooks();
+  const social = useSocial();
   const me = person.handle === "you";
+  // Someone with a real account (not a sample person): their profile comes from the server.
+  const real = person.remote ? profileByHandle(social, person.handle) : undefined;
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    if (person.remote && social.ready && !real) void fetchProfile(person.handle).then((p) => setMissing(!p));
+  }, [person.remote, person.handle, social.ready, real]);
+  const counts = real ? followCounts(social, real.id) : social.me && me ? followCounts(social, social.me) : null;
   const follows = data.follows ?? defaultFollows;
   const following = follows.includes(person.handle);
   const mine: FeedPost[] = me
@@ -30,12 +40,21 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
         .filter((p) => !p.repostOf)
         .slice()
         .reverse()
-        .map((p) => ({ id: p.id, author: "You", handle: "you", time: new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }), text: p.text, newsId: p.newsId, news: p.news, stock: p.stock, sentiment: p.sentiment, likes: 0, reposts: 0, comments: 0 }))
-    : posts;
+        .map((p) => serverPost(social, p.id) ?? { id: p.id, author: "You", handle: "you", time: new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }), text: p.text, newsId: p.newsId, news: p.news, stock: p.stock, sentiment: p.sentiment, likes: 0, reposts: 0, comments: 0 })
+    : real
+      ? social.posts.filter((p) => p.author === real.id && !p.repost_of).map((p) => feedPostOf(social, p))
+      : posts;
   const clubs = me ? books.clubs.map((c) => ({ slug: c.slug, name: c.name })) : person.clubs;
-  const name = me ? (session?.name ?? "You") : person.name;
+  const name = me ? (session?.name ?? "You") : (real?.name ?? person.name);
   const [tab, setTab] = useState<"posts" | "clubs" | "following">("posts");
   const tickers = data.tickerFollows ?? [];
+
+  if (person.remote && !real)
+    return (
+      <div className="mx-auto max-w-2xl py-16 text-center text-sm text-muted">
+        {missing || (!social.me && social.ready) ? "This person isn't on Cactus." : social.me || !social.ready ? "Loading…" : "Sign in to see people on Cactus."}
+      </div>
+    );
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -43,7 +62,14 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
         <ChevronLeft className="size-4" /> Social
       </Link>
       <header className="flex flex-col items-center text-center">
-        {me ? <MyAvatar size="size-20 text-2xl" /> : <Avatar name={person.name} size="size-20 text-2xl" />}
+        {me ? (
+          <MyAvatar size="size-20 text-2xl" />
+        ) : real?.avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={real.avatar} alt="" className="size-20 rounded-full object-cover" />
+        ) : (
+          <Avatar name={name} size="size-20 text-2xl" />
+        )}
         {/* The full name always shows: it wraps instead of being cut off. */}
         <h1 className="mt-3 text-2xl leading-tight font-semibold tracking-tight break-words [overflow-wrap:anywhere]">{name}</h1>
         <p className="mt-0.5 text-sm text-muted">@{me && session?.handle ? session.handle : person.handle}</p>
@@ -52,8 +78,8 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
           {[
             ["Posts", mine.length],
             // Following them adds you to their sample count.
-            ["Followers", person.followers + (!me && following ? 1 : 0)],
-            ["Following", me ? follows.length + (data.tickerFollows ?? []).length : person.following],
+            ["Followers", counts ? counts.followers : person.followers + (!me && following ? 1 : 0)],
+            ["Following", me ? follows.length + (data.tickerFollows ?? []).length : counts ? counts.following : person.following],
             // Clubs are private: only your own count shows.
             ...(me ? [["Clubs", clubs.length] as const] : []),
           ].map(([label, n]) => (
@@ -138,7 +164,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
               {follows.length ? (
                 <ul className="divide-y divide-border rounded-card border border-border bg-surface">
                   {follows.map((h) => {
-                    const p = people.find((x) => x.handle === h);
+                    const p = people.find((x) => x.handle === h) ?? profileByHandle(social, h);
                     return (
                       <li key={h}>
                         <Link href={`/people/${h}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-raised/60">

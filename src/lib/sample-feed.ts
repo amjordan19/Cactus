@@ -23,13 +23,26 @@ export type FeedPost = {
   comments: number;
   /** A few sample replies shown when comments are opened. */
   replies?: SampleReply[];
+  /** The author's photo (real accounts). */
+  photo?: string;
+  /** Saved on the server (shared with everyone), not sample content. */
+  server?: boolean;
 };
 
 /** Bullish, bearish or neutral on the post's stock. */
 export type Sentiment = "bull" | "bear" | "neutral";
 
 /** A sample comment, which can have replies of its own. */
-export type SampleReply = { author: string; text: string; time: string; likes?: number; replies?: SampleReply[] };
+export type SampleReply = {
+  author: string;
+  text: string;
+  time: string;
+  likes?: number;
+  replies?: SampleReply[];
+  /** Server comments keep their id (so they can be answered) and the author's @handle. */
+  id?: string;
+  handle?: string;
+};
 
 export const feed: FeedPost[] = [
   {
