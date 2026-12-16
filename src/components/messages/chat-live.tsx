@@ -2,8 +2,30 @@
 
 import { timeLabel, useLocalData } from "@/lib/local-store";
 import { dmWith, useChats } from "@/lib/chat-server";
+import { serverPost, useSocial } from "@/lib/social-server";
+import Link from "next/link";
+import { PostText } from "@/components/activity/feed-list-parts";
 import { Bubble, MyLine, SharedPost, TheirLine } from "./chat-parts";
 import { ChatVote } from "./chat-vote";
+
+/** A Social post saved on the server, shared into a chat. */
+function ServerSharedPost({ postId }: { postId: string }) {
+  const post = serverPost(useSocial(), postId);
+  if (!post) return <p className="rounded-2xl border border-border px-3.5 py-2 text-xs text-muted">Shared a post that&apos;s no longer available</p>;
+  return (
+    <Link
+      href={`/social/post/${postId}`}
+      className="block w-72 max-w-full rounded-2xl border border-border bg-surface p-3.5 text-left shadow-sm transition-colors hover:border-border-strong"
+    >
+      <p className="text-xs text-muted">
+        <span className="font-semibold text-foreground">{post.author}</span> · Social
+      </p>
+      <div className="line-clamp-4 text-sm [&>p]:mt-1 [&>p]:text-sm">
+        <PostText text={post.text} links={false} />
+      </div>
+    </Link>
+  );
+}
 
 /**
  * What's in this chat beyond the sample lines: with a real person, every
@@ -21,7 +43,7 @@ export function ChatLive({ convId, members, clubName, remote }: { convId: string
         {dm.messages.map((m, i) => {
           const body = (
             <>
-              {m.kind === "post" && m.post_id && <SharedPost postId={m.post_id} />}
+              {m.kind === "post" && m.post_id && <ServerSharedPost postId={m.post_id} />}
               {m.body && <Bubble me={m.sender === chats.me} text={m.body} />}
             </>
           );
