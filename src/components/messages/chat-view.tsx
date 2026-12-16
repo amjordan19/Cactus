@@ -6,6 +6,8 @@ import { sampleVotes, type Conversation } from "@/lib/sample-chats";
 import { Island } from "@/components/islands/island";
 import { avatarTones, Bubble, SharedPost } from "./chat-parts";
 import { handleFor } from "@/lib/people";
+// Only real-account chats use it, and the mockup has none, so it needn't be an island.
+import { PersonName } from "./person-name";
 
 const eventIcon = { buy: ArrowDownLeft, join: UserPlus, passed: CheckCircle2, vote: Vote };
 
@@ -91,7 +93,7 @@ export function ChatView({ c }: { c: Conversation }) {
               </Link>
             ) : (
               <Link href={`/people/${c.id}`} className="block truncate font-semibold hover:underline">
-                {c.remote ? <Island name="PersonName" props={{ handle: c.id, fallback: c.name }} /> : c.name}
+                {c.remote ? <PersonName handle={c.id} fallback={c.name} /> : c.name}
               </Link>
             )}
             <p className="truncate text-xs text-muted">{club ? c.members.join(", ") : "Direct message"}</p>
@@ -111,7 +113,7 @@ export function ChatView({ c }: { c: Conversation }) {
           {!c.items.length && !club && (
             <div className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-10 pb-4 text-center">
               <Link href={`/people/${c.id}`} aria-label={`${c.name}'s profile`} className={cn("flex size-16 items-center justify-center rounded-full text-xl font-semibold text-white", avatarTones[2])}>{c.name[0]}</Link>
-              <p className="mt-3 font-semibold">{c.remote ? <Island name="PersonName" props={{ handle: c.id, fallback: c.name }} /> : c.name}</p>
+              <p className="mt-3 font-semibold">{c.remote ? <PersonName handle={c.id} fallback={c.name} /> : c.name}</p>
               <Link href={`/people/${c.id}`} className="text-sm text-muted hover:underline">
                 @{c.id} · View profile
               </Link>
