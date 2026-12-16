@@ -12,6 +12,8 @@ export type Conversation = {
   items: ChatItem[];
   proposal?: Proposal;
   unread: number;
+  /** A one-on-one with a real account: messages come from the server. */
+  remote?: boolean;
 };
 
 

@@ -91,7 +91,7 @@ export function ChatView({ c }: { c: Conversation }) {
               </Link>
             ) : (
               <Link href={`/people/${c.id}`} className="block truncate font-semibold hover:underline">
-                {c.name}
+                {c.remote ? <Island name="PersonName" props={{ handle: c.id, fallback: c.name }} /> : c.name}
               </Link>
             )}
             <p className="truncate text-xs text-muted">{club ? c.members.join(", ") : "Direct message"}</p>
@@ -111,11 +111,13 @@ export function ChatView({ c }: { c: Conversation }) {
           {!c.items.length && !club && (
             <div className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-10 pb-4 text-center">
               <Link href={`/people/${c.id}`} aria-label={`${c.name}'s profile`} className={cn("flex size-16 items-center justify-center rounded-full text-xl font-semibold text-white", avatarTones[2])}>{c.name[0]}</Link>
-              <p className="mt-3 font-semibold">{c.name}</p>
+              <p className="mt-3 font-semibold">{c.remote ? <Island name="PersonName" props={{ handle: c.id, fallback: c.name }} /> : c.name}</p>
               <Link href={`/people/${c.id}`} className="text-sm text-muted hover:underline">
                 @{c.id} · View profile
               </Link>
-              <p className="mt-4 max-w-xs text-xs text-subtle">Say hi. This is a sample person, so replies will start once Cactus has real accounts.</p>
+              <p className="mt-4 max-w-xs text-xs text-subtle">
+                {c.remote ? "Say hi. Only the two of you can see this chat." : "Say hi. This is a sample person, so replies will start once Cactus has real accounts."}
+              </p>
             </div>
           )}
           <ul className="mx-auto w-full max-w-3xl px-4 pt-4 pb-2 sm:px-6">
@@ -123,11 +125,11 @@ export function ChatView({ c }: { c: Conversation }) {
               <Line key={i} item={item} c={c} prev={c.items[i - 1]} />
             ))}
           </ul>
-          <Island name="ChatLive" props={{ convId: c.id, members: c.members.length, clubName: club ? c.name : undefined }} />
+          <Island name="ChatLive" props={{ convId: c.id, members: c.members.length, clubName: club ? c.name : undefined, remote: c.remote }} />
         </div>
       </div>
       <div className="border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
-        <Island name="ChatComposer" props={{ convId: c.id, name: c.name }} />
+        <Island name="ChatComposer" props={{ convId: c.id, name: c.name, remote: c.remote }} />
       </div>
     </div>
   );
