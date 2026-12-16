@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, Ticket, X } from "lucide-react";
@@ -225,8 +225,15 @@ export function JoinClub() {
   const [error, setError] = useState("");
   const [open, setOpen] = useState<SampleInvite | null>(null);
   const router = useRouter();
+  // Read after hydration so the server's HTML (no account) matches the first render.
+  const live = useSyncExternalStore(
+    () => () => {},
+    () => money.live(),
+    () => false,
+  );
   const busy = (slug: string) => clubs.some((c) => c.slug === slug) || requests.some((r) => r.slug === slug && r.state === "pending");
-  const pending = sampleInvites.filter((i) => !busy(i.slug));
+  // Sample invites are for the preview only: real accounts join real clubs by code.
+  const pending = live ? [] : sampleInvites.filter((i) => !busy(i.slug));
 
   return (
     <div className="max-w-lg">
