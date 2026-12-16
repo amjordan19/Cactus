@@ -16,6 +16,7 @@ export function RedeemForm({ onDone }: { onDone?: () => void }) {
   const redeemed = useLocalData().redeemedAt;
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   if (redeemed && !msg)
     return (
       <div className="flex flex-col items-center py-2 text-center">
@@ -44,15 +45,20 @@ export function RedeemForm({ onDone }: { onDone?: () => void }) {
     );
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        const r = redeemCode(code);
+        if (busy) return;
+        setBusy(true);
+        const r = await redeemCode(code);
+        setBusy(false);
         setMsg(
           r === "ok"
             ? { ok: true, text: "" }
             : r === "used"
               ? { ok: false, text: `You've already redeemed your ${usd.format(PAPER_AMOUNT)}.` }
-              : { ok: false, text: "That code isn't valid. Check it and try again." },
+              : r === "error"
+                ? { ok: false, text: "Couldn't reach Cactus. Check your connection and try again." }
+                : { ok: false, text: "That code isn't valid. Check it and try again." },
         );
       }}
     >
@@ -72,7 +78,7 @@ export function RedeemForm({ onDone }: { onDone?: () => void }) {
             msg && !msg.ok ? "border-loss" : "border-border",
           )}
         />
-        <button type="submit" disabled={!code.trim()} className="rounded-xl bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-40">
+        <button type="submit" disabled={!code.trim() || busy} className="rounded-xl bg-accent px-5 text-sm font-semibold text-accent-foreground disabled:opacity-40">
           Redeem
         </button>
       </div>

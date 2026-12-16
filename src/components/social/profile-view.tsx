@@ -46,7 +46,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
         {me ? <MyAvatar size="size-20 text-2xl" /> : <Avatar name={person.name} size="size-20 text-2xl" />}
         {/* The full name always shows: it wraps instead of being cut off. */}
         <h1 className="mt-3 text-2xl leading-tight font-semibold tracking-tight break-words [overflow-wrap:anywhere]">{name}</h1>
-        <p className="mt-0.5 text-sm text-muted">@{person.handle}</p>
+        <p className="mt-0.5 text-sm text-muted">@{me && session?.handle ? session.handle : person.handle}</p>
         {person.bio && !me && <p className="mt-3 max-w-md text-[15px]">{person.bio}</p>}
         <dl className="mt-4 flex justify-center gap-7 text-sm">
           {[

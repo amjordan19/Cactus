@@ -4,12 +4,14 @@ import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Camera, CheckCircle2, ChevronRight, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { updateSession, useSession } from "@/lib/session";
+import { backendOn, friendlyError, supabase } from "@/lib/backend";
+import { refreshProfile, updateSession, useSession } from "@/lib/session";
 
 /*
- * Account settings, front end only: everything is saved in the session on
- * this device (cactus.session.v1). Passwords are checked for form but never
- * stored; real accounts will move all of this to the server.
+ * Account settings. With the server on, name, handle and photo save to your
+ * profile, and email, password and two-factor go through Supabase Auth. In
+ * the mockup everything stays in the session on this device and passwords
+ * are only checked for form.
  */
 
 const field =
@@ -101,9 +103,9 @@ export function ProfileSettings() {
             {s.photo && (
               <button
                 type="button"
-                onClick={() => {
-                  updateSession({ photo: undefined });
-                  setMsg({ ok: true, text: "Photo removed", where: "photo" });
+                onClick={async () => {
+                  const err = await updateSession({ photo: undefined });
+                  setMsg(err ? { ok: false, text: friendlyError({ message: err }), where: "photo" } : { ok: true, text: "Photo removed", where: "photo" });
                 }}
                 className={cn(secondary, "text-loss")}
               >
@@ -123,8 +125,8 @@ export function ProfileSettings() {
               if (!f) return;
               if (!f.type.startsWith("image/")) return setMsg({ ok: false, text: "Pick an image file.", where: "photo" });
               try {
-                updateSession({ photo: await toSquare(f) });
-                setMsg({ ok: true, text: "Photo updated", where: "photo" });
+                const err = await updateSession({ photo: await toSquare(f) });
+                setMsg(err ? { ok: false, text: friendlyError({ message: err }), where: "photo" } : { ok: true, text: "Photo updated", where: "photo" });
               } catch {
                 setMsg({ ok: false, text: "That image couldn't be opened.", where: "photo" });
               }
@@ -136,10 +138,11 @@ export function ProfileSettings() {
       <Card title="Display name" note="How clubmates and other people see you.">
         <form
           className="flex gap-2"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             if (!changed) return;
-            updateSession({ name: draft.trim() });
+            const err = await updateSession({ name: draft.trim() });
+            if (err) return setMsg({ ok: false, text: friendlyError({ message: err }), where: "name" });
             setName(null);
             setMsg({ ok: true, text: "Name saved", where: "name" });
           }}
@@ -158,9 +161,50 @@ export function ProfileSettings() {
             Save
           </button>
         </form>
-        {msg?.where === "name" && <Done text={msg.text} />}
+        {msg?.where === "name" && (msg.ok ? <Done text={msg.text} /> : <p className="mt-2 text-sm text-loss">{msg.text}</p>)}
       </Card>
+      {s.handle && <HandleCard handle={s.handle} />}
     </div>
+  );
+}
+
+/** Your @handle: how people find and mention you. */
+function HandleCard({ handle }: { handle: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const v = (draft ?? handle).toLowerCase();
+  const valid = /^[a-z0-9_]{3,20}$/.test(v);
+  return (
+    <Card title="Handle" note="Your @name on Social. Letters, numbers and _ only.">
+      <form
+        className="flex gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!valid) return setMsg({ ok: false, text: "Use 3 to 20 letters, numbers or _." });
+          const err = await updateSession({ handle: v });
+          if (err)
+            return setMsg({ ok: false, text: /duplicate|unique/i.test(err) ? "That handle is taken." : /policy/i.test(err) ? "That handle isn't available." : friendlyError({ message: err }) });
+          setDraft(null);
+          setMsg({ ok: true, text: "Handle saved" });
+        }}
+      >
+        <div className="relative w-full">
+          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-[15px] text-subtle">@</span>
+          <input
+            value={draft ?? handle}
+            maxLength={20}
+            autoCapitalize="none"
+            onChange={(e) => (setDraft(e.target.value.replace(/\s/g, "")), setMsg(null))}
+            aria-label="Handle"
+            className={cn(field, "pl-8")}
+          />
+        </div>
+        <button type="submit" disabled={v === handle} className={primary}>
+          Save
+        </button>
+      </form>
+      {msg && (msg.ok ? <Done text={msg.text} /> : <p className="mt-2 text-sm text-loss">{msg.text}</p>)}
+    </Card>
   );
 }
 
@@ -171,10 +215,9 @@ export function SecuritySettings() {
   const s = useSession();
   const [email, setEmail] = useState<string | null>(null);
   const [emailMsg, setEmailMsg] = useState<string | null>(null);
+  const [emailErr, setEmailErr] = useState<string | null>(null);
   const [pw, setPw] = useState<{ cur: string; next: string; again: string } | null>(null);
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [tfa, setTfa] = useState<"idle" | "setup" | "off">("idle");
-  const [code, setCode] = useState("");
   if (!s) return <SignedOut />;
 
   const pwError = !pw
@@ -202,24 +245,32 @@ export function SecuritySettings() {
         ) : (
           <form
             noValidate
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               const v = email.trim().toLowerCase();
               if (!emailOk(v)) return setEmailMsg("bad");
-              updateSession({ email: v });
+              if (backendOn) {
+                const { error } = await supabase().auth.updateUser({ email: v });
+                if (error) return setEmailErr(friendlyError(error));
+                setEmail(null);
+                setEmailMsg(`Check ${v} (and your current inbox) for a link to confirm the change`);
+                return;
+              }
+              void updateSession({ email: v });
               setEmail(null);
               setEmailMsg("Email updated");
             }}
           >
             <input
               value={email}
-              onChange={(e) => (setEmail(e.target.value), setEmailMsg(null))}
+              onChange={(e) => (setEmail(e.target.value), setEmailMsg(null), setEmailErr(null))}
               type="email"
               aria-label="New email"
               autoFocus
               className={cn(field, emailMsg === "bad" && "border-loss")}
             />
             {emailMsg === "bad" && <p className="mt-2 text-sm text-loss">Enter a valid email.</p>}
+            {emailErr && <p className="mt-2 text-sm text-loss">{emailErr}</p>}
             <div className="mt-3 flex gap-2">
               <button type="submit" disabled={!email.trim() || email.trim().toLowerCase() === s.email} className={primary}>
                 Save
@@ -233,7 +284,7 @@ export function SecuritySettings() {
         {email === null && emailMsg && emailMsg !== "bad" && <Done text={emailMsg} />}
       </Card>
 
-      <Card title="Password" note="Not saved yet: passwords will be checked once Cactus has real accounts.">
+      <Card title="Password" note={backendOn ? "At least 8 characters." : "Not saved in this preview: passwords are checked once Cactus has real accounts."}>
         {pw === null ? (
           <>
             <button type="button" onClick={() => (setPw({ cur: "", next: "", again: "" }), setPwMsg(null))} className={secondary}>
@@ -244,9 +295,13 @@ export function SecuritySettings() {
         ) : (
           <form
             className="space-y-2"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (pwError) return setPwMsg({ ok: false, text: pwError });
+              if (backendOn) {
+                const { error } = await supabase().auth.updateUser({ password: pw.next, current_password: pw.cur });
+                if (error) return setPwMsg({ ok: false, text: friendlyError(error) });
+              }
               setPw(null);
               setPwMsg({ ok: true, text: "Password changed" });
             }}
@@ -267,64 +322,140 @@ export function SecuritySettings() {
         )}
       </Card>
 
-      <Card title="Two-factor authentication" note="Ask for a code from an authenticator app when you sign in.">
-        {tfa === "setup" ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              updateSession({ twoFactor: true });
-              setTfa("idle");
-              setCode("");
-            }}
-          >
-            <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
-              <li>Open an authenticator app (Google Authenticator, 1Password, Authy).</li>
-              <li>
-                Add an account with this setup key: <span className="font-mono font-semibold text-foreground">CACT US2F A7KQ 9XLM</span>
-              </li>
-              <li>Enter the 6-digit code it shows.</li>
-            </ol>
-            <div className="mt-3 flex gap-2">
-              <input
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                inputMode="numeric"
-                placeholder="123456"
-                aria-label="6-digit code"
-                className={cn(field, "max-w-40 font-mono tracking-[0.3em]")}
-              />
-              <button type="submit" disabled={code.length !== 6} className={primary}>
-                Turn on
-              </button>
-              <button type="button" onClick={() => (setTfa("idle"), setCode(""))} className={secondary}>
-                Cancel
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-subtle">Sample setup: any 6 digits work until real accounts exist.</p>
-          </form>
-        ) : tfa === "off" ? (
-          <div>
-            <p className="text-sm">Turn off two-factor? Signing in will only need your password.</p>
-            <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => (updateSession({ twoFactor: false }), setTfa("idle"))} className={cn(primary, "bg-loss text-white")}>
-                Turn off
-              </button>
-              <button type="button" onClick={() => setTfa("idle")} className={secondary}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-3">
-            <p className={cn("inline-flex items-center gap-1.5 text-[15px]", s.twoFactor && "text-gain")}>
-              {s.twoFactor && <ShieldCheck className="size-4" />} {s.twoFactor ? "On" : "Off"}
-            </p>
-            <button type="button" onClick={() => setTfa(s.twoFactor ? "off" : "setup")} className={s.twoFactor ? secondary : primary}>
-              {s.twoFactor ? "Turn off" : "Turn on"}
+      <TwoFactorCard on={!!s.twoFactor} />
+    </div>
+  );
+}
+
+/**
+ * Two-factor with an authenticator app. With the server on, Supabase makes a
+ * real setup key and QR code and checks the codes; in the mockup a sample key
+ * is shown and any 6 digits work.
+ */
+function TwoFactorCard({ on }: { on: boolean }) {
+  const [tfa, setTfa] = useState<"idle" | "setup" | "off">("idle");
+  const [code, setCode] = useState("");
+  const [setup, setSetup] = useState<{ id: string; qr: string; secret: string } | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const start = async () => {
+    setErr("");
+    if (!backendOn) return setTfa("setup");
+    setBusy(true);
+    const sb = supabase();
+    // Clear any half-finished setup first, so a new key can be made.
+    const { data: list } = await sb.auth.mfa.listFactors();
+    for (const f of list?.all ?? []) if (f.status !== "verified") await sb.auth.mfa.unenroll({ factorId: f.id });
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: `Cactus ${Date.now()}` });
+    setBusy(false);
+    if (error || !data) return setErr(friendlyError(error));
+    setSetup({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+    setTfa("setup");
+  };
+
+  const cancel = async () => {
+    if (backendOn && setup) void supabase().auth.mfa.unenroll({ factorId: setup.id });
+    setSetup(null);
+    setTfa("idle");
+    setCode("");
+    setErr("");
+  };
+
+  const confirm = async () => {
+    if (backendOn && setup) {
+      setBusy(true);
+      const { error } = await supabase().auth.mfa.challengeAndVerify({ factorId: setup.id, code });
+      setBusy(false);
+      if (error) return setErr(friendlyError(error));
+      await refreshProfile();
+    } else void updateSession({ twoFactor: true });
+    setSetup(null);
+    setTfa("idle");
+    setCode("");
+  };
+
+  const turnOff = async () => {
+    if (backendOn) {
+      setBusy(true);
+      const sb = supabase();
+      const { data: list } = await sb.auth.mfa.listFactors();
+      for (const f of list?.all ?? []) {
+        const { error } = await sb.auth.mfa.unenroll({ factorId: f.id });
+        if (error) {
+          setBusy(false);
+          return setErr(friendlyError(error));
+        }
+      }
+      setBusy(false);
+      await refreshProfile();
+    } else void updateSession({ twoFactor: false });
+    setTfa("idle");
+  };
+
+  return (
+    <Card title="Two-factor authentication" note="Ask for a code from an authenticator app when you sign in.">
+      {tfa === "setup" ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void confirm();
+          }}
+        >
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
+            <li>Open an authenticator app (Google Authenticator, 1Password, Authy).</li>
+            <li>
+              {setup ? "Scan this code, or add an account with the setup key" : "Add an account with this setup key"}:{" "}
+              <span className="font-mono font-semibold break-all text-foreground">{setup ? setup.secret : "CACT US2F A7KQ 9XLM"}</span>
+            </li>
+            <li>Enter the 6-digit code it shows.</li>
+          </ol>
+          {setup && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={setup.qr} alt="QR code for your authenticator app" className="mt-3 size-40 rounded-lg bg-white p-2" />
+          )}
+          <div className="mt-3 flex gap-2">
+            <input
+              value={code}
+              onChange={(e) => (setCode(e.target.value.replace(/\D/g, "").slice(0, 6)), setErr(""))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="123456"
+              aria-label="6-digit code"
+              className={cn(field, "max-w-40 font-mono tracking-[0.3em]")}
+            />
+            <button type="submit" disabled={code.length !== 6 || busy} className={primary}>
+              Turn on
+            </button>
+            <button type="button" onClick={cancel} className={secondary}>
+              Cancel
             </button>
           </div>
-        )}
-      </Card>
-    </div>
+          {!backendOn && <p className="mt-2 text-xs text-subtle">Sample setup: any 6 digits work until real accounts exist.</p>}
+        </form>
+      ) : tfa === "off" ? (
+        <div>
+          <p className="text-sm">Turn off two-factor? Signing in will only need your password.</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" disabled={busy} onClick={turnOff} className={cn(primary, "bg-loss text-white")}>
+              Turn off
+            </button>
+            <button type="button" onClick={() => (setTfa("idle"), setErr(""))} className={secondary}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-3">
+          <p className={cn("inline-flex items-center gap-1.5 text-[15px]", on && "text-gain")}>
+            {on && <ShieldCheck className="size-4" />} {on ? "On" : "Off"}
+          </p>
+          <button type="button" disabled={busy} onClick={() => (on ? setTfa("off") : void start())} className={on ? secondary : primary}>
+            {on ? "Turn off" : "Turn on"}
+          </button>
+        </div>
+      )}
+      {err && <p className="mt-2 text-sm text-loss">{err}</p>}
+    </Card>
   );
 }

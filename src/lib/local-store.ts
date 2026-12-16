@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { backendOn, supabase } from "./backend";
 
 /**
  * What you do in the app before accounts and a server exist: posts you send
@@ -340,13 +341,31 @@ export function toggleTickerFollow(symbol: string) {
 export const PAPER_CODE = "CACTUS10K";
 export const PAPER_AMOUNT = 10_000;
 
-/** Redeems the paper-money code: once per account. */
-export function redeemCode(code: string): "ok" | "used" | "invalid" {
+/**
+ * Redeems the paper-money code: once per account. With the server on, the
+ * server checks the code and keeps the one-per-account record, so it holds
+ * after a reset or on a new phone.
+ */
+export async function redeemCode(code: string): Promise<"ok" | "used" | "invalid" | "error"> {
+  if (backendOn) {
+    const { data, error } = await supabase().rpc("redeem_code", { code });
+    if (error) return "error";
+    const r = data as { status: "ok" | "used" | "invalid"; redeemed_at?: string };
+    if (r.redeemed_at) setRedeemedAt(Date.parse(r.redeemed_at));
+    return r.status;
+  }
   const d = read();
   if (d.redeemedAt) return "used";
   if (code.trim().toUpperCase().replace(/\s+/g, "") !== PAPER_CODE) return "invalid";
   write({ ...d, redeemedAt: Date.now() });
   return "ok";
+}
+
+/** Records when the server says this account redeemed its code. */
+export function setRedeemedAt(at: number | undefined) {
+  const d = read();
+  if (d.redeemedAt === at) return;
+  write({ ...d, redeemedAt: at });
 }
 
 /** Asks to join a club with an amount; it's held from your buying power while members vote. */
