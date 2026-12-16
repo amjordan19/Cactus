@@ -5,6 +5,7 @@ import { Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { timeLabel, useLocalData } from "@/lib/local-store";
 import { useChats } from "@/lib/chat-server";
+import { useMoney } from "@/lib/club-server";
 import { avatarTones } from "./chat-parts";
 
 export type InboxRow = { id: string; name: string; kind: "club" | "dm"; unread: number; text: string; time: string; tone: string };
@@ -13,6 +14,7 @@ export type InboxRow = { id: string; name: string; kind: "club" | "dm"; unread: 
 export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: InboxRow[] }) {
   const { chat, proposals } = useLocalData();
   const chats = useChats();
+  const money = useMoney();
   const latest = new Map<string, (typeof chat)[number]>();
   for (const c of chat) latest.set(c.convId, c);
   // Chats with real people, newest message first.
@@ -32,6 +34,32 @@ export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: Inbo
         order: Date.parse(last.at),
       };
     });
+  // Your real clubs' group chats.
+  const clubChats = chats.clubs.flatMap((ch) => {
+    const club = money.clubs.find((c) => c.id === ch.clubId);
+    if (!club || !money.members.some((m) => m.club_id === club.id && m.user_id === money.me && !m.left_at)) return [];
+    const last = ch.messages[ch.messages.length - 1];
+    const who = last && last.sender === chats.me ? "You: " : last ? `${(chats.names[last.sender] ?? "Someone").split(" ")[0]}: ` : "";
+    const text = !last
+      ? "No messages yet"
+      : last.kind === "proposal"
+        ? last.body || "New proposal"
+        : last.kind === "trade"
+          ? last.body
+          : `${who}${last.kind === "post" ? "Shared a post" : last.body}`;
+    return [
+      {
+        id: club.slug,
+        name: club.name,
+        kind: "club" as const,
+        unread: 0,
+        text,
+        time: last ? timeLabel(Date.parse(last.at)) : "",
+        tone: "",
+        order: last ? Date.parse(last.at) : Date.parse(club.created_at) || 0,
+      },
+    ];
+  });
   const view = [...rows, ...extra.filter((r) => latest.has(r.id) && !real.some((x) => x.id === r.id))]
     .map((r, i) => {
       const l = latest.get(r.id);
@@ -41,7 +69,7 @@ export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: Inbo
             : "You: Proposed a trade";
       return { ...r, text, time: timeLabel(l.at), order: l.at, unread: 0 };
     })
-    .concat(real)
+    .concat(real, clubChats)
     .sort((a, b) => b.order - a.order);
 
   if (!view.length)

@@ -47,6 +47,7 @@ export function TheirLine({
   handle,
   photo,
   grouped,
+  label,
 }: {
   children: React.ReactNode;
   time: string;
@@ -54,6 +55,8 @@ export function TheirLine({
   handle: string;
   photo?: string | null;
   grouped?: boolean;
+  /** Shown above the first line in a group chat. */
+  label?: string;
 }) {
   return (
     <li className={cn("flex items-end gap-2", grouped ? "pt-0.5" : "pt-3")}>
@@ -71,6 +74,7 @@ export function TheirLine({
         )}
       </Link>
       <div className="flex max-w-[78%] flex-col items-start gap-1">
+        {label && <p className="ml-1 text-xs text-muted">{label}</p>}
         {children}
         <p className="ml-1 text-[11px] text-subtle">{time}</p>
       </div>

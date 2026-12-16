@@ -19,7 +19,10 @@ export default async function ConversationPage({ params }: PageProps<"/messages/
     getConversation(id) ??
     (/^[a-z0-9_]{3,20}$/i.test(id)
       ? { id, kind: "dm" as const, name: `@${id}`, members: ["You", id], items: [], unread: 0, remote: true }
-      : undefined);
+      : // A real club's chat, by its slug (name-xxxx).
+        /^[a-z0-9-]{1,60}-[a-z0-9]{4}$/.test(id)
+        ? { id, kind: "club" as const, name: "Club chat", members: [], items: [], unread: 0, remote: true }
+        : undefined);
   if (!c) notFound();
   return <ChatView c={c} />;
 }

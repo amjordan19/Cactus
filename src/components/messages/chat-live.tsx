@@ -1,7 +1,10 @@
 "use client";
 
 import { timeLabel, useLocalData } from "@/lib/local-store";
-import { dmWith, useChats } from "@/lib/chat-server";
+import { clubChatOf, dmWith, useChats } from "@/lib/chat-server";
+import { useMoney } from "@/lib/club-server";
+import { useBooks } from "@/lib/books";
+import { ArrowLeftRight } from "lucide-react";
 import { serverPost, useSocial } from "@/lib/social-server";
 import Link from "next/link";
 import { PostText } from "@/components/activity/feed-list-parts";
@@ -35,6 +38,58 @@ function ServerSharedPost({ postId }: { postId: string }) {
 export function ChatLive({ convId, members, clubName, remote }: { convId: string; members: number; clubName?: string; remote?: boolean }) {
   const data = useLocalData();
   const chats = useChats();
+  const money = useMoney();
+  const books = useBooks();
+  if (remote && clubName && chats.me) {
+    const chat = clubChatOf(chats, money.clubs.find((c) => c.slug === convId)?.id);
+    if (!chat?.messages.length) return null;
+    return (
+      <ul className="mx-auto w-full max-w-3xl px-4 pb-4 sm:px-6">
+        {chat.messages.map((m, i) => {
+          const time = timeLabel(Date.parse(m.at));
+          if (m.kind === "proposal" && m.proposal_id) {
+            const p = data.proposals.find((x) => x.id === m.proposal_id);
+            if (!p) return null;
+            return (
+              <li key={m.id} data-chat-event className="flex justify-center py-2">
+                <ChatVote p={{ ...p, proposer: p.proposer ?? "Someone", club: clubName }} members={books.get(convId)?.members.length ?? members} slug={p.club} />
+              </li>
+            );
+          }
+          if (m.kind === "trade")
+            return (
+              <li key={m.id} className="flex justify-center py-1.5">
+                <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1 text-xs text-muted">
+                  <ArrowLeftRight className="size-3.5 shrink-0" />
+                  <span className="truncate">{m.body}</span>
+                  <span className="text-subtle">· {time}</span>
+                </span>
+              </li>
+            );
+          const body = (
+            <>
+              {m.kind === "post" && m.post_id && <ServerSharedPost postId={m.post_id} />}
+              {m.body && <Bubble me={m.sender === chats.me} text={m.body} />}
+            </>
+          );
+          if (m.sender === chats.me)
+            return (
+              <MyLine key={m.id} time={time}>
+                {body}
+              </MyLine>
+            );
+          const who = chats.people[m.sender];
+          const prev = chat.messages[i - 1];
+          const grouped = prev?.sender === m.sender && (prev.kind === "msg" || prev.kind === "post");
+          return (
+            <TheirLine key={m.id} time={time} name={who?.name ?? "Member"} handle={who?.handle ?? ""} photo={who?.avatar} grouped={grouped} label={grouped ? undefined : who?.name}>
+              {body}
+            </TheirLine>
+          );
+        })}
+      </ul>
+    );
+  }
   if (remote && chats.me) {
     const dm = dmWith(chats, convId);
     if (!dm?.messages.length) return null;

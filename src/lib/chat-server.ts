@@ -31,9 +31,9 @@ export type Dm = {
   messages: MessageRow[];
 };
 
-type ChatState = { ready: boolean; me: string | null; dms: Dm[]; clubs: ClubChat[]; names: Record<string, string> };
+type ChatState = { ready: boolean; me: string | null; dms: Dm[]; clubs: ClubChat[]; names: Record<string, string>; people: Record<string, Profile> };
 
-const empty: ChatState = { ready: false, me: null, dms: [], clubs: [], names: {} };
+const empty: ChatState = { ready: false, me: null, dms: [], clubs: [], names: {}, people: {} };
 let state: ChatState = empty;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -80,7 +80,7 @@ export function reload(): Promise<void> {
     const all = (convs ?? []) as { id: string; kind: "dm" | "club"; club_id: string | null }[];
     const ids = all.filter((c) => c.kind === "dm").map((c) => c.id);
     if (!all.length) {
-      state = { ready: true, me, dms: [], clubs: [], names: {} };
+      state = { ready: true, me, dms: [], clubs: [], names: {}, people: {} };
       return;
     }
     const [members, messages] = await Promise.all([
@@ -107,6 +107,7 @@ export function reload(): Promise<void> {
       ready: true,
       me,
       names: Object.fromEntries([...byId].map(([id, p]) => [id, p.name])),
+      people: Object.fromEntries(byId),
       clubs: all
         .filter((c) => c.kind === "club" && c.club_id)
         .map((c) => ({ id: c.id, clubId: c.club_id!, messages: msgs.filter((m) => m.conversation_id === c.id) })),
@@ -136,6 +137,9 @@ export function useChats(): ChatState {
     () => empty,
   );
 }
+
+/** A club's chat, by the club's id. */
+export const clubChatOf = (s: ChatState, clubId: string | undefined) => s.clubs.find((c) => c.clubId === clubId);
 
 /** The chat with someone, by their @handle. */
 export const dmWith = (s: ChatState, handle: string) => s.dms.find((d) => d.other.handle.toLowerCase() === handle.toLowerCase());

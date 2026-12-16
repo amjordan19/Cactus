@@ -8,6 +8,7 @@ import { avatarTones, Bubble, SharedPost } from "./chat-parts";
 import { handleFor } from "@/lib/people";
 // Only real-account chats use it, and the mockup has none, so it needn't be an island.
 import { PersonName } from "./person-name";
+import { ClubChatTitle } from "./club-chat-title";
 
 const eventIcon = { buy: ArrowDownLeft, join: UserPlus, passed: CheckCircle2, vote: Vote };
 
@@ -89,14 +90,14 @@ export function ChatView({ c }: { c: Conversation }) {
           <div className="min-w-0 flex-1">
             {club ? (
               <Link href={`/clubs/${c.id}`} className="block truncate font-semibold hover:underline">
-                {c.name}
+                {c.remote ? <ClubChatTitle slug={c.id} part="name" /> : c.name}
               </Link>
             ) : (
               <Link href={`/people/${c.id}`} className="block truncate font-semibold hover:underline">
                 {c.remote ? <PersonName handle={c.id} fallback={c.name} /> : c.name}
               </Link>
             )}
-            <p className="truncate text-xs text-muted">{club ? c.members.join(", ") : "Direct message"}</p>
+            <p className="truncate text-xs text-muted">{club ? c.remote ? <ClubChatTitle slug={c.id} part="members" /> : c.members.join(", ") : "Direct message"}</p>
           </div>
           {club && (
             <Link
@@ -131,7 +132,7 @@ export function ChatView({ c }: { c: Conversation }) {
         </div>
       </div>
       <div className="border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
-        <Island name="ChatComposer" props={{ convId: c.id, name: c.name, remote: c.remote }} />
+        <Island name="ChatComposer" props={{ convId: c.id, name: club && c.remote ? "the club" : c.name, remote: club ? undefined : c.remote }} />
       </div>
     </div>
   );
