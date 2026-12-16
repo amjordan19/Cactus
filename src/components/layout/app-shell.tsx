@@ -7,6 +7,8 @@ import { MessagesButton } from "./messages-button";
 import { SearchButton } from "./search-button";
 import { Island } from "@/components/islands/island";
 import { newCount } from "@/lib/sample-notifications";
+// Only server errors show it, and the mockup has no server, so it needn't be an island.
+import { ServerNotice } from "./server-notice";
 
 function PaperBadge() {
   return (
@@ -70,6 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Suspense>
         <TabBar />
       </Suspense>
+      <ServerNotice />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Check, ChevronDown, Settings2, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, Settings2, UserPlus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useEffect, useState } from "react";
 import { applyClubSetting } from "@/lib/settings-store";
@@ -39,6 +39,10 @@ export type VoteCardProposal = {
   club?: string;
   /** When you posted it (your proposals): other members then vote on their own. */
   at?: number;
+  /** A request to join the club (server clubs). */
+  join?: { name: string; amount: number };
+  /** Real votes from the server. */
+  real?: import("@/lib/club-server").RealCount;
 };
 
 /** True once a proposal has passed, failed or been canceled. */
@@ -81,6 +85,7 @@ export function ChatVote({
   const failed = t.status === "failed";
   const canceled = t.status === "canceled";
   const change = p.change;
+  const real = !!p.real;
   const rules = rulesOf(slug ?? "");
   const mineToCancel =
     p.proposer === "You" &&
@@ -89,8 +94,9 @@ export function ChatVote({
 
   // A settings change takes effect as soon as its vote passes.
   useEffect(() => {
-    if (passed && change) applyClubSetting(change.club, change.settingId, change.value, change.custom);
-  }, [passed, change]);
+    // Server clubs get their settings from the server instead.
+    if (passed && change && !real) applyClubSetting(change.club, change.settingId, change.value, change.custom);
+  }, [passed, change, real]);
 
   const [open, setOpen] = useState(false);
   const status = passed
@@ -114,9 +120,15 @@ export function ChatVote({
   return (
     <div className="w-full max-w-md rounded-2xl border border-border bg-surface px-4 py-3 text-left shadow-sm">
       <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
-        {change ? <Settings2 className="size-3.5" /> : <ArrowLeftRight className="size-3.5" />}
+        {change ? (
+          <Settings2 className="size-3.5" />
+        ) : p.join ? (
+          <UserPlus className="size-3.5" />
+        ) : (
+          <ArrowLeftRight className="size-3.5" />
+        )}
         <span className="truncate">
-          {change ? "Setting" : "Trade"}
+          {change ? "Setting" : p.join ? "New member" : "Trade"}
           {showClub && p.club ? ` · ${p.club}` : ""}
         </span>
         <span
@@ -140,6 +152,8 @@ export function ChatVote({
             <>
               {change.label}: <span className="font-normal text-muted">{change.from}</span> → {change.to}
             </>
+          ) : p.join ? (
+            `Let ${p.join.name} join with ${usd.format(p.join.amount)}`
           ) : (
             `${p.action} ${p.shares} ${p.symbol}`
           )}
@@ -151,7 +165,7 @@ export function ChatVote({
         <div className="mt-1 space-y-0.5 text-sm text-muted">
           <p className="tabular">
             By {p.proposer}
-            {!change && ` · about ${usd.format((p.shares ?? 0) * (p.price ?? 0))}`}
+            {!change && !p.join && ` · about ${usd.format((p.shares ?? 0) * (p.price ?? 0))}`}
           </p>
           {p.note && <p className="text-foreground">&ldquo;{p.note}&rdquo;</p>}
           <p className="tabular text-xs">

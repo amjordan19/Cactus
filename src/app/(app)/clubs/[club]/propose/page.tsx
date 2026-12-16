@@ -17,7 +17,7 @@ export default async function ProposePage({ params }: PageProps<"/clubs/[club]/p
     <>
       <Island name="ClubBackLink" props={{ slug }} />
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">New proposal</h1>
-      <p className="mt-1.5 mb-8 text-sm text-muted">Members vote on it, and it goes through once enough say yes. Saved on this device for now.</p>
+      <p className="mt-1.5 mb-8 text-sm text-muted">Members vote on it, and it goes through once enough say yes.</p>
       <Island name="ProposalForm" props={{ only: slug }} />
     </>
   );

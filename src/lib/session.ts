@@ -1,11 +1,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { backendOn, supabase } from "./backend";
 
 /**
- * Who is signed in, on this device only, until real accounts exist. Nothing
- * is checked and no password is ever saved: signing in just records a name
- * and email so the app can greet you.
+ * Who is signed in.
+ *
+ * With the server on (the real app), Supabase Auth decides: the account,
+ * password checks, email and two-factor all live there, and this keeps a
+ * copy of your name, handle and photo on the device so screens can show
+ * them right away. With the server off (the mockup), signing in just records
+ * a name and email here; nothing is checked and no password is saved.
  */
 export type Session = {
   name: string;
@@ -13,6 +18,9 @@ export type Session = {
   /** Small square photo as a data URL (resized on this device). */
   photo?: string;
   twoFactor?: boolean;
+  /** Account id and @handle (server accounts only). */
+  id?: string;
+  handle?: string;
 };
 
 const KEY = "cactus.session.v1";
@@ -20,6 +28,7 @@ const listeners = new Set<() => void>();
 let cache: { raw: string | null; value: Session | null } = { raw: null, value: null };
 
 function read(): Session | null {
+  if (backendOn) startBackend();
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(KEY);
@@ -51,6 +60,7 @@ export function signedIn() {
   return read() !== null;
 }
 
+/** Saves who's signed in on this device (with the server on, only a copy of the server's account). */
 export function signIn(s: Session) {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
@@ -58,15 +68,120 @@ export function signIn(s: Session) {
   listeners.forEach((l) => l());
 }
 
+/** Signs out here, and on the server when it's on. */
 export function signOut() {
+  if (backendOn) void supabase().auth.signOut();
+  clearSession();
+}
+
+function clearSession() {
   try {
     localStorage.removeItem(KEY);
   } catch {}
   listeners.forEach((l) => l());
 }
 
-/** Changes some fields of the signed-in session. */
-export function updateSession(patch: Partial<Session>) {
+/**
+ * Changes some fields of the signed-in session. With the server on, name,
+ * photo and handle are saved to your profile there; the returned promise
+ * says whether that worked.
+ */
+export async function updateSession(patch: Partial<Session>): Promise<string | null> {
   const s = read();
-  if (s) signIn({ ...s, ...patch });
+  if (!s) return null;
+  if (backendOn && s.id) {
+    const row: Record<string, string | null> = {};
+    if ("name" in patch) row.name = patch.name ?? s.name;
+    if ("photo" in patch) row.avatar = patch.photo ?? null;
+    if ("handle" in patch && patch.handle) row.handle = patch.handle;
+    if (Object.keys(row).length) {
+      const { error } = await supabase().from("profiles").update(row).eq("id", s.id);
+      if (error) return error.message;
+    }
+  }
+  signIn({ ...s, ...patch });
+  return null;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Server accounts                                                          */
+/* ------------------------------------------------------------------------ */
+
+let started = false;
+
+/** Follows the server's sign-in state, keeping the device copy in step. */
+function startBackend() {
+  if (started || typeof window === "undefined") return;
+  started = true;
+  supabase().auth.onAuthStateChange((event, session) => {
+    if (!session) {
+      if (event === "SIGNED_OUT" || event === "INITIAL_SESSION") clearSession();
+      return;
+    }
+    // Load the profile outside the auth callback (Supabase asks for this).
+    setTimeout(() => void refreshProfile(), 0);
+  });
+}
+
+/** Reads your profile and two-factor state from the server into the device copy. */
+export async function refreshProfile() {
+  const sb = supabase();
+  const { data: auth } = await sb.auth.getUser();
+  const user = auth.user;
+  if (!user) return clearSession();
+  // With two-factor on, you're only signed in here once the code is checked.
+  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") return clearSession();
+  const [{ data: profile }, { data: factors }] = await Promise.all([
+    sb.from("profiles").select("handle, name, avatar").eq("id", user.id).maybeSingle(),
+    sb.auth.mfa.listFactors(),
+  ]);
+  const prev = read();
+  const changedUser = prev?.id !== user.id;
+  if (changedUser) switchDeviceData(user.id);
+  signIn({
+    id: user.id,
+    email: user.email ?? "",
+    name: profile?.name ?? user.user_metadata?.name ?? user.email?.split("@")[0] ?? "You",
+    handle: profile?.handle ?? undefined,
+    photo: profile?.avatar ?? undefined,
+    twoFactor: (factors?.totp ?? []).some((f) => f.status === "verified"),
+  });
+  // Server facts that the device data needs (e.g. the redeemed code).
+  const { syncFromServer } = await import("./server-sync");
+  await syncFromServer(user.id);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Keeping each account's device data apart                                 */
+/* ------------------------------------------------------------------------ */
+
+/** Device-level keys that never move between accounts. */
+const DEVICE_KEYS = new Set(["cactus.auth", "cactus.session.v1", "cactus.owner", "cactus.fresh", "cactus.sync", "cactus.where", "cactus.settings.v1"]);
+const isAccountKey = (k: string) => k.startsWith("cactus.") && !DEVICE_KEYS.has(k) && !k.startsWith("cactus.stash.");
+
+/**
+ * Until everything is on the server, trades, clubs and drafts are still kept
+ * on the device. When a different account signs in here, the last account's
+ * data is put aside (not deleted) and the new account's is brought back.
+ * Data from before accounts existed goes to the first account to sign in.
+ */
+function switchDeviceData(uid: string) {
+  try {
+    const owner = localStorage.getItem("cactus.owner");
+    if (owner === uid) return;
+    if (owner) {
+      const keep: Record<string, string> = {};
+      for (const k of Object.keys(localStorage)) if (isAccountKey(k)) keep[k] = localStorage.getItem(k)!;
+      localStorage.setItem(`cactus.stash.${owner}`, JSON.stringify(keep));
+      for (const k of Object.keys(keep)) localStorage.removeItem(k);
+      const back = localStorage.getItem(`cactus.stash.${uid}`);
+      if (back) {
+        for (const [k, v] of Object.entries(JSON.parse(back) as Record<string, string>)) localStorage.setItem(k, v);
+        localStorage.removeItem(`cactus.stash.${uid}`);
+      }
+    }
+    localStorage.setItem("cactus.owner", uid);
+    window.dispatchEvent(new Event("cactus-data"));
+  } catch {}
 }

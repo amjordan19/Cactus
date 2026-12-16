@@ -10,6 +10,8 @@ export type Person = {
   /** Sample counts until accounts exist. */
   followers: number;
   following: number;
+  /** A real account: the profile loads from the server by handle. */
+  remote?: boolean;
 };
 
 

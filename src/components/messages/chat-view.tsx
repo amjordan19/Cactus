@@ -6,6 +6,9 @@ import { sampleVotes, type Conversation } from "@/lib/sample-chats";
 import { Island } from "@/components/islands/island";
 import { avatarTones, Bubble, SharedPost } from "./chat-parts";
 import { handleFor } from "@/lib/people";
+// Only real-account chats use it, and the mockup has none, so it needn't be an island.
+import { PersonName } from "./person-name";
+import { ClubChatTitle } from "./club-chat-title";
 
 const eventIcon = { buy: ArrowDownLeft, join: UserPlus, passed: CheckCircle2, vote: Vote };
 
@@ -87,14 +90,14 @@ export function ChatView({ c }: { c: Conversation }) {
           <div className="min-w-0 flex-1">
             {club ? (
               <Link href={`/clubs/${c.id}`} className="block truncate font-semibold hover:underline">
-                {c.name}
+                {c.remote ? <ClubChatTitle slug={c.id} part="name" /> : c.name}
               </Link>
             ) : (
               <Link href={`/people/${c.id}`} className="block truncate font-semibold hover:underline">
-                {c.name}
+                {c.remote ? <PersonName handle={c.id} fallback={c.name} /> : c.name}
               </Link>
             )}
-            <p className="truncate text-xs text-muted">{club ? c.members.join(", ") : "Direct message"}</p>
+            <p className="truncate text-xs text-muted">{club ? c.remote ? <ClubChatTitle slug={c.id} part="members" /> : c.members.join(", ") : "Direct message"}</p>
           </div>
           {club && (
             <Link
@@ -111,11 +114,13 @@ export function ChatView({ c }: { c: Conversation }) {
           {!c.items.length && !club && (
             <div className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-10 pb-4 text-center">
               <Link href={`/people/${c.id}`} aria-label={`${c.name}'s profile`} className={cn("flex size-16 items-center justify-center rounded-full text-xl font-semibold text-white", avatarTones[2])}>{c.name[0]}</Link>
-              <p className="mt-3 font-semibold">{c.name}</p>
+              <p className="mt-3 font-semibold">{c.remote ? <PersonName handle={c.id} fallback={c.name} /> : c.name}</p>
               <Link href={`/people/${c.id}`} className="text-sm text-muted hover:underline">
                 @{c.id} · View profile
               </Link>
-              <p className="mt-4 max-w-xs text-xs text-subtle">Say hi. This is a sample person, so replies will start once Cactus has real accounts.</p>
+              <p className="mt-4 max-w-xs text-xs text-subtle">
+                {c.remote ? "Say hi. Only the two of you can see this chat." : "Say hi. This is a sample person, so replies will start once Cactus has real accounts."}
+              </p>
             </div>
           )}
           <ul className="mx-auto w-full max-w-3xl px-4 pt-4 pb-2 sm:px-6">
@@ -123,11 +128,11 @@ export function ChatView({ c }: { c: Conversation }) {
               <Line key={i} item={item} c={c} prev={c.items[i - 1]} />
             ))}
           </ul>
-          <Island name="ChatLive" props={{ convId: c.id, members: c.members.length, clubName: club ? c.name : undefined }} />
+          <Island name="ChatLive" props={{ convId: c.id, members: c.members.length, clubName: club ? c.name : undefined, remote: c.remote }} />
         </div>
       </div>
       <div className="border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
-        <Island name="ChatComposer" props={{ convId: c.id, name: c.name }} />
+        <Island name="ChatComposer" props={{ convId: c.id, name: club && c.remote ? "the club" : c.name, remote: club ? undefined : c.remote }} />
       </div>
     </div>
   );

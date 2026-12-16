@@ -51,7 +51,7 @@ export function ClubProposals({ slug, members, samples }: { slug: string; member
   const mine = data.proposals
     .filter((p) => p.club === slug)
     .reverse()
-    .map((p) => ({ ...p, proposer: "You", closesIn: "New" }));
+    .map((p) => ({ ...p, proposer: p.proposer ?? "You", closesIn: "New" }));
   const rows = [...mine, ...samples].map((p) => ({ ...p, members, slug }));
   return <SplitList rows={rows} grid="grid gap-3 sm:grid-cols-2 lg:grid-cols-1" />;
 }
@@ -72,7 +72,7 @@ export function AllProposals({
     .filter((p) => clubs.some((c) => c.slug === p.club))
     .slice()
     .reverse()
-    .map((p) => ({ ...p, proposer: "You", closesIn: "New", slug: p.club, club: clubs.find((c) => c.slug === p.club)?.name }));
+    .map((p) => ({ ...p, proposer: p.proposer ?? "You", closesIn: "New", slug: p.club, club: clubs.find((c) => c.slug === p.club)?.name }));
   const rows = [...mine, ...samples].map((p) => ({ ...p, members: clubs.find((c) => c.slug === p.slug)?.members ?? 1 }));
   return <SplitList rows={rows} showClub grid="grid gap-4 md:grid-cols-2" />;
 }

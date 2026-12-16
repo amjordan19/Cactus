@@ -4,14 +4,20 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, MessageCircle, Send, Users } from "lucide-react";
 import { addChat } from "@/lib/local-store";
+import { sendDm, useChats } from "@/lib/chat-server";
+import { isServerId } from "@/lib/social-server";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
 /** Send a feed post into a chat: pick the chat, add a note if you like, send. */
-export function SendToChat({ postId, targets }: { postId: string; targets: Target[] }) {
+export function SendToChat({ postId, targets: sample }: { postId: string; targets: Target[] }) {
   const router = useRouter();
+  const chats = useChats();
+  // Your chats with real people come first (for posts saved on the server).
+  const real = isServerId(postId) ? chats.dms.map((d) => ({ id: d.other.handle, name: d.other.name, kind: "dm" as const, real: true })) : [];
+  const targets: (Target & { real?: boolean })[] = [...real, ...sample.filter((t) => !real.some((r) => r.id === t.id))];
   const [open, setOpen] = useState(false);
-  const [to, setTo] = useState<Target | null>(null);
+  const [to, setTo] = useState<(Target & { real?: boolean }) | null>(null);
   const [note, setNote] = useState("");
 
   function close() {
@@ -22,7 +28,8 @@ export function SendToChat({ postId, targets }: { postId: string; targets: Targe
 
   function send() {
     if (!to) return;
-    addChat({ convId: to.id, kind: "post", postId, text: note.trim() || undefined });
+    if (to.real) void sendDm(to.id, { text: note.trim(), postId });
+    else addChat({ convId: to.id, kind: "post", postId, text: note.trim() || undefined });
     const id = to.id;
     close();
     router.push(`/messages/${id}`);

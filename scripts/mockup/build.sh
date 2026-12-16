@@ -8,6 +8,8 @@ OUT="${MOCKUP_OUT:-$ROOT/.mockup}"
 PORT=3100
 cd "$ROOT"
 export NEXT_TELEMETRY_DISABLED=1
+# The mockup runs on device data only: no accounts server.
+export NEXT_PUBLIC_BACKEND=off
 # Cloud builds: the network proxy adds the Finnhub key, and Node's fetch only
 # goes through the proxy when asked.
 if [ "${FINNHUB_PROXY_AUTH:-}" = "1" ]; then export NODE_USE_ENV_PROXY=1; fi

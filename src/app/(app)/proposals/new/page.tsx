@@ -14,7 +14,7 @@ export default function NewProposalPage() {
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">New proposal</h1>
       <p className="mt-1.5 mb-8 text-sm text-muted">
-        It goes to the club chat, and members vote on it. Saved on this device for now.
+        It goes to the club chat, and members vote on it.
       </p>
       <Island name="ProposalForm" props={{}} />
     </>

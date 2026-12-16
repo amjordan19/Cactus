@@ -4,15 +4,63 @@ import Link from "next/link";
 import { Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { timeLabel, useLocalData } from "@/lib/local-store";
+import { useChats } from "@/lib/chat-server";
+import { useMoney } from "@/lib/club-server";
+import { avatarTones } from "./chat-parts";
 
 export type InboxRow = { id: string; name: string; kind: "club" | "dm"; unread: number; text: string; time: string; tone: string };
 
 /** Every chat in one list. Your latest message on this device updates the preview. */
 export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: InboxRow[] }) {
   const { chat, proposals } = useLocalData();
+  const chats = useChats();
+  const money = useMoney();
   const latest = new Map<string, (typeof chat)[number]>();
   for (const c of chat) latest.set(c.convId, c);
-  const view = [...rows, ...extra.filter((r) => latest.has(r.id))]
+  // Chats with real people, newest message first.
+  const real = chats.dms
+    .filter((d) => d.messages.length)
+    .map((d, i) => {
+      const last = d.messages[d.messages.length - 1];
+      const mine = last.sender === chats.me;
+      return {
+        id: d.other.handle,
+        name: d.other.name,
+        kind: "dm" as const,
+        unread: 0,
+        text: `${mine ? "You: " : ""}${last.kind === "post" ? "Shared a post" : last.body}`,
+        time: timeLabel(Date.parse(last.at)),
+        tone: avatarTones[(i + 1) % avatarTones.length],
+        order: Date.parse(last.at),
+      };
+    });
+  // Your real clubs' group chats.
+  const clubChats = chats.clubs.flatMap((ch) => {
+    const club = money.clubs.find((c) => c.id === ch.clubId);
+    if (!club || !money.members.some((m) => m.club_id === club.id && m.user_id === money.me && !m.left_at)) return [];
+    const last = ch.messages[ch.messages.length - 1];
+    const who = last && last.sender === chats.me ? "You: " : last ? `${(chats.names[last.sender] ?? "Someone").split(" ")[0]}: ` : "";
+    const text = !last
+      ? "No messages yet"
+      : last.kind === "proposal"
+        ? last.body || "New proposal"
+        : last.kind === "trade"
+          ? last.body
+          : `${who}${last.kind === "post" ? "Shared a post" : last.body}`;
+    return [
+      {
+        id: club.slug,
+        name: club.name,
+        kind: "club" as const,
+        unread: 0,
+        text,
+        time: last ? timeLabel(Date.parse(last.at)) : "",
+        tone: "",
+        order: last ? Date.parse(last.at) : Date.parse(club.created_at) || 0,
+      },
+    ];
+  });
+  const view = [...rows, ...extra.filter((r) => latest.has(r.id) && !real.some((x) => x.id === r.id))]
     .map((r, i) => {
       const l = latest.get(r.id);
       if (!l) return { ...r, order: -i, unread: r.unread };
@@ -21,6 +69,7 @@ export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: Inbo
             : "You: Proposed a trade";
       return { ...r, text, time: timeLabel(l.at), order: l.at, unread: 0 };
     })
+    .concat(real, clubChats)
     .sort((a, b) => b.order - a.order);
 
   if (!view.length)

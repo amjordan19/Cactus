@@ -1,4 +1,9 @@
 import { useSyncExternalStore } from "react";
+import { useMemo } from "react";
+import { backendOn, supabase } from "./backend";
+import { isServerComment, isServerId, mineOf, server, useSocial } from "./social-server";
+import { money, moneyOf, moneyState, useMoney } from "./club-server";
+import { findPerson } from "./people";
 
 /**
  * What you do in the app before accounts and a server exist: posts you send
@@ -31,6 +36,12 @@ export type StoredProposal = {
   yes: number;
   no: number;
   needed: number;
+  /** Who proposed it (server clubs; "You" for yours). */
+  proposer?: string;
+  /** A request to join the club (server clubs): who and how much they put in. */
+  join?: { name: string; amount: number };
+  /** Real votes from the server; when set, nobody votes by themselves. */
+  real?: import("./club-server").RealCount;
 };
 
 /** A post you made on your feed, e.g. sharing a news story with a comment. */
@@ -77,10 +88,20 @@ export type MyClub = {
   share?: number;
   /** Cash added to the club after it started (e.g. your money when you joined). */
   deposits?: { amount: number; t: number }[];
+  /** A club on the server: its id, each member's real stake and its cash. */
+  server?: { id: string; stakes: Record<string, number>; cash: number };
 };
 
 /** A request to join a club: your money is held until members approve or turn it down. */
-export type JoinRequest = { id: string; slug: string; amount: number; at: number; status?: "declined" };
+export type JoinRequest = {
+  id: string;
+  slug: string;
+  amount: number;
+  at: number;
+  status?: "declined";
+  /** A request on the server: the club's name and where the vote stands. */
+  server?: { name: string; state: "pending" | "declined" };
+};
 
 /** Money you got back when you left a club, and what you had put in. */
 export type ClubPayout = { slug: string; name: string; paidIn: number; joinedAt: number; amount: number; at: number };
@@ -117,6 +138,8 @@ export type LocalData = {
   payouts?: ClubPayout[];
   /** Your requests to join clubs. */
   joinRequests?: JoinRequest[];
+  /** Turned-down server join requests you dismissed. */
+  dismissed?: string[];
 };
 
 const KEY = "cactus.data.v1";
@@ -176,20 +199,82 @@ function subscribe(cb: () => void) {
   };
 }
 
-/** Saved data, re-rendering when it changes (also across tabs). */
+/**
+ * Saved data, re-rendering when it changes (also across tabs). With the
+ * server on, your Social posts, comments, likes and follows come from the
+ * server and are merged in here, so screens read them the same way.
+ */
 export function useLocalData(): LocalData {
-  return useSyncExternalStore(subscribe, read, () => empty);
+  const local = useSyncExternalStore(subscribe, read, () => empty);
+  const social = useSocial();
+  const cash = useMoney();
+  return useMemo(() => {
+    const mine = mineOf(social);
+    // Signed in to the server: money, clubs and votes come only from there
+    // (nothing until it has loaded, so device data never flashes up).
+    const m = moneyOf(cash) ?? (backendOn && money.live() ? moneyOf({ ...cash, me: "loading" }) : null);
+    if (!mine && !m) return local;
+    return {
+      ...local,
+      ...(m
+        ? {
+            trades: m.trades,
+            myClubs: m.myClubs,
+            payouts: m.payouts,
+            joinRequests: m.joinRequests.filter((r) => !(local.dismissed ?? []).includes(r.id)),
+            proposals: m.proposals,
+            votes: { ...local.votes, ...m.votes },
+            canceled: m.canceled,
+            left: [],
+          }
+        : {}),
+      ...(mine
+        ? {
+            posts: [...local.posts, ...mine.posts].sort((a, b) => a.at - b.at),
+            comments: [...local.comments, ...mine.comments],
+            likes: { ...local.likes, ...mine.likes },
+            // Sample people can only be followed on the device; real people on the server.
+            follows: [...new Set([...(local.follows ?? []), ...mine.follows])],
+            tickerFollows: mine.tickerFollows,
+          }
+        : {}),
+    };
+  }, [local, social, cash]);
 }
+
+/** Shows a refused server request on screen (see ServerNotice). */
+async function report(p: Promise<{ error?: string }>) {
+  const { error } = await p;
+  if (error) window.dispatchEvent(new CustomEvent("cactus-error", { detail: error }));
+}
+
+/** Your server join requests as they stand. */
+const moneyRequests = () => moneyOf(moneyState())?.joinRequests ?? [];
+
+/** Posts to a server club's chat. */
+async function clubChat(slug: string, text: string, postId?: string) {
+  const { sendClubMessage } = await import("./chat-server");
+  const error = await sendClubMessage(slug, { text, postId });
+  return error ? { error } : {};
+}
+
+/** Server posts are liked, reposted and commented on the server; sample ones on the device. */
+const onServer = (postId: string) => server.live() && isServerId(postId);
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
 export function addChat(add: Omit<ChatAdd, "id" | "at">) {
+  if (money.live() && money.isServerClub(add.convId)) return void report(clubChat(add.convId, add.text ?? "", add.postId));
   const d = read();
   write({ ...d, chat: [...d.chat, { ...add, id: newId(), at: Date.now() }] });
 }
 
 /** Saves a proposal and posts it into the club's chat. Returns its id. */
 export function addProposal(p: Omit<StoredProposal, "id" | "at">) {
+  if (money.live()) {
+    void report(money.propose({ ...p, id: "", at: 0 }));
+    return "";
+  }
   const d = read();
   const id = newId();
   const at = Date.now();
@@ -205,6 +290,10 @@ export function addProposal(p: Omit<StoredProposal, "id" | "at">) {
 
 /** Posts to your feed (this device only for now). Returns its id. */
 export function addPost(p: Omit<MyPost, "id" | "at">) {
+  if (server.live()) {
+    void server.addPost({ text: p.text, stock: p.stock, sentiment: p.sentiment, news: p.news });
+    return "";
+  }
   const d = read();
   const id = newId();
   write({ ...d, posts: [...d.posts, { ...p, id, at: Date.now() }] });
@@ -212,6 +301,8 @@ export function addPost(p: Omit<MyPost, "id" | "at">) {
 }
 
 export function toggleLike(postId: string) {
+  // Comment likes stay on the device for now.
+  if (onServer(postId) && !isServerComment(postId)) return void server.toggleLike(postId);
   const d = read();
   const likes = { ...d.likes };
   if (likes[postId]) delete likes[postId];
@@ -221,6 +312,7 @@ export function toggleLike(postId: string) {
 
 /** Reposts a post to your feed, or takes the repost back. */
 export function toggleRepost(postId: string) {
+  if (onServer(postId)) return void server.toggleRepost(postId);
   const d = read();
   const has = d.posts.some((p) => p.repostOf === postId);
   write({
@@ -237,6 +329,7 @@ export function markNotificationsSeen() {
 }
 
 export function addComment(postId: string, text: string, replyTo?: string) {
+  if (onServer(postId)) return void server.addComment(postId, text, replyTo);
   const d = read();
   const c: MyComment = { id: newId(), at: Date.now(), postId, text, ...(replyTo ? { replyTo } : {}) };
   write({ ...d, comments: [...d.comments, c] });
@@ -244,12 +337,14 @@ export function addComment(postId: string, text: string, replyTo?: string) {
 
 /** Takes back one of your open proposals (when the club allows it). */
 export function cancelProposal(id: string) {
+  if (money.live()) return void report(money.cancel(id));
   const d = read();
   write({ ...d, canceled: { ...(d.canceled ?? {}), [id]: Date.now() } });
 }
 
 /** Records your confirmed vote on a proposal. */
 export function castVote(proposalId: string, choice: "yes" | "no" | "skip") {
+  if (money.live()) return void report(money.vote(proposalId, choice));
   const d = read();
   write({ ...d, votes: { ...d.votes, [proposalId]: choice } });
 }
@@ -260,6 +355,7 @@ export function timeLabel(at: number) {
 
 /** Fills a trade in your own account at the given price. */
 export function addTrade(t: Omit<MyTrade, "id" | "at">) {
+  if (money.live()) return void report(money.trade(t));
   const d = read();
   write({ ...d, trades: [...d.trades, { ...t, id: newId(), at: Date.now() }] });
 }
@@ -288,6 +384,7 @@ export function addClub(c: Omit<MyClub, "at" | "code" | "slug"> & { slug?: strin
 
 /** Leaves a club: it's removed here, and your share of its value goes back to your buying power. */
 export function leaveClub(slug: string, payout = 0) {
+  if (money.live()) return void report(money.leave(slug));
   const d = read();
   const club = d.myClubs.find((m) => m.slug === slug);
   write({
@@ -324,13 +421,15 @@ export function markExecuted(ids: string[]) {
 
 /** Follows or unfollows someone. `current` is who you follow now. */
 export function toggleFollow(handle: string, current: string[]) {
+  if (server.live() && !findPerson(handle)) return void server.toggleFollow(handle);
   const d = read();
-  const list = d.follows ?? current;
+  const list = d.follows ?? current.filter((h) => findPerson(h));
   write({ ...d, follows: list.includes(handle) ? list.filter((h) => h !== handle) : [...list, handle] });
 }
 
 /** Follows or unfollows a ticker on Social. */
 export function toggleTickerFollow(symbol: string) {
+  if (server.live()) return void server.toggleTickerFollow(symbol);
   const d = read();
   const list = d.tickerFollows ?? [];
   write({ ...d, tickerFollows: list.includes(symbol) ? list.filter((s) => s !== symbol) : [...list, symbol] });
@@ -340,8 +439,19 @@ export function toggleTickerFollow(symbol: string) {
 export const PAPER_CODE = "CACTUS10K";
 export const PAPER_AMOUNT = 10_000;
 
-/** Redeems the paper-money code: once per account. */
-export function redeemCode(code: string): "ok" | "used" | "invalid" {
+/**
+ * Redeems the paper-money code: once per account. With the server on, the
+ * server checks the code and keeps the one-per-account record, so it holds
+ * after a reset or on a new phone.
+ */
+export async function redeemCode(code: string): Promise<"ok" | "used" | "invalid" | "error"> {
+  if (backendOn) {
+    const { data, error } = await supabase().rpc("redeem_code", { code });
+    if (error) return "error";
+    const r = data as { status: "ok" | "used" | "invalid"; redeemed_at?: string };
+    if (r.redeemed_at) setRedeemedAt(Date.parse(r.redeemed_at));
+    return r.status;
+  }
   const d = read();
   if (d.redeemedAt) return "used";
   if (code.trim().toUpperCase().replace(/\s+/g, "") !== PAPER_CODE) return "invalid";
@@ -349,8 +459,16 @@ export function redeemCode(code: string): "ok" | "used" | "invalid" {
   return "ok";
 }
 
+/** Records when the server says this account redeemed its code. */
+export function setRedeemedAt(at: number | undefined) {
+  const d = read();
+  if (d.redeemedAt === at) return;
+  write({ ...d, redeemedAt: at });
+}
+
 /** Asks to join a club with an amount; it's held from your buying power while members vote. */
 export function requestJoin(slug: string, amount: number) {
+  // Server clubs are joined by code: see joinByCode in club-server.
   const d = read();
   const list = (d.joinRequests ?? []).filter((r) => r.slug !== slug);
   write({ ...d, joinRequests: [...list, { id: `join-${slug}-${newId().slice(0, 4)}`, slug, amount, at: Date.now() }] });
@@ -358,6 +476,14 @@ export function requestJoin(slug: string, amount: number) {
 
 /** Withdraws a join request (or clears a turned-down one); the money is yours again. */
 export function cancelJoin(id: string) {
+  if (money.live()) {
+    const r = moneyRequests().find((x) => x.id === id);
+    if (r?.server?.state === "declined") {
+      const d = read();
+      return write({ ...d, dismissed: [...(d.dismissed ?? []), id] });
+    }
+    return void report(money.cancelJoin(id));
+  }
   const d = read();
   write({ ...d, joinRequests: (d.joinRequests ?? []).filter((r) => r.id !== id) });
 }

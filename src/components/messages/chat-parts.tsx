@@ -39,6 +39,49 @@ export function SharedPost({ postId }: { postId: string }) {
   );
 }
 
+/** Someone else's line in a chat (left side), with their picture and the time. */
+export function TheirLine({
+  children,
+  time,
+  name,
+  handle,
+  photo,
+  grouped,
+  label,
+}: {
+  children: React.ReactNode;
+  time: string;
+  name: string;
+  handle: string;
+  photo?: string | null;
+  grouped?: boolean;
+  /** Shown above the first line in a group chat. */
+  label?: string;
+}) {
+  return (
+    <li className={cn("flex items-end gap-2", grouped ? "pt-0.5" : "pt-3")}>
+      <Link
+        href={`/people/${handle}`}
+        aria-label={`${name}'s profile`}
+        tabIndex={grouped ? -1 : undefined}
+        className={cn("flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-semibold text-white", avatarTones[2], grouped && "invisible")}
+      >
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" className="size-full object-cover" />
+        ) : (
+          name[0]
+        )}
+      </Link>
+      <div className="flex max-w-[78%] flex-col items-start gap-1">
+        {label && <p className="ml-1 text-xs text-muted">{label}</p>}
+        {children}
+        <p className="ml-1 text-[11px] text-subtle">{time}</p>
+      </div>
+    </li>
+  );
+}
+
 /** Your own line in a chat (right side), with its time. */
 export function MyLine({ children, time }: { children: React.ReactNode; time: string }) {
   return (

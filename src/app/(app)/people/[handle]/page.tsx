@@ -10,13 +10,18 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/people/[handle]">) {
   const { handle } = await params;
-  return { title: handle === "you" ? "Your profile" : (findPerson(handle)?.name ?? "Profile") };
+  return { title: handle === "you" ? "Your profile" : (findPerson(handle)?.name ?? `@${handle}`) };
 }
 
 /** A person on Cactus Social, or your own profile at /people/you. */
 export default async function PersonPage({ params }: PageProps<"/people/[handle]">) {
   const { handle } = await params;
-  const person = handle === "you" ? { handle: "you", name: "You", bio: "", clubs: [], followers: 0, following: 0 } : findPerson(handle);
+  const person =
+    handle === "you"
+      ? { handle: "you", name: "You", bio: "", clubs: [], followers: 0, following: 0 }
+      : (findPerson(handle) ??
+        // Anyone else may have a real account: the page looks them up.
+        (/^[a-z0-9_]{3,20}$/i.test(handle) ? { handle, name: handle, bio: "", clubs: [], followers: 0, following: 0, remote: true } : null));
   if (!person) notFound();
   return (
     <Island

@@ -3,19 +3,31 @@
 import { useState } from "react";
 import { SendHorizontal } from "lucide-react";
 import { addChat } from "@/lib/local-store";
+import { sendDm } from "@/lib/chat-server";
+import { server } from "@/lib/social-server";
 
-/** The message box pinned at the bottom of a chat. */
-export function ChatComposer({ convId, name }: { convId: string; name: string }) {
+/** The message box pinned at the bottom of a chat. A chat with a real person sends through the server. */
+export function ChatComposer({ convId, name, remote }: { convId: string; name: string; remote?: boolean }) {
   const [text, setText] = useState("");
+  const [error, setError] = useState("");
   return (
     <form
-      className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 sm:px-6"
-      onSubmit={(e) => {
+      className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6"
+      onSubmit={async (e) => {
         e.preventDefault();
         const t = text.trim();
         if (!t) return;
-        addChat({ convId, kind: "msg", text: t });
         setText("");
+        setError("");
+        if (remote && server.live()) {
+          const err = await sendDm(convId, { text: t });
+          if (err) {
+            setText(t);
+            setError(err === "That person isn't on Cactus." ? err : "Couldn't send. Check your connection and try again.");
+          }
+          return;
+        }
+        addChat({ convId, kind: "msg", text: t });
       }}
     >
       <input
@@ -33,6 +45,7 @@ export function ChatComposer({ convId, name }: { convId: string; name: string })
       >
         <SendHorizontal className="size-4" />
       </button>
+      {error && <p className="w-full px-2 text-xs text-loss">{error}</p>}
     </form>
   );
 }

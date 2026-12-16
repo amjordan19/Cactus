@@ -17,6 +17,7 @@ import { SendToChat } from "@/components/activity/send-to-chat";
 import { MyAvatar } from "@/components/settings/account-settings";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import { Avatar } from "./social-feed";
+import { isServerId, serverPost, serverThread, useSocial, type SocialState } from "@/lib/social-server";
 import { postTickers } from "./post-card";
 import { PctBadge, SentimentPill } from "./social-bits";
 
@@ -47,12 +48,15 @@ function Face({ name, handle, size }: { name: string; handle?: string; size: str
  */
 export function PostDetail({ id, post, targets }: { id: string; post: FeedPost | null; targets: Target[] }) {
   const data = useLocalData();
+  const social = useSocial();
   // The comments opened on top of the post, outermost first.
   const [focus, setFocus] = useState<string[]>([]);
   // Your own posts live on this device, so they're looked up here.
   const own = data.posts.find((p) => p.id === id && !p.repostOf);
+  const fromServer = isServerId(id) ? serverPost(social, id) : null;
   const shown: FeedPost | null =
     post ??
+    fromServer ??
     (own
       ? {
           id: own.id,
@@ -82,7 +86,7 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
     return (
       <div className="max-w-2xl">
         {back}
-        <p className="py-10 text-center text-sm text-muted">This post isn&apos;t available.</p>
+        <p className="py-10 text-center text-sm text-muted">{isServerId(id) && !social.ready ? "Loading…" : "This post isn't available."}</p>
       </div>
     );
 
@@ -93,7 +97,7 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
   const reposted = data.posts.some((p) => p.repostOf === shown.id);
   const likes = shown.likes + (liked ? 1 : 0);
   const reposts = shown.reposts + (reposted ? 1 : 0);
-  const tree = buildThread(shown, data.comments);
+  const tree = buildThread(shown, data.comments, social);
   const trail = focus.map((cid) => findNode(tree, cid)).filter((n): n is Thread => !!n);
   const focused = trail.at(-1);
   const total = countAll(tree);
@@ -264,17 +268,25 @@ type Thread = {
   replies: Thread[];
 };
 
-/** Builds the post's comment tree: sample replies, then yours, nested where they answer a comment. */
-function buildThread(post: FeedPost, mine: MyComment[]): Thread[] {
-  const fromSample = (r: SampleReply, id: string): Thread => ({
-    id,
-    author: r.author,
-    handle: handleFor(r.author),
+/**
+ * Builds the post's comment tree: sample replies, then yours, nested where
+ * they answer a comment. A server post's comments (everyone's, yours
+ * included) all come from the server.
+ */
+function buildThread(post: FeedPost, mine: MyComment[], social: SocialState): Thread[] {
+  const fromSample = (r: SampleReply, synthetic: string): Thread => {
+    const id = r.id ?? synthetic;
+    return {
+      id,
+      author: r.author,
+      handle: r.handle ?? handleFor(r.author),
     text: r.text,
     time: r.time,
     likes: r.likes ?? 0,
-    replies: (r.replies ?? []).map((c, i) => fromSample(c, `${id}.${i}`)),
-  });
+      replies: (r.replies ?? []).map((c, i) => fromSample(c, `${id}.${i}`)),
+    };
+  };
+  if (post.server) return serverThread(social, post.id).map((r, i) => fromSample(r, `${post.id}~${i}`));
   const top = (post.replies ?? []).map((r, i) => fromSample(r, `${post.id}~${i}`));
   const own = mine.filter((c) => c.postId === post.id);
   const byId = new Map<string, Thread>();
