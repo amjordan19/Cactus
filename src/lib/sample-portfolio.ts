@@ -203,14 +203,17 @@ export function clubSummary(c: Pick<Club, "holdings" | "cash"> & { dayChange?: n
   const total = value + c.cash;
   // Today's gain; a book passes its own, which counts today's trades from their price.
   const change = c.dayChange ?? value - prev;
+  // With the club's own history, the tile's % is the same move its line
+  // shows (and the club page's chart): market moves only, nothing put in.
+  const lineChange = series ? series.at(-1)!.v - series.at(-1)!.f! - (series[0].v - series[0].f!) : change;
   return {
     value,
     change,
     pct: value - change > 0 ? (change / (value - change)) * 100 : 0,
     /** Investments plus cash: what the club chart shows. */
     total,
-    totalPct: total - change > 0 ? (change / (total - change)) * 100 : 0,
-    up: change >= 0,
+    totalPct: total - lineChange > 0 ? (lineChange / (total - lineChange)) * 100 : 0,
+    up: lineChange >= 0,
     spark: accountSpark ?? day.filter((_, i) => i % 2 === 0).map((p) => p.v),
   };
 }

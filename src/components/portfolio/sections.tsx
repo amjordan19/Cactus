@@ -42,12 +42,16 @@ export function Spark({
   up: boolean;
   className?: string;
 }) {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  // Never stretch a few cents (or rounding) to full height: the line spans at
+  // least 0.2% of the value, centered, so a quiet day looks quiet.
+  const span = Math.max(hi - lo, Math.abs(hi) * 0.002) || 1;
+  const min = (lo + hi) / 2 - span / 2;
   const d = values
     .map((v, i) => {
       const x = (i / (values.length - 1)) * 64;
-      const y = 22 - ((v - min) / (max - min || 1)) * 20;
+      const y = 22 - ((v - min) / span) * 20;
       return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join("");

@@ -9,7 +9,7 @@
 
 import liveQuotesData from "./live-quotes.json";
 
-/** `f`: money added so far (deposits), so charts can leave it out of gains. */
+/** `f`: money added so far (deposits, and fill gaps that aren't market moves), so charts can leave it out of gains. */
 export type Point = { t: number; v: number; f?: number };
 
 /** Real prices saved by scripts/fetch-quotes.mjs, when a Finnhub key is set. */
@@ -249,19 +249,35 @@ export function getAccountSeries(account: Account, tf: Timeframe): Point[] {
   const base = getSymbolSeries(symbols[0] ?? "SPY", tf);
   const parts = symbols.map((s) => getSymbolSeries(s, tf));
   const last = base.length - 1;
+  // The first point that counts something made at time t. Anything after the
+  // latest price (e.g. a trade you just made) shows at the end.
+  const firstAt = (t: number) => {
+    const k = base.findIndex((pt) => t <= pt.t);
+    return k < 0 ? last : k;
+  };
+  const trades = account.trades.map((tr) => {
+    const j = symbols.indexOf(tr.symbol);
+    const k = firstAt(tr.t);
+    // A fill can differ from the chart's price at that moment (prices saved
+    // at another time, or the chart's approximate path). That gap isn't a
+    // market move, so like money put in it moves the starting amount instead
+    // of showing as a jump. Before the range it's already in the start.
+    const gap = k > 0 ? tr.shares * (parts[j][k].v - tr.price) : 0;
+    return { ...tr, j, k, gap };
+  });
+  const deposits = (account.deposits ?? []).map((d) => ({ ...d, k: firstAt(d.t) }));
   return base.map((pt, i) => {
     let v = account.start;
-    for (const tr of account.trades) {
-      // A trade after the latest price (e.g. one you just made) shows at the end.
-      if (tr.t > pt.t && !(i === last && tr.t > base[last].t)) continue;
-      const j = symbols.indexOf(tr.symbol);
-      v += tr.shares * (parts[j][i].v - tr.price);
+    let gaps = 0;
+    for (const tr of trades) {
+      if (tr.k > i) continue;
+      v += tr.shares * (parts[tr.j][i].v - tr.price);
+      gaps += tr.gap;
     }
-    let f = 0;
-    for (const d of account.deposits ?? []) {
-      if (d.t <= pt.t || (i === last && d.t > base[last].t)) f += d.amount;
-    }
-    return { t: pt.t, v: v + f, f };
+    let added = 0;
+    for (const d of deposits) if (d.k <= i) added += d.amount;
+    // v is what it was really worth; f is what charts leave out of the line.
+    return { t: pt.t, v: v + added, f: added + gaps };
   });
 }
 

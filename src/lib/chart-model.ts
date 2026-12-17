@@ -54,6 +54,14 @@ export function buildChart(
   const vals = series.map((p) => p.v);
   let min = Math.min(...vals, tf === "1D" ? baseline : Infinity);
   let max = Math.max(...vals, tf === "1D" ? baseline : -Infinity);
+  // A few cents (or rounding) never fill the whole height: the range is at
+  // least 0.2% of the value, centered.
+  const floor = Math.abs(max) * 0.002;
+  if (max - min < floor) {
+    const mid = (max + min) / 2;
+    min = mid - floor / 2;
+    max = mid + floor / 2;
+  }
   const pad = (max - min) * 0.08 || 1;
   min -= pad;
   max += pad;
