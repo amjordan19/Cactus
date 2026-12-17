@@ -15,8 +15,9 @@ import { PriceChart } from "@/components/chart/price-chart";
 import { BookActivity, BookHoldings } from "@/components/portfolio/book-sections";
 import { BuyingPower, SectionTitle } from "@/components/portfolio/sections";
 import { ClubProposals } from "@/components/proposals/club-proposals";
+import { initialsOf, toneOf } from "@/lib/tones";
+import { cn } from "@/lib/cn";
 
-const avatarTones = ["bg-navy dark:bg-surface-hover", "bg-[#2f6f4f]", "bg-[#8a3b52]", "bg-[#4f5bd5]", "bg-[#b45309]"];
 const pill = "inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm font-semibold hover:bg-surface-raised";
 
 const pct = (x: number) => `${(x * 100).toFixed(x * 100 < 10 ? 1 : 0)}%`;
@@ -120,15 +121,15 @@ export function ClubView({ slug }: { slug: string }) {
             <SectionTitle aside={`${club.members.length} ${club.members.length === 1 ? "member" : "members"}`}>Members</SectionTitle>
             <div className="rounded-card border border-border bg-surface">
               <ul className="divide-y divide-border">
-                {club.members.map((m, i) => (
+                {club.members.map((m) => (
                   <li key={m} className="flex items-center gap-3 px-5 py-3">
                     {(() => {
                       const handle = m === "You" ? "you" : handleFor(m);
-                      const dot = `flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white ${avatarTones[i % avatarTones.length]}`;
+                      const dot = cn("flex size-8 items-center justify-center rounded-full text-[11px] font-semibold", m === "You" ? "bg-navy text-white dark:bg-surface-raised dark:text-foreground" : toneOf(m));
                       return handle ? (
                         <>
                           <Link href={`/people/${handle}`} aria-label={`${m}'s profile`} className={dot}>
-                            {m === "You" ? "Me" : m[0]}
+                            {m === "You" ? "Me" : initialsOf(m)}
                           </Link>
                           <Link href={`/people/${handle}`} className="flex-1 text-sm font-medium hover:underline">
                             {m}
@@ -136,7 +137,7 @@ export function ClubView({ slug }: { slug: string }) {
                         </>
                       ) : (
                         <>
-                          <span className={dot}>{m[0]}</span>
+                          <span className={dot}>{initialsOf(m)}</span>
                           <span className="flex-1 text-sm font-medium">{m}</span>
                         </>
                       );

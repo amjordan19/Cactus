@@ -18,6 +18,7 @@ import type { FeedPost } from "@/lib/sample-feed";
 import { PostActions } from "@/components/activity/post-actions";
 import { PostCard, postTickers } from "./post-card";
 import { FollowTicker } from "./follow-ticker";
+import { initialsOf, toneOf } from "@/lib/tones";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
@@ -286,14 +287,12 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
   );
 }
 
-const tones = ["bg-navy", "bg-[#2F6B4F]", "bg-[#8A3A50]", "bg-[#3D4F8F]", "bg-[#7A5A1F]", "bg-[#5B3D8F]"];
-/** A round initial in a color picked from the name. */
+/** Round initials on a soft tint picked from the name. */
 export function Avatar({ name, size = "size-10" }: { name: string; size?: string }) {
-  const tone = tones[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % tones.length];
   return (
     // The letter's size comes with `size` when given (e.g. "size-20 text-2xl"); small otherwise.
-    <span className={cn("flex shrink-0 items-center justify-center rounded-full font-semibold text-white", !/\btext-/.test(size) && "text-sm", size, tone)}>
-      {name[0]}
+    <span className={cn("flex shrink-0 items-center justify-center rounded-full font-semibold", !/\btext-/.test(size) && "text-sm", size, toneOf(name))}>
+      {initialsOf(name)}
     </span>
   );
 }

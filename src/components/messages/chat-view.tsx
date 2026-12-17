@@ -4,11 +4,12 @@ import { cn } from "@/lib/cn";
 import type { ChatItem } from "@/lib/sample-portfolio";
 import { sampleVotes, type Conversation } from "@/lib/sample-chats";
 import { Island } from "@/components/islands/island";
-import { avatarTones, Bubble, SharedPost } from "./chat-parts";
+import { Bubble, SharedPost } from "./chat-parts";
 import { handleFor } from "@/lib/people";
 // Only real-account chats use it, and the mockup has none, so it needn't be an island.
 import { PersonName } from "./person-name";
 import { ClubChatTitle } from "./club-chat-title";
+import { initialsOf, toneOf } from "@/lib/tones";
 
 const eventIcon = { buy: ArrowDownLeft, join: UserPlus, passed: CheckCircle2, vote: Vote };
 
@@ -38,7 +39,6 @@ function Line({ item, c, prev }: { item: ChatItem; c: Conversation; prev?: ChatI
   }
   const me = item.from === "You";
   const sameAsPrev = (prev?.type === "msg" || prev?.type === "post") && prev.from === item.from;
-  const idx = Math.max(0, c.members.indexOf(item.from));
   return (
     <li className={cn("flex items-end gap-2", me ? "justify-end" : "justify-start", sameAsPrev ? "pt-0.5" : "pt-3")}>
       {!me && (
@@ -47,13 +47,13 @@ function Line({ item, c, prev }: { item: ChatItem; c: Conversation; prev?: ChatI
           aria-label={`${item.from}'s profile`}
           tabIndex={sameAsPrev ? -1 : undefined}
           className={cn(
-            "flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white",
-            avatarTones[idx % avatarTones.length],
+            "flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+            toneOf(item.from),
             sameAsPrev && "invisible",
             !handleFor(item.from) && c.kind !== "dm" && "pointer-events-none",
           )}
         >
-          {item.from[0]}
+          {initialsOf(item.from)}
         </Link>
       )}
       <div className={cn("flex max-w-[78%] flex-col gap-1", me ? "items-end" : "items-start")}>
@@ -113,7 +113,7 @@ export function ChatView({ c }: { c: Conversation }) {
         <div>
           {!c.items.length && !club && (
             <div className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-10 pb-4 text-center">
-              <Link href={`/people/${c.id}`} aria-label={`${c.name}'s profile`} className={cn("flex size-16 items-center justify-center rounded-full text-xl font-semibold text-white", avatarTones[2])}>{c.name[0]}</Link>
+              <Link href={`/people/${c.id}`} aria-label={`${c.name}'s profile`} className={cn("flex size-16 items-center justify-center rounded-full text-xl font-semibold", toneOf(c.name))}>{initialsOf(c.name)}</Link>
               <p className="mt-3 font-semibold">{c.remote ? <PersonName handle={c.id} fallback={c.name} /> : c.name}</p>
               <Link href={`/people/${c.id}`} className="text-sm text-muted hover:underline">
                 @{c.id} · View profile

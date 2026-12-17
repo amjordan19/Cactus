@@ -6,9 +6,8 @@ import { NewsCard } from "@/components/news/news-card";
 import Link from "next/link";
 import { PostText, TradeCard } from "@/components/activity/feed-list-parts";
 import { SentimentPill } from "./social-bits";
+import { initialsOf, toneOf } from "@/lib/tones";
 
-const tones = ["bg-navy", "bg-[#2F6B4F]", "bg-[#8A3A50]", "bg-[#3D4F8F]", "bg-[#7A5A1F]", "bg-[#5B3D8F]"];
-const tone = (name: string) => tones[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % tones.length];
 
 /**
  * One post on Social. No state of its own, so pages and islands can both use
@@ -53,8 +52,8 @@ export function PostCard({
               href={`/people/${post.handle}`}
               aria-label={`${post.author}'s profile`}
               className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white hover:opacity-90",
-                me ? "bg-navy text-xs dark:bg-surface-raised dark:text-foreground" : tone(post.author),
+                "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold hover:opacity-90",
+                me ? "bg-navy text-white dark:bg-surface-raised dark:text-foreground" : toneOf(post.author),
               )}
             >
               {me ? (
@@ -63,7 +62,7 @@ export function PostCard({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={post.photo} alt="" className="size-full rounded-full object-cover" />
               ) : (
-                post.author[0]
+                initialsOf(post.author)
               )}
             </Link>
             <p className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">

@@ -2,9 +2,10 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { Island } from "@/components/islands/island";
 import { SectionTitle } from "@/components/portfolio/sections";
-import { SectorArt } from "@/components/search/sector-art";
+import { SectorIcon } from "@/components/search/sector-icon";
+import { StockLogo } from "@/components/stocks/stock-logo";
 import { catalog } from "@/lib/catalog";
-import { listRows, lists, pricesAsOf, sectorChange, sectors } from "@/lib/market-board";
+import { listRows, lists, pricesAsOf, sectorChange, sectorLeaders, sectors } from "@/lib/market-board";
 import { Building2, Flame, HandCoins, Mountain, Tag, Zap } from "lucide-react";
 
 export const metadata = { title: "Search" };
@@ -30,8 +31,8 @@ export default function SearchPage() {
                 href={`/search/${l.slug}`}
                 className="flex min-w-0 items-center gap-2.5 rounded-card border border-border bg-surface p-3 transition-colors hover:border-border-strong"
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-raised text-foreground">
-                  <Icon className="size-[18px]" />
+                <span className="icon-chip size-9 rounded-xl">
+                  <Icon className="size-[18px]" strokeWidth={1.75} />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm leading-tight font-semibold">{l.name}</span>
@@ -68,16 +69,23 @@ export default function SearchPage() {
               <Link
                 key={s.slug}
                 href={`/search/${s.slug}`}
-                className="group flex min-w-0 flex-col justify-between rounded-card border border-border bg-surface p-2.5 transition-colors hover:border-border-strong"
+                className="flex min-w-0 flex-col gap-2.5 rounded-card border border-border bg-surface p-3 transition-colors hover:border-border-strong"
               >
-                <SectorArt slug={s.slug} className="w-full transition-transform duration-300 group-hover:scale-[1.02]" />
-                <p className="mt-3 px-1 text-[15px] leading-snug font-semibold">{s.name}</p>
-                <div className="mt-2 flex px-1 pb-1 items-end justify-between gap-2">
-                  <p className="text-xs whitespace-nowrap text-muted">{s.stocks.length} stocks</p>
+                <div className="flex items-start justify-between gap-2">
+                  <SectorIcon slug={s.slug} />
                   <p className={cn("tabular text-sm font-semibold", up ? "text-gain" : "text-loss")}>
                     {up ? "+" : "−"}
                     {Math.abs(ch).toFixed(2)}%
                   </p>
+                </div>
+                <p className="text-[15px] leading-snug font-semibold">{s.name}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex">
+                    {sectorLeaders(s).map((sym) => (
+                      <StockLogo key={sym} symbol={sym} className="-ml-1.5 size-6! text-[7px] ring-2 ring-surface first:ml-0" />
+                    ))}
+                  </span>
+                  <p className="text-xs whitespace-nowrap text-muted">{s.stocks.length} stocks</p>
                 </div>
               </Link>
             );

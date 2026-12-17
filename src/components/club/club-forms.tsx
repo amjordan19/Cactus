@@ -302,8 +302,8 @@ export function JoinClub() {
           <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
             {pending.map((i) => (
               <li key={i.slug} className="flex items-center gap-3 px-5 py-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-raised">
-                  <Ticket className="size-4 text-muted" />
+                <span className="icon-chip size-10 rounded-xl">
+                  <Ticket className="size-[18px]" strokeWidth={1.75} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{i.name}</p>

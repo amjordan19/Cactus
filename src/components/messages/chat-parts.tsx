@@ -2,8 +2,8 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { feed } from "@/lib/sample-feed";
 import { PostText, TradeCard } from "@/components/activity/feed-list-parts";
+import { initialsOf, toneOf } from "@/lib/tones";
 
-export const avatarTones = ["bg-navy", "bg-[#2f6f4f]", "bg-[#8a3b52]", "bg-[#4f5bd5]", "bg-[#b45309]", "bg-[#0e7490]", "bg-[#6d28d9]"];
 
 /** A chat bubble: navy on the right for you, grey on the left for others. */
 export function Bubble({ me, text }: { me: boolean; text: string }) {
@@ -64,13 +64,13 @@ export function TheirLine({
         href={`/people/${handle}`}
         aria-label={`${name}'s profile`}
         tabIndex={grouped ? -1 : undefined}
-        className={cn("flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full text-[11px] font-semibold text-white", avatarTones[2], grouped && "invisible")}
+        className={cn("flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full text-[10px] font-semibold", toneOf(name), grouped && "invisible")}
       >
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photo} alt="" className="size-full object-cover" />
         ) : (
-          name[0]
+          initialsOf(name)
         )}
       </Link>
       <div className="flex max-w-[78%] flex-col items-start gap-1">
