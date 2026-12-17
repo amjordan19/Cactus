@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { timeLabel, useLocalData } from "@/lib/local-store";
 import { useChats } from "@/lib/chat-server";
 import { useMoney } from "@/lib/club-server";
-import { avatarTones } from "./chat-parts";
+import { initialsOf, toneOf } from "@/lib/tones";
 
 export type InboxRow = { id: string; name: string; kind: "club" | "dm"; unread: number; text: string; time: string; tone: string };
 
@@ -20,7 +20,7 @@ export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: Inbo
   // Chats with real people, newest message first.
   const real = chats.dms
     .filter((d) => d.messages.length)
-    .map((d, i) => {
+    .map((d) => {
       const last = d.messages[d.messages.length - 1];
       const mine = last.sender === chats.me;
       return {
@@ -30,7 +30,7 @@ export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: Inbo
         unread: 0,
         text: `${mine ? "You: " : ""}${last.kind === "post" ? "Shared a post" : last.body}`,
         time: timeLabel(Date.parse(last.at)),
-        tone: avatarTones[(i + 1) % avatarTones.length],
+        tone: toneOf(d.other.name),
         order: Date.parse(last.at),
       };
     });
@@ -89,11 +89,11 @@ export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: Inbo
           <Link href={`/messages/${c.id}`} className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-raised/60 sm:px-5">
             <span
               className={cn(
-                "flex size-11 shrink-0 items-center justify-center text-sm font-semibold text-white",
-                c.kind === "club" ? "rounded-xl bg-navy dark:bg-surface-hover" : cn("rounded-full", c.tone),
+                "flex size-11 shrink-0 items-center justify-center text-sm font-semibold",
+                c.kind === "club" ? "icon-chip rounded-[14px]" : cn("rounded-full", c.tone),
               )}
             >
-              {c.kind === "club" ? <Users className="size-5" /> : c.name[0]}
+              {c.kind === "club" ? <Users className="size-5" /> : initialsOf(c.name)}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">

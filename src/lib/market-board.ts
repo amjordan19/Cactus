@@ -34,6 +34,12 @@ export function sectorChange(s: Sector) {
   return rows.reduce((a, r) => a + r.changePct, 0) / rows.length;
 }
 
+/** A sector's biggest companies by value (funds keep their catalog order). */
+export function sectorLeaders(s: Sector, n = 3) {
+  const cap = (sym: string) => (marketCaps as Record<string, number>)[sym] ?? 0;
+  return [...s.stocks].sort((a, b) => cap(b.symbol) - cap(a.symbol)).slice(0, n).map((st) => st.symbol);
+}
+
 /** Lists across every company on the search page, each with the sort it opens on. */
 export const lists = [
   { slug: "top-movers", name: "Top movers", sort: "movers", blurb: "Biggest moves today, up or down" },
