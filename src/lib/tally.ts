@@ -113,7 +113,7 @@ export type Proposalish = {
     status: "open" | "passed" | "failed" | "canceled";
     closesAt: number;
     decidedAt?: number;
-    kind: "trade" | "setting" | "join";
+    kind: "trade" | "setting" | "join" | "remove";
   };
 };
 
@@ -144,7 +144,7 @@ export function tally(
   o: { slug: string; members: number; now: number; mine?: "yes" | "no" | "skip" | null; myShare?: number; canceledAt?: number },
 ): Tally {
   const r = rulesOf(o.slug);
-  const big = !!p.change || p.real?.kind === "join";
+  const big = !!p.change || p.real?.kind === "join" || p.real?.kind === "remove";
   const bar = big ? (r.big === "unanimous" ? "unanimous" : r.approval) : r.approval;
   if (p.real) {
     // Other members' real votes (from the server) plus yours; the server decides the result.

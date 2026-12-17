@@ -28,7 +28,9 @@ type ProposalRow = {
   id: string;
   club_id: string;
   proposer: string;
-  kind: "trade" | "setting" | "join";
+  kind: "trade" | "setting" | "join" | "remove";
+  /** For a removal: the member the club is voting on. */
+  target: string | null;
   action: "Buy" | "Sell" | null;
   symbol: string | null;
   shares: number | null;
@@ -45,6 +47,8 @@ type ProposalRow = {
 };
 type VoteRow = { proposal_id: string; user_id: string; choice: "yes" | "no" | "skip" };
 type Person = { id: string; handle: string; name: string };
+/** Away hours a member set (Away mode). */
+export type AwayRow = { id: string; user_id: string; starts_at: string; ends_at: string };
 
 export type MoneyState = {
   ready: boolean;
@@ -55,10 +59,11 @@ export type MoneyState = {
   flows: FlowRow[];
   proposals: ProposalRow[];
   votes: VoteRow[];
+  away: AwayRow[];
   people: Record<string, Person>;
 };
 
-const empty: MoneyState = { ready: false, me: null, trades: [], clubs: [], members: [], flows: [], proposals: [], votes: [], people: {} };
+const empty: MoneyState = { ready: false, me: null, trades: [], clubs: [], members: [], flows: [], proposals: [], votes: [], away: [], people: {} };
 let state: MoneyState = empty;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -81,7 +86,7 @@ function start() {
   });
   // Votes, trades, joins and rule changes by any member show up here live.
   const ch = sb.channel("money");
-  for (const table of ["proposals", "votes", "trades", "club_members", "club_flows", "clubs"])
+  for (const table of ["proposals", "votes", "trades", "club_members", "club_flows", "clubs", "away_times"])
     ch.on("postgres_changes", { event: "*", schema: "public", table }, later);
   ch.subscribe();
 }
@@ -103,17 +108,19 @@ export function reload(): Promise<void> {
     }
     // Row-level security returns only what you may see: your trades, your
     // clubs (and clubs you left, by name), their members, trades and votes.
-    const [trades, clubs, members, flows, proposals, votes] = await Promise.all([
+    const [trades, clubs, members, flows, proposals, votes, away] = await Promise.all([
       sb.from("trades").select("id, user_id, club_id, symbol, shares, price_cents, proposal_id, at").order("at").limit(5000),
       sb.from("clubs").select("id, slug, name, code, start_cents, cash_cents, settings, created_at"),
       sb.from("club_members").select("club_id, user_id, paid_in_cents, stake, joined_at, left_at"),
       sb.from("club_flows").select("club_id, user_id, kind, amount_cents, at").order("at"),
       sb.from("proposals").select("*").order("created_at").limit(2000),
       sb.from("votes").select("proposal_id, user_id, choice"),
+      // Yours and your clubmates' away hours (missing until 0007 is applied).
+      sb.from("away_times").select("id, user_id, starts_at, ends_at").gt("ends_at", new Date(Date.now() - 7 * 86_400_000).toISOString()),
     ]);
     const memberRows = (members.data ?? []) as MemberRow[];
     const proposalRows = (proposals.data ?? []) as ProposalRow[];
-    const ids = new Set<string>([me, ...memberRows.map((m) => m.user_id), ...proposalRows.map((p) => p.proposer)]);
+    const ids = new Set<string>([me, ...memberRows.map((m) => m.user_id), ...proposalRows.flatMap((p) => (p.target ? [p.proposer, p.target] : [p.proposer]))]);
     const { data: profs } = await sb.from("profiles").select("id, handle, name").in("id", [...ids]);
     state = {
       ready: true,
@@ -124,6 +131,7 @@ export function reload(): Promise<void> {
       flows: (flows.data ?? []) as FlowRow[],
       proposals: proposalRows.map((p) => ({ ...p, shares: p.shares == null ? null : Number(p.shares) })),
       votes: (votes.data ?? []) as VoteRow[],
+      away: (away.data ?? []) as AwayRow[],
       people: Object.fromEntries(((profs ?? []) as Person[]).map((p) => [p.id, p])),
     };
     // Each club's rules live on the server; the rule screens read the device copy.
@@ -203,11 +211,30 @@ export type RealCount = {
   kind: ProposalRow["kind"];
 };
 
+/** True when the member is away at any point between the two times. */
+export function awayBetween(s: MoneyState, uid: string, t0: number, t1: number) {
+  return s.away.some((a) => a.user_id === uid && ms(a.starts_at) < t1 && ms(a.ends_at) > t0);
+}
+
+/** The away hours a member is in right now, if any. */
+export function awayNow(s: MoneyState, uid: string, now = Date.now()) {
+  return s.away.find((a) => a.user_id === uid && ms(a.starts_at) <= now && ms(a.ends_at) > now);
+}
+
 function countOf(s: MoneyState, p: ProposalRow): RealCount {
   const club = s.clubs.find((c) => c.id === p.club_id);
   const active = s.members.filter((m) => m.club_id === p.club_id && !m.left_at);
   const min = minStake(club?.settings ?? {}, active.length);
-  const can = new Set(active.filter((m) => m.stake + 1e-9 >= min).map((m) => m.user_id));
+  const awayOn = (club?.settings ?? {})["club.awayMode"] !== "off";
+  const voted = new Set(s.votes.filter((v) => v.proposal_id === p.id).map((v) => v.user_id));
+  // Same rule as the server: the member being removed doesn't vote, and a
+  // vote doesn't wait on members who are away (unless they vote anyway).
+  const can = new Set(
+    active
+      .filter((m) => m.stake + 1e-9 >= min && m.user_id !== p.target)
+      .filter((m) => !(awayOn && !voted.has(m.user_id) && awayBetween(s, m.user_id, ms(p.created_at), ms(p.closes_at))))
+      .map((m) => m.user_id),
+  );
   const others = s.votes.filter((v) => v.proposal_id === p.id && v.user_id !== s.me && can.has(v.user_id));
   return {
     yes: others.filter((v) => v.choice === "yes").length,
@@ -301,6 +328,7 @@ export function moneyOf(s: MoneyState) {
         price: p.filled_price_cents ? dollars(p.filled_price_cents) : p.price_cents ? dollars(p.price_cents) : undefined,
         change: p.change ? { ...p.change, club: slug } : undefined,
         join: p.kind === "join" ? { name: (s.people[p.proposer]?.name ?? "Someone").split(" ")[0], amount: dollars(p.amount_cents) } : undefined,
+        remove: p.kind === "remove" && p.target ? { name: (s.people[p.target]?.name ?? "Someone").split(" ")[0], me: p.target === me } : undefined,
         note: p.note,
         at: ms(p.created_at),
         yes: 0,
@@ -397,6 +425,27 @@ export const money = {
     return call<string>("cast_vote", { pid, choice, prices: pricesFor(p?.club_id ?? null, [p?.symbol ?? ""]) });
   },
   cancel: (pid: string) => call("cancel_proposal", { pid }),
+  /** Proposes removing a member (by first name as screens show it). */
+  proposeRemoval: (slug: string, memberId: string, note: string) => {
+    const id = clubId(slug);
+    if (!id) return Promise.resolve({ error: "Club not found." });
+    return call<string>("propose_removal", { club: id, member: memberId, note, prices: pricesFor(id) });
+  },
+  /** Members of a club with their ids, for removing someone. */
+  membersOf: (slug: string) => {
+    const id = clubId(slug);
+    return state.members
+      .filter((m) => m.club_id === id && !m.left_at)
+      .map((m) => ({ id: m.user_id, name: firstName(state, m.user_id), me: m.user_id === state.me, away: awayNow(state, m.user_id) }));
+  },
+  setAway: (start: Date, end: Date) => call<string>("set_away", { starts_at: start.toISOString(), ends_at: end.toISOString() }),
+  cancelAway: (id: string) => call("cancel_away", { away: id }),
+  /** Clubs set to Public (open or request to join). */
+  findClubs: async () => {
+    const { data, error } = await supabase().rpc("find_clubs");
+    if (error) return null;
+    return data as { slug: string; name: string; code: string; open: boolean; members: number; member: boolean; created_at: string }[];
+  },
   isServerClub: (slug: string) => state.clubs.some((c) => c.slug === slug),
   clubId,
 };

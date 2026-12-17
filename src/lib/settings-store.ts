@@ -9,12 +9,16 @@ export function readSaved(key: string = STORAGE_KEY): Record<string, string> {
   }
 }
 
+/** Fired on window whenever saved settings change in this tab. */
+export const SETTINGS_EVENT = "cactus-settings";
+
 export function writeSaved(values: Record<string, string>, key: string = STORAGE_KEY) {
   try {
     localStorage.setItem(key, JSON.stringify(values));
   } catch {
     // Storage can be unavailable (private mode); choices then last for the visit.
   }
+  window.dispatchEvent(new Event(SETTINGS_EVENT));
 }
 
 /** Mode and colorblind filter are applied as attributes on <html>. */

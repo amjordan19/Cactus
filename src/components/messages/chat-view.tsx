@@ -1,3 +1,4 @@
+import { Clean } from "@/components/ui/clean";
 import Link from "next/link";
 import { ArrowDownLeft, CheckCircle2, ChevronLeft, Plus, UserPlus, Vote } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -31,7 +32,7 @@ function Line({ item, c, prev }: { item: ChatItem; c: Conversation; prev?: ChatI
       <li {...(isVote ? { "data-chat-event": "" } : {})} className="flex justify-center py-1.5">
         <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1 text-xs text-muted">
           <Icon className="size-3.5 shrink-0" />
-          <span className="truncate">{item.text}</span>
+          <span className="truncate"><Clean text={item.text} /></span>
           <span className="text-subtle">· {item.time}</span>
         </span>
       </li>

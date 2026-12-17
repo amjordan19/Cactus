@@ -1,5 +1,6 @@
 import {
   Bell,
+  Plane,
   Eye,
   Landmark,
   MessagesSquare,
@@ -33,7 +34,7 @@ export type SettingsSection = {
   scope?: "club";
   cards?: SettingsCard[];
   /** A custom client form instead of cards. */
-  island?: "ProfileSettings" | "SecuritySettings";
+  island?: "ProfileSettings" | "SecuritySettings" | "AwaySettings";
   planned?: { label: string; description: string }[];
 };
 
@@ -59,6 +60,13 @@ export const settingsGroups: SettingsGroup[] = [
         description: "Appearance, colors and profanity.",
         icon: Eye,
         cards: individualDisplay,
+      },
+      {
+        slug: "away",
+        title: "Away hours",
+        description: "Times you're away, so club votes don't wait on you.",
+        icon: Plane,
+        island: "AwaySettings",
       },
     ],
   },

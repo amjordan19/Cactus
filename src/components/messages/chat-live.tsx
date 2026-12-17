@@ -1,10 +1,13 @@
 "use client";
 
+import { Clean } from "@/components/ui/clean";
 import { timeLabel, useLocalData } from "@/lib/local-store";
 import { clubChatOf, dmWith, useChats } from "@/lib/chat-server";
 import { useMoney } from "@/lib/club-server";
 import { useBooks } from "@/lib/books";
 import { ArrowLeftRight } from "lucide-react";
+import { useEffect } from "react";
+import { readChat } from "@/lib/notifications-server";
 import { serverPost, useSocial } from "@/lib/social-server";
 import Link from "next/link";
 import { PostText } from "@/components/activity/feed-list-parts";
@@ -40,6 +43,10 @@ export function ChatLive({ convId, members, clubName, remote }: { convId: string
   const chats = useChats();
   const money = useMoney();
   const books = useBooks();
+  // Reading a chat clears its notification (again as new messages come in).
+  useEffect(() => {
+    if (remote && chats.me) void readChat(`/messages/${convId}`);
+  }, [remote, convId, chats]);
   if (remote && clubName && chats.me) {
     const chat = clubChatOf(chats, money.clubs.find((c) => c.slug === convId)?.id);
     if (!chat?.messages.length) return null;
@@ -61,7 +68,7 @@ export function ChatLive({ convId, members, clubName, remote }: { convId: string
               <li key={m.id} className="flex justify-center py-1.5">
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1 text-xs text-muted">
                   <ArrowLeftRight className="size-3.5 shrink-0" />
-                  <span className="truncate">{m.body}</span>
+                  <span className="truncate"><Clean text={m.body} /></span>
                   <span className="text-subtle">· {time}</span>
                 </span>
               </li>

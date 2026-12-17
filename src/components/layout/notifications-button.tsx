@@ -3,10 +3,15 @@
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { useLocalData } from "@/lib/local-store";
+import { useNotifications } from "@/lib/notifications-server";
+import { useLive } from "@/components/notifications/notifications-list";
 
 /** Bell at the top of the app: opens Notifications, shows how many are new. */
 export function NotificationsButton({ count }: { count: number }) {
-  const n = useLocalData().seenAt ? 0 : count;
+  const live = useLive();
+  const server = useNotifications();
+  const seenAt = useLocalData().seenAt;
+  const n = live ? server.filter((x) => !x.read).length : seenAt ? 0 : count;
   return (
     <Link
       href="/notifications"
@@ -16,7 +21,7 @@ export function NotificationsButton({ count }: { count: number }) {
       <Bell className="size-[22px]" />
       {n > 0 && (
         <span className="tabular absolute top-0.5 right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-loss px-1 text-[10px] font-bold text-white ring-2 ring-background dark:text-black">
-          {n}
+          {n > 99 ? "99+" : n}
         </span>
       )}
     </Link>

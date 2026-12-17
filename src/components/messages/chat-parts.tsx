@@ -1,3 +1,4 @@
+import { Clean } from "@/components/ui/clean";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { feed } from "@/lib/sample-feed";
@@ -14,7 +15,7 @@ export function Bubble({ me, text }: { me: boolean; text: string }) {
         me ? "rounded-br-md bg-navy text-white dark:bg-foreground dark:text-black" : "rounded-bl-md bg-surface-raised",
       )}
     >
-      {text}
+      <Clean text={text} />
     </p>
   );
 }
