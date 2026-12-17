@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { inviteValue, joinRule, minStakeToVote, useBooks } from "@/lib/books";
+import { inviteValue, joinRule, minStakeToVote, priceOf, useBooks } from "@/lib/books";
+import { StockLogo } from "@/components/stocks/stock-logo";
 import { addClub, addInvite, cancelJoin, rejoinClub, requestJoin } from "@/lib/local-store";
 import { Sheet } from "@/components/club/club-view";
 import { othersIn, sampleInvites, type SampleInvite } from "@/lib/sample-invites";
@@ -327,6 +328,54 @@ export function JoinClub() {
 
 const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
 
+/**
+ * What the club holds, before you join: each stock and the cash, with its part
+ * of the club. Once you type an amount, each row shows what your money buys
+ * (it goes in the same mix the club holds now).
+ */
+function ClubPortfolio({ inv, value, amount }: { inv: SampleInvite; value: number; amount: number }) {
+  const held = new Map<string, number>();
+  for (const t of inv.trades ?? []) held.set(t.symbol, (held.get(t.symbol) ?? 0) + t.shares);
+  const rows = [...held].filter(([, n]) => n > 1e-6).map(([symbol, shares]) => ({ symbol, shares, worth: shares * priceOf(symbol) }));
+  rows.sort((a, b) => b.worth - a.worth);
+  const cash = Math.max(0, value - rows.reduce((v, r) => v + r.worth, 0));
+  const part = (x: number) => (value > 0 ? x / value : 0);
+  const adds = amount > 0 && value > 0;
+  return (
+    <section className="mt-4">
+      <h3 className="text-sm font-medium">What the club holds</h3>
+      <ul className="mt-1.5 divide-y divide-border rounded-xl border border-border text-sm">
+        {rows.map((r) => (
+          <li key={r.symbol} className="flex items-center gap-3 px-3.5 py-2.5">
+            <StockLogo symbol={r.symbol} className="size-8 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{r.symbol}</p>
+              <p className="tabular text-xs text-muted">
+                {+r.shares.toFixed(4)} shares · {pct(part(r.worth))}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="tabular">{usd(r.worth)}</p>
+              {adds && <p className="tabular text-xs text-gain">+{+((r.shares * amount) / value).toFixed(4)} shares</p>}
+            </div>
+          </li>
+        ))}
+        <li className="flex items-center gap-3 px-3.5 py-2.5">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">Cash</p>
+            <p className="tabular text-xs text-muted">{pct(part(cash))}</p>
+          </div>
+          <div className="text-right">
+            <p className="tabular">{usd(cash)}</p>
+            {adds && <p className="tabular text-xs text-gain">+{usd(amount * part(cash))}</p>}
+          </div>
+        </li>
+      </ul>
+      {!rows.length && <p className="mt-1.5 text-xs text-muted">No stocks yet. Your money stays as club cash until members vote to buy.</p>}
+    </section>
+  );
+}
+
 /** Choose how much to put in, see the stake it buys, then send the request. */
 function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void }) {
   const router = useRouter();
@@ -355,6 +404,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
           <dd className="truncate font-semibold">{othersIn(inv).join(", ")}</dd>
         </div>
       </dl>
+      <ClubPortfolio inv={inv} value={value} amount={amount} />
       <label className="mt-4 block text-sm font-medium" htmlFor="join-amount">
         How much are you putting in?
       </label>
