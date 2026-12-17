@@ -373,7 +373,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
           Max
         </button>
       </div>
-      <p className="mt-1.5 text-xs text-muted">From your buying power ({usd(Math.max(0, cash))}). It goes into the club&apos;s cash.</p>
+      <p className="mt-1.5 text-xs text-muted">From your buying power ({usd(Math.max(0, cash))}). It buys into the club&apos;s stocks in the same mix the club holds now.</p>
       {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
 
       <div className="mt-4 rounded-xl border border-border px-4 py-3">
