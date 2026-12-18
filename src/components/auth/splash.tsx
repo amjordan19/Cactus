@@ -7,13 +7,13 @@ import { signedIn } from "@/lib/session";
 // The mark's bars, as parts of its box (from the logo's 450 × 750 artwork).
 // Each rises after the one to its left, so the mark builds left to right.
 const bars = [
-  { left: "0%", top: "36.8%", height: "41.33%", color: "#FF001F", delay: 0 },
-  { left: "36.22%", top: "0%", height: "100%", color: "#00EC35", delay: 300 },
-  { left: "72.44%", top: "20%", height: "41.47%", color: "#FF001F", delay: 600 },
+  { left: "0%", top: "36.8%", height: "41.33%", color: "#FD152F", delay: 0 },
+  { left: "36.22%", top: "0%", height: "100%", color: "#18FC68", delay: 300 },
+  { left: "72.44%", top: "20%", height: "41.47%", color: "#FD152F", delay: 600 },
 ];
 
 /**
- * Opening screen: the Cactus mark on pure black (fixed so themes never change it), nothing else. Its bars rise
+ * Opening screen: the Cactus mark on near-black navy #00001E (fixed so themes never change it), nothing else. Its bars rise
  * one at a time, left to right. Colors are fixed, so it looks
  * the same in every theme. Moves on to Home if you're signed in, or to sign in
  * if not (the name and tagline are there). Tap to skip.
@@ -26,7 +26,7 @@ export function Splash() {
     // Black status bar strip on phones while the splash shows, then the theme's again.
     const meta = document.querySelector('meta[name="theme-color"]');
     const was = meta?.getAttribute("content");
-    meta?.setAttribute("content", "#000000");
+    meta?.setAttribute("content", "#00001E");
     return () => {
       clearTimeout(t);
       if (was) meta?.setAttribute("content", was);
@@ -38,7 +38,7 @@ export function Splash() {
       type="button"
       onClick={next}
       aria-label="Continue"
-      className="fixed inset-0 flex cursor-default items-center justify-center bg-black"
+      className="fixed inset-0 flex cursor-default items-center justify-center bg-[#00001E]"
     >
       {/* Plain boxes: transforms on these stay smooth on phones. */}
       <span className="relative block h-36 w-[86px]" aria-hidden="true">
