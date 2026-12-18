@@ -81,14 +81,14 @@ export function ClubPreview({
 
       <header className="flex items-start gap-4">
         <span className={cn("flex size-14 shrink-0 items-center justify-center rounded-2xl text-lg font-semibold", toneOf(inv.name))}>{initialsOf(inv.name)}</span>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{inv.name}</h1>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{inv.name}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <Users className="size-3.5" />
               {members.length} {members.length === 1 ? "member" : "members"}
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
               {privacy === "invite-only" ? <Lock className="size-3.5" /> : <Globe className="size-3.5" />}
               {rule.open ? "Anyone can join" : privacy === "invite-only" ? "Invite only" : "Request to join"}
             </span>
@@ -98,16 +98,16 @@ export function ClubPreview({
       {about && <p className="mt-5 text-[15px] leading-relaxed whitespace-pre-line">{about}</p>}
 
       <dl className="mt-6 grid grid-cols-3 divide-x divide-border rounded-card border border-border bg-surface">
-        <div className="px-4 py-3">
-          <dt className="text-xs text-muted">Club value</dt>
-          <dd className="tabular mt-0.5 font-semibold">{usd(value)}</dd>
+        <div className="min-w-0 px-3 py-3 sm:px-4">
+          <dt className="truncate text-xs text-muted">Club value</dt>
+          <dd className="tabular mt-0.5 truncate font-semibold">{new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value)}</dd>
         </div>
-        <div className="px-4 py-3">
+        <div className="min-w-0 px-3 py-3 sm:px-4">
           <dt className="text-xs text-muted">Stocks</dt>
           <dd className="tabular mt-0.5 font-semibold">{rows.length}</dd>
         </div>
-        <div className="px-4 py-3">
-          <dt className="text-xs text-muted">Stake to vote</dt>
+        <div className="min-w-0 px-3 py-3 sm:px-4">
+          <dt className="truncate text-xs text-muted">Stake to vote</dt>
           <dd className="tabular mt-0.5 font-semibold">{min > 0 ? pct(min) : "Any"}</dd>
         </div>
       </dl>
@@ -173,9 +173,9 @@ export function ClubPreview({
                   </summary>
                   <dl className="divide-y divide-border border-t border-border bg-surface-raised/40">
                     {list.map((s) => (
-                      <div key={s.id} className={cn("flex items-baseline justify-between gap-4 px-4 py-2.5", s.nested && "pl-8")}>
-                        <dt className="text-sm text-muted">{s.label}</dt>
-                        <dd className="text-right text-sm font-medium">{valueLabel(s, settings[s.id] ?? s.default, settings[`${s.id}.custom`])}</dd>
+                      <div key={s.id} className={cn("flex items-baseline justify-between gap-3 px-4 py-2.5", s.nested && "pl-8")}>
+                        <dt className="min-w-0 truncate text-sm text-muted">{s.label}</dt>
+                        <dd className="shrink-0 text-right text-sm font-medium whitespace-nowrap">{valueLabel(s, settings[s.id] ?? s.default, settings[`${s.id}.custom`])}</dd>
                       </div>
                     ))}
                   </dl>

@@ -140,10 +140,10 @@ export function NewClubForm() {
           </p>
           {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
           {cash < 0.01 && (
-            <p className="mt-1 text-sm text-loss">
-              You have no buying power yet.{" "}
+            <p className="mt-1 text-sm whitespace-nowrap text-loss">
+              No buying power yet.{" "}
               <Link href="/individual" className="font-semibold underline">
-                Redeem your code on Home
+                Redeem a code
               </Link>
             </p>
           )}
@@ -465,7 +465,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
           Max
         </button>
       </div>
-      <p className="mt-1.5 text-xs text-muted">Buys the club&apos;s stocks in the same mix. You have {usd(Math.max(0, cash))}.</p>
+      <p className="mt-1.5 text-xs text-muted">You have {usd(Math.max(0, cash))}.</p>
       {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
       <YourMoneyBuys inv={inv} value={value} amount={amount} />
 
@@ -482,7 +482,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
       <p className="mt-4 text-xs text-muted">
         {rule.open
           ? "You join right away."
-          : `${rule.needed} of ${existing} members must approve. Your money is held until then.`}
+          : `Needs ${rule.needed} of ${existing} members to approve.`}
       </p>
       <button
         type="button"
