@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeftRight, Check, ChevronDown, Settings2, UserPlus, X } from "lucide-react";
+import { Clean } from "@/components/ui/clean";
+import { ArrowLeftRight, Check, ChevronDown, Settings2, UserMinus, UserPlus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useEffect, useState } from "react";
 import { applyClubSetting } from "@/lib/settings-store";
@@ -41,6 +42,8 @@ export type VoteCardProposal = {
   at?: number;
   /** A request to join the club (server clubs). */
   join?: { name: string; amount: number };
+  /** A vote to remove a member; `me` when it's you. */
+  remove?: { name: string; me: boolean };
   /** Real votes from the server. */
   real?: import("@/lib/club-server").RealCount;
 };
@@ -124,11 +127,13 @@ export function ChatVote({
           <Settings2 className="size-3.5" />
         ) : p.join ? (
           <UserPlus className="size-3.5" />
+        ) : p.remove ? (
+          <UserMinus className="size-3.5" />
         ) : (
           <ArrowLeftRight className="size-3.5" />
         )}
         <span className="truncate">
-          {change ? "Setting" : p.join ? "New member" : "Trade"}
+          {change ? "Setting" : p.join ? "New member" : p.remove ? "Remove member" : "Trade"}
           {showClub && p.club ? ` · ${p.club}` : ""}
         </span>
         <span
@@ -154,6 +159,8 @@ export function ChatVote({
             </>
           ) : p.join ? (
             `Let ${p.join.name} join with ${usd.format(p.join.amount)}`
+          ) : p.remove ? (
+            p.remove.me ? "Remove you from the club" : `Remove ${p.remove.name} from the club`
           ) : (
             `${p.action} ${p.shares} ${p.symbol}`
           )}
@@ -165,9 +172,9 @@ export function ChatVote({
         <div className="mt-1 space-y-0.5 text-sm text-muted">
           <p className="tabular">
             By {p.proposer}
-            {!change && !p.join && ` · about ${usd.format((p.shares ?? 0) * (p.price ?? 0))}`}
+            {!change && !p.join && !p.remove && ` · about ${usd.format((p.shares ?? 0) * (p.price ?? 0))}`}
           </p>
-          {p.note && <p className="text-foreground">&ldquo;{p.note}&rdquo;</p>}
+          {p.note && <p className="text-foreground">&ldquo;<Clean text={p.note} />&rdquo;</p>}
           <p className="tabular text-xs">
             {yes} yes · {no} no{skipped ? ` · ${skipped} skipped` : ""}
             {voting ? ` · ${left} left to vote` : ""} · needs {barLabel(t.bar).toLowerCase()}
@@ -227,6 +234,8 @@ export function ChatVote({
             </button>
           )}
         </div>
+      ) : voting && p.remove?.me ? (
+        <p className="mt-2.5 text-sm text-muted">You don&apos;t vote on your own removal. If it passes, you&apos;re paid out like leaving.</p>
       ) : voting && blocked ? (
         <p className="mt-2.5 text-sm text-muted">
           Own {(minStake * 100).toFixed(1)}% to vote. You own {(myStake * 100).toFixed(1)}%.

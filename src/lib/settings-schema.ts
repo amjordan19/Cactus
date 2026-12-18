@@ -2,8 +2,9 @@
  * Every configurable setting, as data. The settings pages render straight
  * from this file, so adding or rewording a setting happens here.
  *
- * Choices are saved in the browser for now. Club rules (voting, purchasing,
- * withdrawals, ...) are stored but not enforced until those features exist.
+ * Your own choices are saved in the browser. Each club's rules are saved on
+ * the server with the club, and the server enforces them (see
+ * supabase/migrations/0005_money.sql and 0007_settings_work.sql).
  */
 
 export type Choice = {
@@ -124,7 +125,7 @@ export const clubVoting: SettingsCard[] = [
       {
         id: "club.awayMode",
         label: "Away mode",
-        description: "Members can set hours when they're away.",
+        description: "Votes don't wait on members during their away hours.",
         choices: [c("on", "On"), c("off", "Off")],
         default: "on",
       },
@@ -203,9 +204,9 @@ export const CLUB_RULES: { title: string; text: string }[] = [
   { title: "Changing settings", text: "Settings can only be changed by a vote of the members." },
   { title: "Joining", text: "New members buy in at the club's current value. Everyone's stake gets smaller in proportion, but what it's worth stays the same." },
   { title: "Withdrawals", text: "A member who takes money out receives their stake's share of every stock, sold at the next trade, plus the same share of club cash." },
-  { title: "Leaving or removal", text: "Leaving works like a full withdrawal. A member who is removed is paid out the same way and doesn't vote on their own removal." },
+  { title: "Leaving or removal", text: "Leaving works like a full withdrawal. Removing a member takes a club of at least 3 members. A member who is removed is paid out the same way and doesn't vote on their own removal." },
   { title: "Skipping a vote", text: "Members can choose to skip. Anyone who hasn't voted when time runs out is counted as skipped." },
-  { title: "Away hours", text: "Away hours must be set at least 12 hours in advance." },
+  { title: "Away hours", text: "Members set away hours under Settings › Away hours, at least 12 hours in advance. While a member is away, votes don't wait on them, unless they vote anyway." },
   { title: "Trades", text: "Once a proposal passes, the order is placed automatically and fills at the next trade, including after hours." },
   { title: "Cash reserve", text: "Purchases can't take club cash below the cash reserve." },
 ];
@@ -235,11 +236,11 @@ const onOff = (defaultOn: boolean) => ({
 export const individualNotifications: SettingsCard[] = [
   {
     settings: [
-      { id: "me.notify.prices", label: "Price moves", description: "A stock you own or watch moves 5% in a day.", ...onOff(true) },
+      { id: "me.notify.prices", label: "Price moves", description: "A stock you own or watch moves 5% in a day. Coming with live prices.", ...onOff(true) },
       { id: "me.notify.account", label: "Orders and money", description: "Orders filled, and money in or out.", ...onOff(true) },
       { id: "me.notify.votes", label: "Club votes", description: "Proposals that need your vote, and results.", ...onOff(true) },
       { id: "me.notify.chat", label: "Chat messages", description: "New messages in your chats.", ...onOff(true) },
-      { id: "me.notify.news", label: "News", description: "News about stocks you own or watch.", ...onOff(false) },
+      { id: "me.notify.news", label: "News", description: "News about stocks you own or watch. Coming with live prices.", ...onOff(false) },
     ],
   },
 ];
@@ -263,7 +264,7 @@ export const individualDisplay: SettingsCard[] = [
       {
         id: "me.chat.profanity",
         label: "Hide profanity",
-        description: "Hides swear words in every chat you see.",
+        description: "Hides swear words in chats, posts and comments.",
         ...onOff(true),
       },
     ],

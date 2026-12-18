@@ -1,5 +1,6 @@
 "use client";
 
+import { Clean } from "@/components/ui/clean";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Heart, MessageCircle, Repeat2 } from "lucide-react";
@@ -461,7 +462,7 @@ function CommentView({
                   <span className="font-semibold">{a.name}</span> <span className="text-xs text-subtle">{a.time}</span>
                   {a.depth === 0 && <SentimentPill sentiment={post.sentiment} className="ml-1.5 align-middle" />}
                 </p>
-                <p className="line-clamp-2 text-sm text-muted">{a.text}</p>
+                <p className="line-clamp-2 text-sm text-muted"><Clean text={a.text} /></p>
               </div>
             </button>
           </li>

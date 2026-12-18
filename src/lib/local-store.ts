@@ -40,6 +40,8 @@ export type StoredProposal = {
   proposer?: string;
   /** A request to join the club (server clubs): who and how much they put in. */
   join?: { name: string; amount: number };
+  /** A vote to remove a member (server clubs); `me` when it's you. */
+  remove?: { name: string; me: boolean };
   /** Real votes from the server; when set, nobody votes by themselves. */
   real?: import("./club-server").RealCount;
 };

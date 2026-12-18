@@ -1,3 +1,4 @@
+import { Clean } from "@/components/ui/clean";
 import { findInCatalog } from "@/lib/catalog";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import Link from "next/link";
@@ -27,7 +28,7 @@ export function PostText({ text, links = true }: { text: string; links?: boolean
             </span>
           )
         ) : (
-          part
+          <Clean key={i} text={part} />
         ),
       )}
     </p>

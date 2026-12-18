@@ -1,5 +1,6 @@
 "use client";
 
+import { Clean } from "@/components/ui/clean";
 import { handleFor } from "@/lib/people";
 
 import Link from "next/link";
@@ -132,7 +133,7 @@ export function PostActions({
                   <span className="font-semibold">{r.author}</span>
                 )}{" "}
                 <span className="text-xs text-subtle">{r.time}</span>
-                <p className="mt-0.5">{r.text}</p>
+                <p className="mt-0.5"><Clean text={r.text} /></p>
               </div>
             );
           })}

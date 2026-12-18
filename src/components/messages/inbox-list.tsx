@@ -1,5 +1,6 @@
 "use client";
 
+import { Clean } from "@/components/ui/clean";
 import Link from "next/link";
 import { Users } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -101,7 +102,7 @@ export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: Inbo
                 <span className="shrink-0 text-xs text-subtle">{c.time}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <p className={cn("truncate text-sm", c.unread ? "text-foreground" : "text-muted")}>{c.text}</p>
+                <p className={cn("truncate text-sm", c.unread ? "text-foreground" : "text-muted")}><Clean text={c.text} /></p>
                 {c.unread > 0 && (
                   <span className="tabular flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-loss px-1.5 text-[11px] font-bold text-white dark:text-black">
                     {c.unread}

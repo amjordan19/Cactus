@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft, Ticket, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, Globe, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { inviteValue, joinRule, minStakeToVote, priceOf, useBooks } from "@/lib/books";
 import { StockLogo } from "@/components/stocks/stock-logo";
@@ -236,44 +236,49 @@ export function JoinClub() {
   // Sample invites are for the preview only: real accounts join real clubs by code.
   const pending = live ? [] : sampleInvites.filter((i) => !busy(i.slug));
 
+  // Finds a club by code: on the server for real accounts, else the samples.
+  async function lookUp(raw: string) {
+    const c = raw.trim().toUpperCase();
+    if (money.live()) {
+      // Real clubs: look the code up on the server.
+      const club = await money.preview(c);
+      if (!club) return setError("No club found with that code. Codes are 6 letters or numbers.");
+      if (club.member) return setError(`You're already in ${club.name}.`);
+      if (club.pending) return setError(`Your request to join ${club.name} is waiting for approval.`);
+      // Its rules (privacy, stake to vote) for the join sheet.
+      writeSaved(club.settings ?? {}, clubSettingsKey(club.slug));
+      return setOpen({
+        slug: club.slug,
+        code: c,
+        name: club.name,
+        from: "",
+        blurb: "",
+        members: [...club.members, "You"],
+        start: club.cash_cents / 100,
+        trades: club.holdings.map((h) => ({ symbol: h.symbol, shares: Number(h.shares), price: 0, at: 0 })),
+        server: { id: "", stakes: {}, cash: club.cash_cents / 100 },
+      });
+    }
+    const inv = sampleInvites.find((i) => i.code === c);
+    const back = left.find((b) => b.code === c);
+    if (inv && clubs.some((x) => x.slug === inv.slug)) setError(`You're already in ${inv.name}.`);
+    else if (inv && busy(inv.slug)) setError(`Your request to join ${inv.name} is waiting for approval.`);
+    else if (inv) setOpen(inv);
+    else if (back) {
+      rejoinClub(back.slug);
+      router.push(`/clubs/${back.slug}`);
+    } else setError("No club found with that code. Codes are 6 letters or numbers.");
+  }
+
   return (
     <div className="max-w-lg">
       <Back href="/clubs" label="Clubs" />
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Join a club</h1>
-      <p className="mt-1.5 mb-8 text-sm text-muted">Enter the code a friend shared with you.</p>
+      <p className="mt-1.5 mb-8 text-sm text-muted">Enter the code a friend shared with you{live ? ", or pick a public club below" : ""}.</p>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          const c = code.trim().toUpperCase();
-          if (money.live()) {
-            // Real clubs: look the code up on the server.
-            const club = await money.preview(c);
-            if (!club) return setError("No club found with that code. Codes are 6 letters or numbers.");
-            if (club.member) return setError(`You're already in ${club.name}.`);
-            if (club.pending) return setError(`Your request to join ${club.name} is waiting for approval.`);
-            // Its rules (privacy, stake to vote) for the join sheet.
-            writeSaved(club.settings ?? {}, clubSettingsKey(club.slug));
-            return setOpen({
-              slug: club.slug,
-              code: c,
-              name: club.name,
-              from: "",
-              blurb: "",
-              members: [...club.members, "You"],
-              start: club.cash_cents / 100,
-              trades: club.holdings.map((h) => ({ symbol: h.symbol, shares: Number(h.shares), price: 0, at: 0 })),
-              server: { id: "", stakes: {}, cash: club.cash_cents / 100 },
-            });
-          }
-          const inv = sampleInvites.find((i) => i.code === c);
-          const back = left.find((b) => b.code === c);
-          if (inv && clubs.some((x) => x.slug === inv.slug)) setError(`You're already in ${inv.name}.`);
-          else if (inv && busy(inv.slug)) setError(`Your request to join ${inv.name} is waiting for approval.`);
-          else if (inv) setOpen(inv);
-          else if (back) {
-            rejoinClub(back.slug);
-            router.push(`/clubs/${back.slug}`);
-          } else setError("No club found with that code. Codes are 6 letters or numbers.");
+          await lookUp(code);
         }}
         className="flex gap-2"
       >
@@ -296,6 +301,8 @@ export function JoinClub() {
       {error && <p className="mt-2 text-sm text-loss">{error}</p>}
 
       <JoinRequests />
+
+      {live && <PublicClubs onPick={(c) => void lookUp(c)} />}
 
       {pending.length > 0 && (
         <section className="mt-10">
@@ -323,6 +330,51 @@ export function JoinClub() {
       )}
       {open && <JoinSheet inv={open} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+/** Clubs set to Public, so anyone can find them. Private clubs only join by code. */
+function PublicClubs({ onPick }: { onPick: (code: string) => void }) {
+  const [list, setList] = useState<Awaited<ReturnType<typeof money.findClubs>> | undefined>(undefined);
+  useEffect(() => {
+    let on = true;
+    void money.findClubs().then((l) => on && setList(l));
+    return () => {
+      on = false;
+    };
+  }, []);
+  const shown = (list ?? []).filter((c) => !c.member);
+  return (
+    <section className="mt-10">
+      <h2 className="text-lg font-semibold tracking-tight">Public clubs</h2>
+      <p className="mt-0.5 mb-3 text-sm text-muted">Clubs that set their privacy to Public.</p>
+      {list === undefined ? (
+        <div className="h-24 animate-pulse rounded-card bg-surface-raised" />
+      ) : shown.length ? (
+        <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+          {shown.map((c) => (
+            <li key={c.slug} className="flex items-center gap-3 px-5 py-4">
+              <span className="icon-chip size-10 rounded-xl">
+                <Globe className="size-[18px]" strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{c.name}</p>
+                <p className="truncate text-xs text-muted">
+                  {c.members} {c.members === 1 ? "member" : "members"} · {c.open ? "Anyone can join" : "Request to join"}
+                </p>
+              </div>
+              <button type="button" onClick={() => onPick(c.code)} className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground">
+                View
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">
+          {list === null ? "Couldn't load public clubs." : "No public clubs to join yet."}
+        </p>
+      )}
+    </section>
   );
 }
 

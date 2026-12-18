@@ -5,10 +5,13 @@ import { createPortal } from "react-dom";
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, Copy, LogOut, MessageCircle, Plus, Settings, UserPlus, X } from "lucide-react";
+import { Check, ChevronLeft, Copy, LogOut, MessageCircle, Plane, Plus, Settings, UserMinus, UserPlus, X } from "lucide-react";
 import { bookValue, minStakeToVote, useBooks } from "@/lib/books";
 import { quote } from "@/lib/holdings";
 import { addInvite, leaveClub } from "@/lib/local-store";
+import { money, useMoney } from "@/lib/club-server";
+import { rulesOf } from "@/lib/tally";
+import { clubSettingsKey, readSaved } from "@/lib/settings-store";
 import { sampleVotes } from "@/lib/sample-chats";
 import { handleFor } from "@/lib/people";
 import { PriceChart } from "@/components/chart/price-chart";
@@ -40,7 +43,13 @@ export function ClubView({ slug }: { slug: string }) {
   const hydrated = useHydrated();
   const router = useRouter();
   const [sheet, setSheet] = useState<"invite" | "leave" | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  useMoney(); // re-render when members, away hours or votes change
   const club = books.get(slug);
+  // Server clubs: who each member is, whether they're away, and open removal votes.
+  const people = hydrated && money.isServerClub(slug) ? money.membersOf(slug) : [];
+  const personOf = (name: string) => people.find((p) => p.name === name);
+  const awayOn = hydrated && readSaved(clubSettingsKey(slug))["club.awayMode"] !== "off";
   const minStake = club ? minStakeToVote(slug, club.members.length) : 0;
 
   if (!club || slug === "me")
@@ -145,7 +154,23 @@ export function ClubView({ slug }: { slug: string }) {
                     <span className="text-right">
                       <span className="block text-sm font-semibold tabular-nums">{pct(club.stakes[m] ?? 0)}</span>
                       {(club.stakes[m] ?? 0) < minStake && <span className="block text-[11px] text-subtle">Can&apos;t vote</span>}
+                      {awayOn && personOf(m)?.away && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-subtle">
+                          <Plane className="size-3" /> Away
+                        </span>
+                      )}
                     </span>
+                    {m !== "You" && personOf(m) && club.members.length >= 3 && (
+                      <button
+                        type="button"
+                        onClick={() => setRemoving({ id: personOf(m)!.id, name: m })}
+                        aria-label={`Propose removing ${m}`}
+                        title={`Propose removing ${m}`}
+                        className="-mr-2 flex size-8 items-center justify-center rounded-full text-subtle hover:bg-surface-raised hover:text-loss"
+                      >
+                        <UserMinus className="size-4" />
+                      </button>
+                    )}
                   </li>
                 ))}
                 {club.invited.map((m) => (
@@ -176,6 +201,8 @@ export function ClubView({ slug }: { slug: string }) {
           </button>
         </div>
       </div>
+
+      {removing && <RemoveSheet slug={slug} member={removing} onClose={() => setRemoving(null)} />}
 
       {sheet && (
         <Sheet onClose={() => setSheet(null)} title={sheet === "invite" ? `Invite to ${club.name}` : `Leave ${club.name}?`}>
@@ -229,6 +256,51 @@ export function ClubView({ slug }: { slug: string }) {
         </Sheet>
       )}
     </>
+  );
+}
+
+/** Proposing to remove a member: the club votes under its Big decisions rule. */
+function RemoveSheet({ slug, member, onClose }: { slug: string; member: { id: string; name: string }; onClose: () => void }) {
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const rules = rulesOf(slug);
+  const bar = rules.big === "unanimous" ? "everyone else to vote yes" : rules.approval === "majority" ? "a majority yes" : rules.approval === "unanimous" ? "everyone else to vote yes" : `${rules.approval}% yes`;
+  return (
+    <Sheet onClose={onClose} title={`Remove ${member.name}?`}>
+      <p className="text-sm text-muted">
+        The club votes on it, and it needs {bar}. {member.name} doesn&apos;t vote on their own removal. If it passes, {member.name} is paid out
+        like leaving: their share of each stock is sold at the next trade, plus their share of club cash.
+      </p>
+      <textarea
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        rows={3}
+        maxLength={500}
+        placeholder="Tell the club why (optional)"
+        className="mt-4 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[15px] outline-none focus:border-accent"
+      />
+      {error && <p className="mt-2 text-sm text-loss">{error}</p>}
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <button type="button" onClick={onClose} className="rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised">
+          Cancel
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const r = await money.proposeRemoval(slug, member.id, note.trim());
+            setBusy(false);
+            if (r.error) return setError(r.error);
+            onClose();
+          }}
+          className="rounded-full bg-loss py-2.5 text-sm font-semibold text-white disabled:opacity-50 dark:text-black"
+        >
+          Start the vote
+        </button>
+      </div>
+    </Sheet>
   );
 }
 
