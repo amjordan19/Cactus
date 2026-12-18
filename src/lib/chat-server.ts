@@ -55,7 +55,7 @@ function start() {
     if (event === "SIGNED_IN" || event === "INITIAL_SESSION") setTimeout(() => void reload(), 0);
   });
   sb.channel("chats")
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, later)
+    .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, later)
     .on("postgres_changes", { event: "*", schema: "public", table: "conversation_members" }, later)
     .subscribe();
 }
@@ -183,6 +183,17 @@ export async function sendClubMessage(slug: string, msg: { text: string; postId?
   const { error } = await supabase()
     .from("messages")
     .insert({ conversation_id: conv, kind: shared ? "post" : "msg", body: msg.text || (shared ? "" : "Shared a post"), post_id: shared });
+  await reload();
+  return error?.message ?? null;
+}
+
+/** Deletes one of your own messages for everyone in the chat. */
+export async function deleteMessage(id: string): Promise<string | null> {
+  // Gone from your screen right away; the server confirms on reload.
+  const drop = (ms: MessageRow[]) => ms.filter((m) => m.id !== id);
+  state = { ...state, dms: state.dms.map((d) => ({ ...d, messages: drop(d.messages) })), clubs: state.clubs.map((c) => ({ ...c, messages: drop(c.messages) })) };
+  emit();
+  const { error } = await supabase().rpc("delete_message", { mid: id });
   await reload();
   return error?.message ?? null;
 }
