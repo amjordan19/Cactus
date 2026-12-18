@@ -11,8 +11,16 @@ const all = logos as Record<string, string>;
 export function StockLogo({ symbol, className }: { symbol: string; className?: string }) {
   const src = all[symbol];
   if (src)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" className={cn("size-10 shrink-0 rounded-full border border-border bg-white object-cover", className)} />;
+    return (
+      // The logo is zoomed a touch so a logo that is itself a circle fills ours
+      // with no sliver of white at its edge; the ring is drawn on top, so it
+      // stays an even line on every screen.
+      <span className={cn("relative isolate inline-block size-10 shrink-0 overflow-hidden rounded-full bg-white", className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" className="absolute inset-0 size-full scale-[1.12] object-cover" />
+        <span aria-hidden className="absolute inset-0 rounded-full ring-1 ring-black/10 ring-inset dark:ring-white/15" />
+      </span>
+    );
   const text = symbol.length > 4 ? symbol.slice(0, 4) : symbol;
   return (
     <span
