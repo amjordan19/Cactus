@@ -80,9 +80,8 @@ export function PriceChart({
       {/* Headline */}
       <div>
         <div className="flex items-center gap-2">
-          {logo && <StockLogo symbol={logo} className="size-7" />}
+          {logo && <StockLogo symbol={logo} className="size-7 shrink-0" />}
           <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
-          <span className="text-xs text-subtle">· {pricesAsOf ?? "Sample data"}</span>
         </div>
         <p
           data-c="price"
@@ -114,6 +113,7 @@ export function PriceChart({
             {r.label}
           </span>
         </div>
+        <p className="mt-2 truncate text-xs text-subtle">{pricesAsOf ?? "Sample data"}</p>
       </div>
 
       {/* Plot: just the line. The time of the scrubbed point floats above it. */}
