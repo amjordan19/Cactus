@@ -1,8 +1,8 @@
 "use client";
 
 import { Clean } from "@/components/ui/clean";
-import { timeLabel, useLocalData } from "@/lib/local-store";
-import { clubChatOf, dmWith, useChats } from "@/lib/chat-server";
+import { deleteChat, timeLabel, useLocalData } from "@/lib/local-store";
+import { clubChatOf, deleteMessage, dmWith, useChats } from "@/lib/chat-server";
 import { useMoney } from "@/lib/club-server";
 import { useBooks } from "@/lib/books";
 import { ArrowLeftRight } from "lucide-react";
@@ -11,7 +11,8 @@ import { readChat } from "@/lib/notifications-server";
 import { serverPost, useSocial } from "@/lib/social-server";
 import Link from "next/link";
 import { PostText } from "@/components/activity/feed-list-parts";
-import { Bubble, MyLine, SharedPost, TheirLine } from "./chat-parts";
+import { Bubble, SharedPost, TheirLine } from "./chat-parts";
+import { MyDeletableLine } from "./my-deletable-line";
 import { ChatVote } from "./chat-vote";
 
 /** A Social post saved on the server, shared into a chat. */
@@ -31,6 +32,12 @@ function ServerSharedPost({ postId }: { postId: string }) {
       </div>
     </Link>
   );
+}
+
+/** Deletes a server message; a failure shows the app's error notice. */
+async function removeServer(id: string) {
+  const error = await deleteMessage(id);
+  if (error) window.dispatchEvent(new CustomEvent("cactus-error", { detail: "Couldn't delete that message. Try again." }));
 }
 
 /**
@@ -81,9 +88,9 @@ export function ChatLive({ convId, members, clubName, remote }: { convId: string
           );
           if (m.sender === chats.me)
             return (
-              <MyLine key={m.id} time={time}>
+              <MyDeletableLine key={m.id} time={time} onDelete={() => removeServer(m.id)}>
                 {body}
-              </MyLine>
+              </MyDeletableLine>
             );
           const who = chats.people[m.sender];
           const prev = chat.messages[i - 1];
@@ -111,9 +118,9 @@ export function ChatLive({ convId, members, clubName, remote }: { convId: string
           );
           const time = timeLabel(Date.parse(m.at));
           return m.sender === chats.me ? (
-            <MyLine key={m.id} time={time}>
+            <MyDeletableLine key={m.id} time={time} onDelete={() => removeServer(m.id)}>
               {body}
-            </MyLine>
+            </MyDeletableLine>
           ) : (
             <TheirLine key={m.id} time={time} name={dm.other.name} handle={dm.other.handle} photo={dm.other.avatar} grouped={dm.messages[i - 1]?.sender === m.sender}>
               {body}
@@ -142,10 +149,10 @@ export function ChatLive({ convId, members, clubName, remote }: { convId: string
           );
         }
         return (
-          <MyLine key={it.id} time={timeLabel(it.at)}>
+          <MyDeletableLine key={it.id} time={timeLabel(it.at)} onDelete={() => deleteChat(it.id)}>
             {it.kind === "post" && it.postId && <SharedPost postId={it.postId} />}
             {it.text && <Bubble me text={it.text} />}
-          </MyLine>
+          </MyDeletableLine>
         );
       })}
     </ul>

@@ -271,6 +271,12 @@ export function addChat(add: Omit<ChatAdd, "id" | "at">) {
   write({ ...d, chat: [...d.chat, { ...add, id: newId(), at: Date.now() }] });
 }
 
+/** Deletes a message you added on this device. */
+export function deleteChat(id: string) {
+  const d = read();
+  write({ ...d, chat: d.chat.filter((c) => c.id !== id || c.kind === "proposal") });
+}
+
 /** Saves a proposal and posts it into the club's chat. Returns its id. */
 export function addProposal(p: Omit<StoredProposal, "id" | "at">) {
   if (money.live()) {
