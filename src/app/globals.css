@@ -11,8 +11,8 @@
 :root {
   /* Brand (sampled from the logo) */
   --brand-navy: #11113a;
-  --brand-green: #18fc68;
-  --brand-red: #fd152f;
+  --brand-green: #0af97a;
+  --brand-red: #fd232f;
 
   /* Surfaces: a light app, brand colors used as accents */
   --background: #ffffff;

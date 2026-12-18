@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="275 125 450 750" overflow="visible" role="img" aria-label="Cactus">
-  <rect x="275" y="401" width="124" height="310" rx="37" fill="#FD152F"/>
-  <rect x="438" y="125" width="124" height="750" rx="37" fill="#18FC68"/>
-  <rect x="601" y="275" width="124" height="311" rx="37" fill="#FD152F"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 520" role="img" aria-label="Cactus">
+  <rect x="0" y="170" width="100" height="250" rx="33" fill="#FD232F"/>
+  <rect x="122" y="0" width="100" height="520" rx="33" fill="#0AF97A"/>
+  <rect x="244" y="95" width="100" height="250" rx="33" fill="#FD232F"/>
 </svg>

@@ -1,19 +1,17 @@
 import { cn } from "@/lib/cn";
 
 /**
- * The Cactus candlestick mark: Andrew's official 3D bars (transparent PNG,
- * 432px tall so it stays sharp up to h-36 on 3x screens). Sized by its height.
+ * The Cactus candlestick mark: the brand kit's master logo (344 × 520, bars
+ * 100 wide, corner radius 33). Never redraw or restyle it; scale uniformly.
+ * Sized by its height.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/brand/mark-3d.png"
-      alt=""
-      aria-hidden="true"
-      draggable={false}
-      className={cn("h-6 w-auto aspect-[293/432] select-none", className)}
-    />
+    <svg viewBox="0 0 344 520" className={cn("h-6 w-auto", className)} aria-hidden="true">
+      <rect x="0" y="170" width="100" height="250" rx="33" fill="var(--brand-red)" />
+      <rect x="122" y="0" width="100" height="520" rx="33" fill="var(--brand-green)" />
+      <rect x="244" y="95" width="100" height="250" rx="33" fill="var(--brand-red)" />
+    </svg>
   );
 }
 
