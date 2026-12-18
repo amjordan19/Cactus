@@ -4,12 +4,12 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { signedIn } from "@/lib/session";
 
-// The mark's bars, as parts of its box (from the logo's 358 × 613 artwork).
+// The mark's bars, as parts of its box (from the logo's 450 × 750 artwork).
 // Each rises after the one to its left, so the mark builds left to right.
 const bars = [
-  { left: "0%", top: "34.09%", height: "43.39%", color: "#FD152F", delay: 0 },
-  { left: "35.75%", top: "0%", height: "100%", color: "#18FC68", delay: 300 },
-  { left: "71.51%", top: "20.72%", height: "43.39%", color: "#FD152F", delay: 600 },
+  { left: "0%", top: "36.8%", height: "41.33%", color: "#FD152F", delay: 0 },
+  { left: "36.22%", top: "0%", height: "100%", color: "#18FC68", delay: 300 },
+  { left: "72.44%", top: "20%", height: "41.47%", color: "#FD152F", delay: 600 },
 ];
 
 /**
@@ -18,6 +18,12 @@ const bars = [
  * the same in every theme. Moves on to Home if you're signed in, or to sign in
  * if not (the name and tagline are there). Tap to skip.
  */
+/**
+ * Holiday look through New Year's: Andrew's Santa-hat artwork instead of the
+ * rising bars. Set to false on Jan 2 (and restore the normal app icons).
+ */
+const HOLIDAY = true;
+
 export function Splash() {
   const router = useRouter();
   const next = () => router.replace(signedIn() ? "/individual" : "/login");
@@ -33,18 +39,27 @@ export function Splash() {
       type="button"
       onClick={next}
       aria-label="Continue"
-      className="fixed inset-0 flex cursor-default items-center justify-center bg-[#00001E]"
+      className={`fixed inset-0 flex cursor-default items-center justify-center ${HOLIDAY ? "bg-[#00281a]" : "bg-[#00001E]"}`}
     >
-      {/* Plain boxes: transforms on these stay smooth on phones. */}
-      <span className="relative block h-36 w-[84px]" aria-hidden="true">
-        {bars.map((b) => (
-          <span
-            key={b.left}
-            className="splash-bar absolute w-[28.49%] rounded-[12px]"
-            style={{ left: b.left, top: b.top, height: b.height, background: b.color, animationDelay: `${b.delay}ms` }}
-          />
-        ))}
-      </span>
+      {HOLIDAY ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src="/holiday/splash.jpg"
+          alt=""
+          className="splash-holiday w-[min(78vw,360px)] rounded-[22%] shadow-2xl"
+        />
+      ) : (
+        // Plain boxes: transforms on these stay smooth on phones.
+        <span className="relative block h-36 w-[86px]" aria-hidden="true">
+          {bars.map((b) => (
+            <span
+              key={b.left}
+              className="splash-bar absolute w-[27.56%] rounded-[7px]"
+              style={{ left: b.left, top: b.top, height: b.height, background: b.color, animationDelay: `${b.delay}ms` }}
+            />
+          ))}
+        </span>
+      )}
     </button>
   );
 }

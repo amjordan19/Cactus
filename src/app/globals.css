@@ -225,6 +225,13 @@ body {
   will-change: transform, opacity;
   animation: splash-bar 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+@keyframes splash-holiday {
+  from { transform: scale(0.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.splash-holiday {
+  animation: splash-holiday 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .splash-bar { animation: none; }
+  .splash-bar, .splash-holiday { animation: none; }
 }
