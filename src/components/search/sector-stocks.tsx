@@ -115,7 +115,6 @@ export function SectorStocks({ rows, initial = "movers", title, note }: { rows: 
           })}
         </ul>
       </div>
-      <p className="mt-2 text-xs text-subtle">Tap a column to sort. Tap it again to flip the order.</p>
     </>
   );
 }

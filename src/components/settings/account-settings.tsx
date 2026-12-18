@@ -93,7 +93,7 @@ export function ProfileSettings() {
         View your profile
         <ChevronRight className="size-4 text-muted" />
       </Link>
-      <Card title="Photo" note="Shown on your profile, posts and votes.">
+      <Card title="Photo">
         <div className="flex items-center gap-4">
           <MyAvatar />
           <div className="flex flex-wrap gap-2">
@@ -135,7 +135,7 @@ export function ProfileSettings() {
         </div>
         {msg?.where === "photo" && (msg.ok ? <Done text={msg.text} /> : <p className="mt-2 text-sm text-loss">{msg.text}</p>)}
       </Card>
-      <Card title="Display name" note="How clubmates and other people see you.">
+      <Card title="Display name">
         <form
           className="flex gap-2"
           onSubmit={async (e) => {
@@ -175,7 +175,7 @@ function HandleCard({ handle }: { handle: string }) {
   const v = (draft ?? handle).toLowerCase();
   const valid = /^[a-z0-9_]{3,20}$/.test(v);
   return (
-    <Card title="Handle" note="Your @name on Social. Letters, numbers and _ only.">
+    <Card title="Handle" note="Letters, numbers and _">
       <form
         className="flex gap-2"
         onSubmit={async (e) => {
@@ -234,7 +234,7 @@ export function SecuritySettings() {
 
   return (
     <div className="space-y-4">
-      <Card title="Email" note="Used to sign in and for notices.">
+      <Card title="Email">
         {email === null ? (
           <div className="flex items-center justify-between gap-3">
             <p className="min-w-0 truncate text-[15px]">{s.email}</p>
@@ -284,7 +284,7 @@ export function SecuritySettings() {
         {email === null && emailMsg && emailMsg !== "bad" && <Done text={emailMsg} />}
       </Card>
 
-      <Card title="Password" note={backendOn ? "At least 8 characters." : "Not saved in this preview: passwords are checked once Cactus has real accounts."}>
+      <Card title="Password" note="At least 8 characters.">
         {pw === null ? (
           <>
             <button type="button" onClick={() => (setPw({ cur: "", next: "", again: "" }), setPwMsg(null))} className={secondary}>
@@ -394,7 +394,7 @@ function TwoFactorCard({ on }: { on: boolean }) {
   };
 
   return (
-    <Card title="Two-factor authentication" note="Ask for a code from an authenticator app when you sign in.">
+    <Card title="Two-factor authentication" note="Ask for a code when you sign in.">
       {tfa === "setup" ? (
         <form
           onSubmit={(e) => {
@@ -431,7 +431,6 @@ function TwoFactorCard({ on }: { on: boolean }) {
               Cancel
             </button>
           </div>
-          {!backendOn && <p className="mt-2 text-xs text-subtle">Sample setup: any 6 digits work until real accounts exist.</p>}
         </form>
       ) : tfa === "off" ? (
         <div>

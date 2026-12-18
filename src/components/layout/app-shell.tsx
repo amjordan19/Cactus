@@ -44,9 +44,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Suspense>
         <div className="mt-auto space-y-3 px-2">
           <PaperBadge />
-          <p className="text-xs leading-relaxed text-subtle">
-            Simulated trades only. No real money moves.
-          </p>
         </div>
       </aside>
 

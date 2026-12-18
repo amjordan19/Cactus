@@ -21,7 +21,7 @@ export function BookHoldings({ book }: { book: string }) {
       <section>
         <SectionTitle>{book === "me" ? "What you own" : "What the club owns"}</SectionTitle>
         <div className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
-          {book === "me" ? (b.cash > 0 ? "Nothing yet. " : "Redeem your code to get $10,000, then pick a stock. ") : "The club doesn't own anything yet. "}
+          {book === "me" ? (b.cash > 0 ? "Nothing yet. " : "Redeem your code to get $10,000. ") : "No stocks yet. "}
           <Link href="/search" className="font-semibold text-foreground underline">
             Find stocks
           </Link>
@@ -78,7 +78,7 @@ export function ClubList() {
       ) : (
         <div className="rounded-card border border-dashed border-border px-6 py-12 text-center">
           <p className="font-semibold">You&apos;re not in any clubs</p>
-          <p className="mt-1 text-sm text-muted">Start one with friends, or join with an invite code.</p>
+          <p className="mt-1 text-sm text-muted">Start a club or join one with a code.</p>
         </div>
       )}
       {left.length > 0 && (

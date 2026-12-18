@@ -28,7 +28,7 @@ import {
 export type SettingsSection = {
   slug: string;
   title: string;
-  description: string;
+  description?: string;
   icon: LucideIcon;
   /** Club rules apply to a club, not just you. */
   scope?: "club";
@@ -50,21 +50,18 @@ export const settingsGroups: SettingsGroup[] = [
       {
         slug: "notifications",
         title: "Notifications",
-        description: "What Cactus tells you about.",
         icon: Bell,
         cards: individualNotifications,
       },
       {
         slug: "display",
         title: "Display",
-        description: "Appearance, colors and profanity.",
         icon: Eye,
         cards: individualDisplay,
       },
       {
         slug: "away",
         title: "Away",
-        description: "Switch on when you're away, so club votes don't wait on you.",
         icon: Plane,
         island: "AwaySettings",
       },
@@ -76,14 +73,12 @@ export const settingsGroups: SettingsGroup[] = [
       {
         slug: "profile",
         title: "Profile",
-        description: "Your name, photo and how clubmates see you.",
         icon: User,
         island: "ProfileSettings",
       },
       {
         slug: "security",
         title: "Sign-in & security",
-        description: "Email, password and two-factor.",
         icon: ShieldCheck,
         island: "SecuritySettings",
       },
@@ -96,7 +91,6 @@ export const clubSettingsSections: SettingsSection[] = [
   {
     slug: "voting",
     title: "Voting",
-    description: "How proposals are made and decided.",
     icon: Vote,
     scope: "club",
     cards: clubVoting,
@@ -104,7 +98,6 @@ export const clubSettingsSections: SettingsSection[] = [
   {
     slug: "members",
     title: "Members and privacy",
-    description: "Who can join and how big decisions are made.",
     icon: Users,
     scope: "club",
     cards: clubMembers,
@@ -112,7 +105,6 @@ export const clubSettingsSections: SettingsSection[] = [
   {
     slug: "cash",
     title: "Club cash",
-    description: "How much the club keeps in cash.",
     icon: Landmark,
     scope: "club",
     cards: clubCash,
@@ -120,7 +112,6 @@ export const clubSettingsSections: SettingsSection[] = [
   {
     slug: "club-chat",
     title: "Chat",
-    description: "The club chat.",
     icon: MessagesSquare,
     scope: "club",
     cards: clubChat,

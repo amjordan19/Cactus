@@ -22,7 +22,7 @@ export function RedeemForm({ onDone }: { onDone?: () => void }) {
       <div className="flex flex-col items-center py-2 text-center">
         <CheckCircle2 className="size-12 text-gain" />
         <p className="mt-3 text-lg font-semibold">You&apos;ve already redeemed your {usd.format(PAPER_AMOUNT)}</p>
-        <p className="text-sm text-muted">One code per account. It&apos;s in your buying power.</p>
+        <p className="text-sm text-muted">Added to your buying power.</p>
         {onDone && (
           <button type="button" onClick={onDone} className="mt-5 w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-foreground">
             Go to Home
@@ -35,7 +35,7 @@ export function RedeemForm({ onDone }: { onDone?: () => void }) {
       <div className="flex flex-col items-center py-2 text-center">
         <CheckCircle2 className="size-12 text-gain" />
         <p className="mt-3 text-lg font-semibold">{usd.format(PAPER_AMOUNT)} added</p>
-        <p className="text-sm text-muted">It&apos;s in your buying power. Paper money only.</p>
+        <p className="text-sm text-muted">Added to your buying power.</p>
         {onDone && (
           <button type="button" onClick={onDone} className="mt-5 w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-foreground">
             Start investing
@@ -83,7 +83,7 @@ export function RedeemForm({ onDone }: { onDone?: () => void }) {
         </button>
       </div>
       {msg && !msg.ok && <p className="mt-2 text-sm text-loss">{msg.text}</p>}
-      <p className="mt-3 text-xs text-subtle">One code per account, for {usd.format(PAPER_AMOUNT)} in paper money. No real money is involved.</p>
+      <p className="mt-3 text-xs text-subtle">One code per account.</p>
     </form>
   );
 }
@@ -123,7 +123,7 @@ export function RedeemScreen() {
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-12">
       <LogoMark className="h-10 self-start" />
       <h1 className="mt-6 text-2xl font-semibold tracking-tight">Get your {usd.format(PAPER_AMOUNT)}</h1>
-      <p className="mt-1 mb-7 text-sm text-muted">Enter the code you were given to fund your paper account. You can trade with it right away.</p>
+      <p className="mt-1 mb-7 text-sm text-muted">Enter your code to get $10,000 in paper money.</p>
       <RedeemForm onDone={() => router.replace("/individual")} />
       {!redeemed && (
         <Link href="/individual" className="mt-8 text-center text-sm font-semibold text-muted hover:text-foreground">

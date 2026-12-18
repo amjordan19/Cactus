@@ -32,7 +32,7 @@ export function ClubRulesList({ compact = false }: { compact?: boolean }) {
         <ScrollText className="size-5 text-subtle" />
         Rules for every club
       </h2>
-      <p className="mt-1 mb-5 text-sm text-muted">These apply to every club on Cactus and can&apos;t be changed.</p>
+      <div className="mb-5" />
       {list}
     </section>
   );

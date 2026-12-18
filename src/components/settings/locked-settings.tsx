@@ -10,7 +10,7 @@ import { addProposal, useLocalData } from "@/lib/local-store";
 import { useNow } from "@/lib/vote-sim";
 import { settingsChangeNeeded, valueLabel } from "@/lib/club-rules";
 import { minStakeToVote, useBooks } from "@/lib/books";
-import { barLabel, countWord, proposalsToday, rulesOf, tally } from "@/lib/tally";
+import { barLabel, proposalsToday, rulesOf, tally } from "@/lib/tally";
 
 type Values = Record<string, string>;
 
@@ -62,7 +62,7 @@ export function LockedSettings({
   const perDay = rulesOf(club.slug).perDay;
   const limitNote =
     perDay !== null && now && proposalsToday(data.proposals, club.slug, now) >= perDay
-      ? `You've made your ${countWord(perDay)} ${perDay === 1 ? "proposal" : "proposals"} for today. You can propose again tomorrow.`
+      ? "Daily limit reached. Try again tomorrow."
       : undefined;
 
   return (
@@ -216,7 +216,7 @@ function Row({
           )}
           {same && (
             <p className="mt-2 text-xs font-medium text-loss">
-              That is already the current setting. Pick something different.
+              That&apos;s already the setting.
             </p>
           )}
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -247,9 +247,8 @@ function Row({
             <span className="font-semibold">{nextLabel}</span>?
           </p>
           <p className="mt-1 text-xs text-muted">
-            It goes to a vote in {club.name}. It needs {barLabel(bar).toLowerCase()} to pass, and only changes if it
-            does.
-            {app && " This option also needs an approved application."}
+            Needs {barLabel(bar).toLowerCase()}.
+            {app && " Also needs an approved application."}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button

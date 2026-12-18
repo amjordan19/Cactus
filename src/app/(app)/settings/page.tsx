@@ -17,7 +17,7 @@ export default function SettingsIndexPage() {
           >
             <Icon className="size-5 text-subtle transition-colors group-hover:text-accent" />
             <p className="mt-3 text-sm font-semibold">{title}</p>
-            <p className="mt-1 text-sm text-muted">{description}</p>
+            {description && <p className="mt-1 text-sm text-muted">{description}</p>}
           </Link>
         ))}
     </div>

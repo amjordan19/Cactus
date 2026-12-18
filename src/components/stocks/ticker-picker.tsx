@@ -226,11 +226,6 @@ export function TickerPicker({
           )}
         </ul>
       )}
-      {!term && !only && (
-        <p className="mt-2 text-xs font-normal text-subtle">
-          Search by ticker, like AAPL, or by name, like Apple.
-        </p>
-      )}
     </div>
   );
 }

@@ -44,10 +44,10 @@ export function sectorLeaders(s: Sector, n = 3) {
 export const lists = [
   { slug: "top-movers", name: "Top movers", sort: "movers", blurb: "Biggest moves today, up or down" },
   { slug: "popular", name: "Popular on Cactus", sort: "list", blurb: "Most talked about in posts" },
-  { slug: "largest", name: "Largest companies", sort: "largest", blurb: "By company value" },
-  { slug: "dividends", name: "Dividend payers", sort: "list", blurb: "Highest yearly dividend, as a share of price" },
-  { slug: "highs", name: "Near 52-week highs", sort: "list", blurb: "Within 5% of their best price this year" },
-  { slug: "under-50", name: "Under $50", sort: "price", blurb: "Lower share prices, easy to start with" },
+  { slug: "largest", name: "Largest companies", sort: "largest", blurb: "By market value" },
+  { slug: "dividends", name: "Dividend payers", sort: "list", blurb: "Highest dividend yield" },
+  { slug: "highs", name: "Near 52-week highs", sort: "list", blurb: "Within 5% of their 52-week high" },
+  { slug: "under-50", name: "Under $50", sort: "price", blurb: "Under $50 a share" },
 ] as const;
 export type ListSlug = (typeof lists)[number]["slug"];
 

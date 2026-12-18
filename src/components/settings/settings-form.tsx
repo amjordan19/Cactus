@@ -197,7 +197,7 @@ function SettingRow({
             data-app-values={JSON.stringify(appValues)}
             className={cn("mt-2 text-xs text-warning", !appValues.includes(value) && "hidden")}
           >
-            Needs an approved application before it takes effect.
+            Also needs an approved application.
           </p>
         )}
       </div>

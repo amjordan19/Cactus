@@ -77,7 +77,7 @@ export function ComposePost() {
 
       <section className="mt-4 rounded-card border border-border bg-surface p-4">
         <p className="text-sm font-semibold">Your take{tickers[0] ? ` on $${tickers[0]}` : ""}</p>
-        <p className="mt-0.5 mb-3 text-xs text-muted">Optional. Shows on your post and counts toward the stock&apos;s mood on Trending.</p>
+        <p className="mt-0.5 mb-3 text-xs text-muted">Optional</p>
         <SentimentPicker value={sentiment} onChange={setSentiment} />
       </section>
     </div>

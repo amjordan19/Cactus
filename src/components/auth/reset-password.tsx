@@ -42,7 +42,7 @@ export function ResetPassword() {
       <h1 className="mt-6 text-2xl font-semibold tracking-tight">Pick a new password</h1>
       {ready === "no" ? (
         <>
-          <p className="mt-2 text-sm text-muted">This link has expired or was already used. Ask for a new one from the sign-in page.</p>
+          <p className="mt-2 text-sm text-muted">This link expired. Get a new one from sign in.</p>
           <Button type="button" onClick={() => router.replace("/login")} className="mt-6 h-11 w-full text-[15px] font-semibold">
             Go to sign in
           </Button>

@@ -38,7 +38,7 @@ export function NewsArticle({ id, story }: { id: string; story?: NewsItem }) {
       {n.summary ? (
         <p className="mt-6 text-[17px] leading-relaxed">{n.summary}</p>
       ) : (
-        <p className="mt-6 text-[15px] text-muted">No summary was provided for this story.</p>
+        <p className="mt-6 text-[15px] text-muted">No summary.</p>
       )}
       {n.url && (
         <p className="mt-4 text-xs text-subtle">

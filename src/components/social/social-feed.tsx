@@ -253,7 +253,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
           list(shown)
         ) : (
           <p className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
-            Follow people from their profiles, or stocks from their Social pages, to see their posts here.
+            Follow people or stocks to see posts here.
           </p>
         )}
       </>

@@ -53,7 +53,7 @@ export function FollowLists({
             ? "No followers yet."
             : "No followers yet."
           : me
-            ? "No one yet. Follow people from their profiles."
+            ? "Not following anyone yet."
             : "Not following anyone yet."
       }
     />
@@ -101,7 +101,7 @@ export function FollowLists({
                 </ul>
               ) : (
                 <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">
-                  No tickers yet. Follow one from Trending on Social or from a stock&apos;s page.
+                  Not following any stocks yet.
                 </p>
               )}
             </section>
