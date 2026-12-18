@@ -31,7 +31,7 @@ const html = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cactus app mockup</title>
 <meta name="claude:search" content="Clickable mockup of Cactus, an investment club app for paper trading with friends. Browse your portfolio, clubs, proposals and votes, a stocks-only social feed, chats and news stories, with a scrubbable price chart. Light interface with navy, green and red accents, like a stock trading app.">
-<link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="275 125 450 750"><rect x="275" y="401" width="124" height="310" rx="37" fill="#FD152F"/><rect x="438" y="125" width="124" height="750" rx="37" fill="#18FC68"/><rect x="601" y="275" width="124" height="311" rx="37" fill="#FD152F"/></svg>')}">
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="321 192 358 613"><rect x="321" y="401" width="102" height="266" rx="51" fill="#FD152F"/><rect x="449" y="192" width="102" height="613" rx="51" fill="#18FC68"/><rect x="577" y="319" width="102" height="266" rx="51" fill="#FD152F"/></svg>')}">
 <style>${cap.css}</style>
 </head>
 <body class="font-sans"><div id="app"></div>
