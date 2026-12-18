@@ -143,6 +143,9 @@
 
 html {
   color-scheme: light;
+  /* The iPhone status bar strip can take the page's own color: give the
+     root the theme background too, not just body. */
+  background-color: var(--background);
 }
 
 /* Tells the browser (and the iPhone status bar) which way the app leans. */
