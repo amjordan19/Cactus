@@ -23,14 +23,9 @@ export function Splash() {
   const next = () => router.replace(signedIn() ? "/individual" : "/login");
   useEffect(() => {
     const t = setTimeout(next, 2000);
-    // Black status bar strip on phones while the splash shows, then the theme's again.
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const was = meta?.getAttribute("content");
-    meta?.setAttribute("content", "#00001E");
-    return () => {
-      clearTimeout(t);
-      if (was) meta?.setAttribute("content", was);
-    };
+    // Leaves the status bar color alone: iPhone home-screen apps read it at
+    // launch, and the splash is the launch screen.
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
