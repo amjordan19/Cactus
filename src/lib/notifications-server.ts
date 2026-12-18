@@ -92,11 +92,13 @@ function subscribe(cb: () => void) {
 }
 
 /** Your notifications, newest first, without the kinds you've switched off. Empty with the server off. */
+const none: ServerNotice[] = [];
+
 export function useNotifications(): ServerNotice[] {
   return useSyncExternalStore(
     subscribe,
     () => shown,
-    () => [],
+    () => none,
   );
 }
 

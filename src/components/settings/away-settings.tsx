@@ -11,7 +11,10 @@ import { useNow } from "@/lib/vote-sim";
  * Clubs that turned Away mode off still count you.
  */
 
-const field = "h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-[15px] outline-none focus:border-accent";
+// iPhone Safari draws date inputs its own way (centered, shrinking when
+// empty, wider than their box): these keep them the same as other fields.
+const field =
+  "block h-11 w-full min-w-0 max-w-full appearance-none rounded-xl border border-border bg-surface px-3.5 text-left text-[15px] leading-[2.75rem] text-foreground outline-none focus:border-accent [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:leading-[2.75rem]";
 const HOUR = 3_600_000;
 
 /** "2026-12-18T09:00" for a datetime-local input, in your time zone. */
@@ -41,6 +44,7 @@ export function AwaySettings() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  if (!now) return <div className="h-64 animate-pulse rounded-card bg-surface-raised" />;
   if (!live)
     return (
       <p className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
@@ -75,11 +79,11 @@ export function AwaySettings() {
           }}
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-sm">
+            <label className="block min-w-0 text-sm">
               <span className="mb-1 block text-muted">From</span>
               <input type="datetime-local" value={start} min={earliest ? local(earliest) : undefined} onChange={(e) => setStart(e.target.value)} className={field} />
             </label>
-            <label className="block text-sm">
+            <label className="block min-w-0 text-sm">
               <span className="mb-1 block text-muted">Until</span>
               <input type="datetime-local" value={end} min={start} onChange={(e) => setEnd(e.target.value)} className={field} />
             </label>
