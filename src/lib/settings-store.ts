@@ -26,7 +26,12 @@ export function applyVisualSettings(values: Record<string, string>) {
   const root = document.documentElement;
   root.dataset.theme = ["dark", "desert"].includes(values["me.mode"]) ? values["me.mode"] : "light";
   root.dataset.colorblind = values["me.colorblind"] === "on" ? "on" : "off";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_BARS[root.dataset.theme]);
+  // A fresh tag (not an edited one) is what iPhone notices.
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove());
+  const meta = document.createElement("meta");
+  meta.name = "theme-color";
+  meta.content = THEME_BARS[root.dataset.theme];
+  document.head.appendChild(meta);
 }
 
 /** Status bar tint on phones (theme-color), matching each theme's background. */
