@@ -235,3 +235,80 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .splash-bar, .splash-hat { animation: none; }
 }
+
+/*
+ * Seasonal looks (see lib/seasons.ts). Every seasonal touch carries
+ * .season-<id> and stays hidden unless <html data-season="<id>">.
+ */
+.season-christmas { display: none !important; }
+:root[data-season="christmas"] .season-christmas { display: block !important; }
+
+/* Santa hat on the logo's green bar, placed as on the holiday splash. */
+.season-hat {
+  position: absolute;
+  top: -18.67%;
+  left: 26.68%;
+  width: 65.58%;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* A string of tiny red and green lights along the top bar's bottom edge. */
+.season-lights {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -7px;
+  height: 13px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='13'%3E%3Cpath d='M0 1 Q14 7 28 1 T56 1' fill='none' stroke='%23c9c9da' stroke-width='1'/%3E%3Crect x='12.6' y='3' width='2.8' height='1.6' rx='.4' fill='%23b0b0c4'/%3E%3Crect x='40.6' y='3' width='2.8' height='1.6' rx='.4' fill='%23b0b0c4'/%3E%3C/svg%3E") repeat-x 0 0 / 56px 13px;
+}
+.season-lights::before,
+.season-lights::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-size: 56px 13px;
+}
+.season-lights::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='13'%3E%3Cellipse cx='14' cy='7.6' rx='2.4' ry='3.3' fill='%23FD232F'/%3E%3C/svg%3E");
+  animation: season-twinkle 3.2s ease-in-out infinite;
+}
+.season-lights::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='13'%3E%3Cellipse cx='42' cy='7.6' rx='2.4' ry='3.3' fill='%230AF97A'/%3E%3C/svg%3E");
+  animation: season-twinkle 3.2s ease-in-out -1.6s infinite;
+}
+:root[data-theme="dark"] .season-lights { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='13'%3E%3Cpath d='M0 1 Q14 7 28 1 T56 1' fill='none' stroke='%23383838' stroke-width='1'/%3E%3Crect x='12.6' y='3' width='2.8' height='1.6' rx='.4' fill='%23555555'/%3E%3Crect x='40.6' y='3' width='2.8' height='1.6' rx='.4' fill='%23555555'/%3E%3C/svg%3E"); }
+.season-lights::before { filter: drop-shadow(0 0 2px rgb(253 35 47 / 0.55)); }
+.season-lights::after { filter: drop-shadow(0 0 2px rgb(10 249 122 / 0.6)); }
+@keyframes season-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* Snow drifting down Home. Never takes taps; sits under the bars. */
+.season-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  pointer-events: none;
+}
+.season-snow > span {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: #b4c3dc;
+  animation-name: season-snow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+:root[data-theme="dark"] .season-snow > span { background: #ffffff; }
+@keyframes season-snow {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--drift), 106vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-lights::before, .season-lights::after { animation: none; }
+  .season-snow { display: none !important; }
+}

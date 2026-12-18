@@ -6,6 +6,7 @@ import { liveMarketNews, updatedLabel } from "@/lib/finnhub";
 import { individualHoldings } from "@/lib/holdings";
 import { pricesAsOf } from "@/lib/sample-market";
 import { individualAccount } from "@/lib/sample-portfolio";
+import { Snowfall } from "@/components/seasonal/snowfall";
 
 export const metadata = { title: "Home" };
 
@@ -14,6 +15,7 @@ export default async function IndividualPage() {
   const liveNews = await liveMarketNews();
   return (
     <>
+      <Snowfall />
       <div className="mb-5 sm:mb-8">
         <Island
           name="PriceChart"

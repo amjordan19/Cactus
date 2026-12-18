@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { visualBootScript } from "@/lib/settings-store";
+import { seasonBootScript } from "@/lib/seasons";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: visualBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: seasonBootScript }} />
       </head>
       <body className="font-sans">
         {children}
