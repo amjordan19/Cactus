@@ -141,6 +141,23 @@
   --radius-card: 1rem;
 }
 
+/*
+ * The band behind the iPhone status bar in the home-screen app (zero tall
+ * anywhere else). Its time and battery are always white, so the band is
+ * always dark: black in dark mode, the brand's Midnight Navy otherwise.
+ */
+:root { --status-strip: #03031c; }
+:root[data-theme="dark"] { --status-strip: #000000; }
+.status-strip {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: env(safe-area-inset-top);
+  z-index: 65;
+  background: var(--status-strip);
+  pointer-events: none;
+}
+
 html {
   color-scheme: light;
   /* The iPhone status bar strip can take the page's own color: give the

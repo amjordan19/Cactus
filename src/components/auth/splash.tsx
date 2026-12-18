@@ -38,7 +38,7 @@ export function Splash() {
       type="button"
       onClick={next}
       aria-label="Continue"
-      className={`fixed inset-0 flex cursor-default items-center justify-center ${HOLIDAY ? "bg-[#071510]" : "bg-[#03031C]"}`}
+      className={`fixed inset-0 z-[70] flex cursor-default items-center justify-center ${HOLIDAY ? "bg-[#071510]" : "bg-[#03031C]"}`}
     >
       {/* Plain boxes: transforms on these stay smooth on phones. */}
       <span className="relative block h-36 w-[95.26px]" aria-hidden="true">
