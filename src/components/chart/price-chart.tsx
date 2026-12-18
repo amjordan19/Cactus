@@ -22,7 +22,11 @@ export function PriceChart({
   account: givenAccount,
   book,
   logo,
+  fit,
 }: {
+  /** Home: size the plot to the screen so the row under it shows without
+   *  scrolling (minus the status bar, top bar and tab bar). */
+  fit?: boolean;
   /** A stock's ticker: its logo shows beside the title. */
   logo?: string;
   /** Shown above the value, e.g. "Individual" or a club's name. */
@@ -122,7 +126,12 @@ export function PriceChart({
       <div
         data-c="plot"
         ref={plotRef}
-        className="relative mt-12 h-60 touch-pan-y sm:h-80"
+        className={cn(
+          "relative touch-pan-y sm:mt-12 sm:h-80",
+          fit
+            ? "mt-9 h-[clamp(6.5rem,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-34.5rem),15rem)]"
+            : "mt-12 h-60",
+        )}
       >
         <div
           data-c="tip"
