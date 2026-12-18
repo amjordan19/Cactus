@@ -213,6 +213,9 @@ begin
   if not exists (select 1 from public.club_members m where m.club_id = club and m.user_id = member and m.left_at is null) then
     raise exception 'they''re not in this club';
   end if;
+  if (select count(*) from public.club_members m where m.club_id = club and m.left_at is null) < 3 then
+    raise exception 'a club needs at least 3 members to remove someone';
+  end if;
   if exists (select 1 from public.proposals p where p.club_id = club and p.kind = 'remove' and p.target = member and p.status = 'open') then
     raise exception 'there''s already a vote to remove them';
   end if;
@@ -279,7 +282,10 @@ begin
     elsif p.kind = 'join' then
       perform public.execute_join(pid, prices);
     elsif p.kind = 'remove' then
-      if exists (select 1 from public.club_members m where m.club_id = p.club_id and m.user_id = p.target and m.left_at is null) then
+      if (select count(*) from public.club_members m where m.club_id = p.club_id and m.left_at is null) < 3 then
+        st := 'failed';
+        why := 'the club has fewer than 3 members now';
+      elsif exists (select 1 from public.club_members m where m.club_id = p.club_id and m.user_id = p.target and m.left_at is null) then
         perform public.pay_out(p.club_id, p.target, prices, true);
       else
         st := 'failed';

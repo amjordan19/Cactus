@@ -160,7 +160,7 @@ export function ClubView({ slug }: { slug: string }) {
                         </span>
                       )}
                     </span>
-                    {m !== "You" && personOf(m) && club.members.length > 1 && (
+                    {m !== "You" && personOf(m) && club.members.length >= 3 && (
                       <button
                         type="button"
                         onClick={() => setRemoving({ id: personOf(m)!.id, name: m })}
