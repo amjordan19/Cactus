@@ -3,8 +3,8 @@ import { cn } from "@/lib/cn";
 
 /**
  * Line icons for the sectors, drawn on the same 24px grid and stroke weight as
- * the app's other icons (lucide). Lines take the text color; a few icons carry
- * one brand-green fill (the `accent` class) that never crosses a line.
+ * the app's other icons (lucide), in white on a solid navy chip. A few icons
+ * have one filled part (the `solid` class) that never crosses a line.
  */
 
 /** A gear outline centred on (12, 12): `teeth` flat-topped teeth between radius `ri` and `ro`. */
@@ -19,21 +19,21 @@ function gear(ro: number, ri: number, teeth: number) {
   return `M${pts.join("L")}Z`;
 }
 
-const accent = "fill-brand-green stroke-none";
+const solid = "fill-current stroke-none";
 
 const icons: Record<string, ReactNode> = {
   technology: (
     <>
       <rect x="6" y="6" width="12" height="12" rx="2.5" />
       <path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3" />
-      <rect x="9.5" y="9.5" width="5" height="5" rx="1.2" className={accent} />
+      <rect x="9.5" y="9.5" width="5" height="5" rx="1.2" className={solid} />
     </>
   ),
   communication: (
     <>
       <rect x="3" y="4.5" width="18" height="12.5" rx="2.5" />
       <path d="M9 20.5h6M12 17v3.5" />
-      <path d="M10.4 8.3v5l4.3-2.5z" className={accent} />
+      <path d="M10.4 8.3v5l4.3-2.5z" className={solid} />
     </>
   ),
   consumer: (
@@ -50,14 +50,14 @@ const icons: Record<string, ReactNode> = {
   ),
   financials: (
     <>
-      <path d="M3.5 9.5 12 4.5l8.5 5z" />
-      <path d="M6.5 12v5.5M10 12v5.5M14 12v5.5M17.5 12v5.5M3.5 20.5h17" />
+      <path d="M3.5 9.75 12 4.75l8.5 5z" />
+      <path d="M6.5 12.25v5M10.2 12.25v5M13.8 12.25v5M17.5 12.25v5M3.5 19.75h17" />
     </>
   ),
   healthcare: (
     <>
       <rect x="4" y="4" width="16" height="16" rx="4.5" />
-      <path d="M12 8.2v7.6M8.2 12h7.6" strokeWidth="2.5" className="stroke-brand-green" />
+      <path d="M12 8.2v7.6M8.2 12h7.6" strokeWidth="2.5" />
     </>
   ),
   industrials: (
@@ -66,7 +66,7 @@ const icons: Record<string, ReactNode> = {
       <circle cx="12" cy="12" r="2.6" />
     </>
   ),
-  energy: <path d="M13.5 2.5 5.5 13.5h6l-1 8 8-11h-6z" className="fill-brand-green" />,
+  energy: <path d="M13.5 2.5 5.5 13.5h6l-1 8 8-11h-6z" />,
   utilities: (
     <>
       <path d="M12 3c3.6 4.1 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 8.4 7.1 12 3z" />
@@ -88,15 +88,15 @@ const icons: Record<string, ReactNode> = {
   funds: (
     <>
       <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 12V3.5A8.5 8.5 0 0 1 20.5 12z" className="fill-brand-green" />
+      <path d="M12 12V3.5A8.5 8.5 0 0 1 20.5 12z" className="fill-current" />
     </>
   ),
 };
 
-/** A sector's icon on its soft rounded chip. Decorative, so hidden from screen readers. */
+/** A sector's icon, white on its solid rounded chip. Decorative, so hidden from screen readers. */
 export function SectorIcon({ slug, className }: { slug: string; className?: string }) {
   return (
-    <span className={cn("icon-chip size-11 rounded-[14px]", className)}>
+    <span className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-navy text-white dark:bg-surface-hover", className)}>
       <svg
         viewBox="0 0 24 24"
         className="size-6"
