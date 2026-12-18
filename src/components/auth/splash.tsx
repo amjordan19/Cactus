@@ -19,8 +19,8 @@ const bars = [
  * if not (the name and tagline are there). Tap to skip.
  */
 /**
- * Holiday look through New Year's: Andrew's Santa-hat artwork instead of the
- * rising bars. Set to false on Jan 2 (and restore the normal app icons).
+ * Holiday look through New Year's: dark green, with the Santa hat from
+ * Andrew's holiday art on the green bar. Set to false on Jan 2 (and restore the normal app icons).
  */
 const HOLIDAY = true;
 
@@ -39,27 +39,23 @@ export function Splash() {
       type="button"
       onClick={next}
       aria-label="Continue"
-      className={`fixed inset-0 flex cursor-default items-center justify-center ${HOLIDAY ? "bg-[#00281a]" : "bg-[#00001E]"}`}
+      className={`fixed inset-0 flex cursor-default items-center justify-center ${HOLIDAY ? "bg-[#00200f]" : "bg-[#00001E]"}`}
     >
-      {HOLIDAY ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src="/holiday/splash.jpg"
-          alt=""
-          className="splash-holiday w-[min(78vw,360px)] rounded-[22%] shadow-2xl"
-        />
-      ) : (
-        // Plain boxes: transforms on these stay smooth on phones.
-        <span className="relative block h-36 w-[86px]" aria-hidden="true">
-          {bars.map((b) => (
-            <span
-              key={b.left}
-              className="splash-bar absolute w-[27.56%] rounded-[7px]"
-              style={{ left: b.left, top: b.top, height: b.height, background: b.color, animationDelay: `${b.delay}ms` }}
-            />
-          ))}
-        </span>
-      )}
+      {/* Plain boxes: transforms on these stay smooth on phones. */}
+      <span className="relative block h-36 w-[86px]" aria-hidden="true">
+        {bars.map((b) => (
+          <span
+            key={b.left}
+            className="splash-bar absolute w-[27.56%] rounded-[7px]"
+            style={{ left: b.left, top: b.top, height: b.height, background: b.color, animationDelay: `${b.delay}ms` }}
+          />
+        ))}
+        {HOLIDAY && (
+          // The Santa hat from Andrew's holiday art, dropped onto the green bar.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/holiday/hat.png" alt="" className="splash-hat absolute top-[-14.4px] left-[25.42%] w-[60.7px] max-w-none" />
+        )}
+      </span>
     </button>
   );
 }
