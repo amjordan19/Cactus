@@ -9,6 +9,7 @@ import { Island } from "@/components/islands/island";
 import { newCount } from "@/lib/sample-notifications";
 // Only server errors show it, and the mockup has no server, so it needn't be an island.
 import { ServerNotice } from "./server-notice";
+import { HolidayLights } from "@/components/seasonal/lights";
 
 function PaperBadge() {
   return (
@@ -60,6 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <MessagesButton />
           </div>
         </div>
+        <HolidayLights />
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-6 pt-7 pb-28 sm:px-10 lg:px-14 lg:pt-12 lg:pb-16">

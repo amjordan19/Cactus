@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { LogoHat } from "@/components/seasonal/lights";
 
 /**
  * The Cactus candlestick mark: the brand kit's master logo (344 × 520, bars
@@ -32,7 +33,11 @@ export function LogoTile({ className }: { className?: string }) {
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("flex items-center gap-2", className)}>
-      <LogoMark className="h-7" />
+      {/* Wears the Santa hat while the Christmas look is on. */}
+      <span className="relative inline-flex">
+        <LogoMark className="h-7" />
+        <LogoHat />
+      </span>
       <span className="text-lg font-semibold tracking-tight">Cactus</span>
     </span>
   );
