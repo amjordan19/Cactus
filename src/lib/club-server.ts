@@ -440,6 +440,9 @@ export const money = {
   },
   setAway: (start: Date, end: Date) => call<string>("set_away", { starts_at: start.toISOString(), ends_at: end.toISOString() }),
   cancelAway: (id: string) => call("cancel_away", { away: id }),
+  /** Away switched on now, until switched off. */
+  goAway: () => call<string>("go_away", {}),
+  comeBack: () => call("come_back", {}),
   /** Clubs set to Public (open or request to join). */
   findClubs: async () => {
     const { data, error } = await supabase().rpc("find_clubs");

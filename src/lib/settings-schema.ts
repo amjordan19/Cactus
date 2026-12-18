@@ -206,7 +206,7 @@ export const CLUB_RULES: { title: string; text: string }[] = [
   { title: "Withdrawals", text: "A member who takes money out receives their stake's share of every stock, sold at the next trade, plus the same share of club cash." },
   { title: "Leaving or removal", text: "Leaving works like a full withdrawal. Removing a member takes a club of at least 3 members. A member who is removed is paid out the same way and doesn't vote on their own removal." },
   { title: "Skipping a vote", text: "Members can choose to skip. Anyone who hasn't voted when time runs out is counted as skipped." },
-  { title: "Away hours", text: "Members set away hours under Settings › Away hours, at least 12 hours in advance. While a member is away, votes don't wait on them, unless they vote anyway." },
+  { title: "Away", text: "Members can switch Away on, or set away hours, under Settings › Away. While a member is away, votes don't wait on them, unless they vote anyway." },
   { title: "Trades", text: "Once a proposal passes, the order is placed automatically and fills at the next trade, including after hours." },
   { title: "Cash reserve", text: "Purchases can't take club cash below the cash reserve." },
 ];

@@ -63,8 +63,8 @@ export const settingsGroups: SettingsGroup[] = [
       },
       {
         slug: "away",
-        title: "Away hours",
-        description: "Times you're away, so club votes don't wait on you.",
+        title: "Away",
+        description: "Switch on when you're away, so club votes don't wait on you.",
         icon: Plane,
         island: "AwaySettings",
       },
