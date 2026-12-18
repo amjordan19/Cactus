@@ -79,9 +79,11 @@ export function PriceChart({
     >
       {/* Headline */}
       <div>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           {logo && <StockLogo symbol={logo} className="size-7 shrink-0" />}
-          <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
+          <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight" title={title}>
+            {title}
+          </h1>
         </div>
         <p
           data-c="price"
