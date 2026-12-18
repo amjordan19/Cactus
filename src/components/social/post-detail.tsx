@@ -346,7 +346,7 @@ function ThreadList({
 }) {
   if (!replies.length)
     return depth === 0 ? (
-      <p className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">No replies yet. Start the conversation.</p>
+      <p className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">No replies yet.</p>
     ) : null;
   return (
     <ul className={cn(depth > 0 && "ml-4 border-l-2 border-border pl-3")}>

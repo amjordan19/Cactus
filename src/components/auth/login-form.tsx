@@ -113,8 +113,8 @@ export function LoginForm() {
   const sub = {
     in: "Sign in to see your clubs.",
     up: "Start paper trading with friends.",
-    forgot: "We'll email you a link to pick a new one.",
-    mfa: "Open your authenticator app and enter the 6-digit code for Cactus.",
+    forgot: "We'll email you a reset link.",
+    mfa: "Enter the 6-digit code from your authenticator app.",
     check: `We sent a link to ${email.trim()}. Open it to finish creating your account, then sign in.`,
   }[mode];
 
@@ -201,13 +201,7 @@ export function LoginForm() {
           {mode === "in" ? "Create an account" : mode === "up" ? "Sign in" : "Back to sign in"}
         </button>
       </p>
-      {backendOn ? (
-        <p className="mt-10 rounded-lg bg-surface-raised px-3.5 py-2.5 text-xs text-muted">Paper money only: Cactus never asks for real money or bank details.</p>
-      ) : (
-        <p className="mt-10 rounded-lg bg-surface-raised px-3.5 py-2.5 text-xs text-muted">
-          Preview: accounts aren&apos;t connected yet, so any email and password work. Your password isn&apos;t saved.
-        </p>
-      )}
+      <p className="mt-10 rounded-lg bg-surface-raised px-3.5 py-2.5 text-xs text-muted">Paper money only. We never ask for bank details.</p>
     </div>
   );
 }

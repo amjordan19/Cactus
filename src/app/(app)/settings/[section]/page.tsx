@@ -42,7 +42,7 @@ export default async function SettingsSectionPage({
 
       <div>
         <h2 className="text-xl font-semibold tracking-tight">{section.title}</h2>
-        <p className="mt-1 text-sm text-muted">{section.description}</p>
+        {section.description && <p className="mt-1 text-sm text-muted">{section.description}</p>}
       </div>
 
       {section.island ? (

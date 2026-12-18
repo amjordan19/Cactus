@@ -23,7 +23,7 @@ export default async function ClubSettingsPage({ params }: PageProps<"/clubs/[cl
       <Island name="ClubBackLink" props={{ slug }} />
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Club settings</h1>
       <p className="mt-1.5 text-sm text-muted">
-        Settings are locked. To change one, propose it and the club votes.
+        Changes need a club vote.
       </p>
       <div className="mb-10" />
       <div className="space-y-14">

@@ -56,7 +56,7 @@ export const clubVoting: SettingsCard[] = [
       {
         id: "club.approval",
         label: "Votes to pass",
-        description: "Share of votes that must be yes for a proposal to pass.",
+        description: "Yes votes needed to pass.",
         choices: [
           c("majority", "Majority"),
           c("60", "60%"),
@@ -69,7 +69,6 @@ export const clubVoting: SettingsCard[] = [
       {
         id: "club.abstains",
         label: "Skipped votes",
-        description: "How skipped votes are counted.",
         choices: [
           c("removed", "Not counted"),
           c("yes", "Counted as yes"),
@@ -81,7 +80,6 @@ export const clubVoting: SettingsCard[] = [
       {
         id: "club.votingTime",
         label: "Time to vote",
-        description: "How long members have to vote on a proposal.",
         choices: [
           c("15m", "15 minutes"),
           c("30m", "30 minutes"),
@@ -95,7 +93,7 @@ export const clubVoting: SettingsCard[] = [
       {
         id: "club.stakeToVote",
         label: "Stake to vote",
-        description: "The minimum stake a member needs to vote.",
+        description: "Smallest share that can vote.",
         choices: [
           c("0", "No minimum"),
           c("n-over-4", "One quarter of an equal share"),
@@ -107,14 +105,13 @@ export const clubVoting: SettingsCard[] = [
       {
         id: "club.endEarly",
         label: "End votes early",
-        description: "Close a vote as soon as the outcome is certain.",
+        description: "Close once the result is clear.",
         choices: [c("on", "On"), c("off", "Off")],
         default: "on",
       },
       {
         id: "club.cancellation",
         label: "Canceling proposals",
-        description: "When members can withdraw their own proposals.",
         choices: [
           c("none", "Not allowed"),
           c("no-votes", "Before any votes are cast"),
@@ -125,14 +122,13 @@ export const clubVoting: SettingsCard[] = [
       {
         id: "club.awayMode",
         label: "Away mode",
-        description: "Votes don't wait on members during their away hours.",
+        description: "Votes skip members who are away.",
         choices: [c("on", "On"), c("off", "Off")],
         default: "on",
       },
       {
         id: "club.proposalLimit",
         label: "Proposals per member",
-        description: "How many proposals each member can make.",
         choices: [
           c("none", "No limit"),
           c("1-day", "One per day"),
@@ -151,7 +147,7 @@ export const clubMembers: SettingsCard[] = [
       {
         id: "club.visibility",
         label: "Privacy",
-        description: "Who can find the club and how new members join.",
+        description: "Who can find and join.",
         choices: [
           c("public-open", "Public: anyone can join"),
           c("public-request", "Public: request to join"),
@@ -162,7 +158,7 @@ export const clubMembers: SettingsCard[] = [
       {
         id: "club.bigDecisions",
         label: "Big decisions",
-        description: "Votes to add members, remove members or change settings.",
+        description: "Adding or removing members, and setting changes.",
         choices: [
           c("match-proposal", "Same as Votes to pass"),
           c("unanimous", "Unanimous"),
@@ -180,7 +176,7 @@ export const clubCash: SettingsCard[] = [
       {
         id: "club.cashMaintenance",
         label: "Cash reserve",
-        description: "Share of the club's value always kept in cash.",
+        description: "Always kept as cash.",
         choices: [
           c("0", "None"),
           c("5", "5%"),
@@ -200,15 +196,15 @@ export const clubCash: SettingsCard[] = [
  * read-only after a club's settings.
  */
 export const CLUB_RULES: { title: string; text: string }[] = [
-  { title: "Equal say", text: "Every member has one vote. There are no admins." },
-  { title: "Changing settings", text: "Settings can only be changed by a vote of the members." },
-  { title: "Joining", text: "New members buy in at the club's current value. Everyone's stake gets smaller in proportion, but what it's worth stays the same." },
-  { title: "Withdrawals", text: "A member who takes money out receives their stake's share of every stock, sold at the next trade, plus the same share of club cash." },
-  { title: "Leaving or removal", text: "Leaving works like a full withdrawal. Removing a member takes a club of at least 3 members. A member who is removed is paid out the same way and doesn't vote on their own removal." },
-  { title: "Skipping a vote", text: "Members can choose to skip. Anyone who hasn't voted when time runs out is counted as skipped." },
-  { title: "Away", text: "Members can switch Away on, or set away hours, under Settings › Away. While a member is away, votes don't wait on them, unless they vote anyway." },
-  { title: "Trades", text: "Once a proposal passes, the order is placed automatically and fills at the next trade, including after hours." },
-  { title: "Cash reserve", text: "Purchases can't take club cash below the cash reserve." },
+  { title: "Equal say", text: "One member, one vote. No admins." },
+  { title: "Changing settings", text: "Only by member vote." },
+  { title: "Joining", text: "New members buy in at today's value. Your % shrinks, but its dollar value doesn't." },
+  { title: "Withdrawals", text: "You get your % of every stock (sold) and your % of the cash." },
+  { title: "Leaving or removal", text: "Paid out like a full withdrawal. Removal needs 3+ members." },
+  { title: "Skipping a vote", text: "No vote by the deadline counts as a skip." },
+  { title: "Away", text: "Votes don't wait on members who are away." },
+  { title: "Trades", text: "Passed proposals trade automatically at the next price." },
+  { title: "Cash reserve", text: "Buys can't dip into the reserve." },
 ];
 
 export const clubChat: SettingsCard[] = [
@@ -217,7 +213,7 @@ export const clubChat: SettingsCard[] = [
       {
         id: "club.chat.proposals",
         label: "Proposals in chat",
-        description: "Show proposals in the club chat so members can vote there.",
+        description: "Vote right in the chat.",
         choices: [c("on", "On"), c("off", "Off")],
         default: "on",
       },
@@ -236,11 +232,11 @@ const onOff = (defaultOn: boolean) => ({
 export const individualNotifications: SettingsCard[] = [
   {
     settings: [
-      { id: "me.notify.prices", label: "Price moves", description: "A stock you own or watch moves 5% in a day. Coming with live prices.", ...onOff(true) },
-      { id: "me.notify.account", label: "Orders and money", description: "Orders filled, and money in or out.", ...onOff(true) },
-      { id: "me.notify.votes", label: "Club votes", description: "Proposals that need your vote, and results.", ...onOff(true) },
-      { id: "me.notify.chat", label: "Chat messages", description: "New messages in your chats.", ...onOff(true) },
-      { id: "me.notify.news", label: "News", description: "News about stocks you own or watch. Coming with live prices.", ...onOff(false) },
+      { id: "me.notify.prices", label: "Price moves", description: "5%+ moves in stocks you own or watch.", ...onOff(true) },
+      { id: "me.notify.account", label: "Orders and money", description: "Fills, deposits and withdrawals.", ...onOff(true) },
+      { id: "me.notify.votes", label: "Club votes", description: "New votes and results.", ...onOff(true) },
+      { id: "me.notify.chat", label: "Chat messages", ...onOff(true) },
+      { id: "me.notify.news", label: "News", description: "News on stocks you own or watch.", ...onOff(false) },
     ],
   },
 ];
@@ -251,7 +247,6 @@ export const individualDisplay: SettingsCard[] = [
       {
         id: "me.mode",
         label: "Appearance",
-        description: "Light, dark or desert look.",
         choices: [c("light", "Light"), c("dark", "Dark"), c("desert", "Desert")],
         default: "light",
       },
@@ -264,7 +259,6 @@ export const individualDisplay: SettingsCard[] = [
       {
         id: "me.chat.profanity",
         label: "Hide profanity",
-        description: "Hides swear words in chats, posts and comments.",
         ...onOff(true),
       },
     ],

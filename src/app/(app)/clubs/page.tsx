@@ -9,7 +9,6 @@ export default function ClubsPage() {
     <>
       <PageHeader
         title="Clubs"
-        description="Every club you're in. Open one to see its portfolio, votes and members."
         actions={<Island name="ClubActions" props={{}} />}
       />
       <Island name="ClubList" props={{}} className="block" />

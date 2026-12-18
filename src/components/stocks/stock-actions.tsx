@@ -245,7 +245,7 @@ export function TradeSheet({
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-xs text-subtle">Paper trading: no real money moves.</p>
+          <p className="mt-3 text-xs text-subtle">Paper money only.</p>
           <div className="mt-5 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setStep("edit")} className="rounded-full border border-border py-3 text-sm font-semibold hover:bg-surface-raised">
               Edit

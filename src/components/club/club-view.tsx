@@ -211,8 +211,7 @@ export function ClubView({ slug }: { slug: string }) {
           ) : (
             <div>
               <p className="text-sm text-muted">
-                You take your {pct(club.share)} stake out of everything. Your share of each stock is sold at the next
-                trade, and you get the same share of club cash. It all goes to your buying power.
+                Your {pct(club.share)} is sold and the cash goes to your buying power.
               </p>
               <ul className="mt-4 divide-y divide-border rounded-xl border border-border text-sm">
                 {club.holdings.map((h) => {
@@ -235,7 +234,7 @@ export function ClubView({ slug }: { slug: string }) {
                   <span className="tabular-nums">{usd(bookValue(club).total * club.share)}</span>
                 </li>
               </ul>
-              <p className="mt-3 text-xs text-subtle">You&apos;ll stop seeing its votes and chat. Everyone else keeps the same stake.</p>
+              <p className="mt-3 text-xs text-subtle">You&apos;ll lose its votes and chat.</p>
               <div className="mt-5 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setSheet(null)} className="rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised">
                   Stay
@@ -269,8 +268,7 @@ function RemoveSheet({ slug, member, onClose }: { slug: string; member: { id: st
   return (
     <Sheet onClose={onClose} title={`Remove ${member.name}?`}>
       <p className="text-sm text-muted">
-        The club votes on it, and it needs {bar}. {member.name} doesn&apos;t vote on their own removal. If it passes, {member.name} is paid out
-        like leaving: their share of each stock is sold at the next trade, plus their share of club cash.
+        Needs {bar}. If it passes, {member.name} is paid out for their share.
       </p>
       <textarea
         value={note}
@@ -318,7 +316,7 @@ function InvitePanel({ slug, code }: { slug: string; code: string }) {
   };
   return (
     <div>
-      <p className="text-sm text-muted">Share this code. Friends enter it under Clubs › Join.</p>
+      <p className="text-sm text-muted">Friends enter this under Clubs › Join.</p>
       <div className="mt-3 flex items-center gap-2">
         <span className="tabular flex-1 rounded-xl bg-surface-raised px-4 py-3 text-center font-mono text-xl font-semibold tracking-[0.3em]">{code}</span>
         <button type="button" onClick={copy} className="flex h-12 items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground">

@@ -67,7 +67,7 @@ export function NewClubForm() {
     <div className="max-w-lg">
       <Back href="/clubs" label="Clubs" />
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">New club</h1>
-      <p className="mt-1.5 mb-8 text-sm text-muted">Name it, put in some cash and set the rules. Once it&apos;s made, rules only change by vote.</p>
+      <p className="mt-1.5 mb-8 text-sm text-muted">After you create it, rules only change by vote.</p>
       <form
         className="space-y-7"
         onSubmit={async (e) => {
@@ -121,7 +121,7 @@ export function NewClubForm() {
             </button>
           </div>
           <p className="mt-1.5 text-xs text-muted">
-            Buying power: <span className="tabular font-semibold text-foreground">{usd(Math.max(0, cash))}</span>. This becomes the club&apos;s starting cash, and your share comes back if you leave.
+            Buying power: <span className="tabular font-semibold text-foreground">{usd(Math.max(0, cash))}</span>
           </p>
           {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
           {cash < 0.01 && (
@@ -137,8 +137,7 @@ export function NewClubForm() {
         <div>
           <p className="text-sm font-medium">Club rules</p>
           <p className="mt-0.5 text-xs text-muted">
-            {changed === 0 ? "All at their defaults. " : `${changed} changed from the defaults. `}
-            Set them now; after the club is made, a change needs a vote.
+            {changed === 0 ? "All defaults" : `${changed} changed`}
           </p>
           <div className="mt-2 divide-y divide-border rounded-card border border-border bg-surface">
             {clubSettingsSections.map((sec) => {
@@ -155,7 +154,7 @@ export function NewClubForm() {
                     <sec.icon className="size-5 shrink-0 text-subtle" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold">{sec.title}</span>
-                      <span className="block text-xs text-muted">{sec.description}</span>
+                      {sec.description && <span className="block text-xs text-muted">{sec.description}</span>}
                     </span>
                     <span className={cn("text-xs font-medium", n ? "text-accent" : "text-subtle")}>{n ? `${n} changed` : "Defaults"}</span>
                     <ChevronDown className={cn("size-4 shrink-0 text-subtle transition-transform", isOpen && "rotate-180")} />
@@ -207,7 +206,7 @@ export function NewClubForm() {
               ))}
             </ul>
           )}
-          <p className="mt-1.5 text-xs text-muted">You&apos;ll also get a code to share once the club is made.</p>
+          <p className="mt-1.5 text-xs text-muted">You&apos;ll get an invite code next.</p>
         </div>
         {error && <p className="text-sm text-loss">{error}</p>}
         <button type="submit" disabled={!ok || busy} className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-foreground transition disabled:opacity-40">
@@ -325,7 +324,6 @@ export function JoinClub() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-subtle">Sample invites, so you can try joining.</p>
         </section>
       )}
       {open && <JoinSheet inv={open} onClose={() => setOpen(null)} />}
@@ -347,7 +345,7 @@ function PublicClubs({ onPick }: { onPick: (code: string) => void }) {
   return (
     <section className="mt-10">
       <h2 className="text-lg font-semibold tracking-tight">Public clubs</h2>
-      <p className="mt-0.5 mb-3 text-sm text-muted">Clubs that set their privacy to Public.</p>
+      <div className="mb-3" />
       {list === undefined ? (
         <div className="h-24 animate-pulse rounded-card bg-surface-raised" />
       ) : shown.length ? (
@@ -423,7 +421,7 @@ function ClubPortfolio({ inv, value, amount }: { inv: SampleInvite; value: numbe
           </div>
         </li>
       </ul>
-      {!rows.length && <p className="mt-1.5 text-xs text-muted">No stocks yet. Your money stays as club cash until members vote to buy.</p>}
+      {!rows.length && <p className="mt-1.5 text-xs text-muted">No stocks yet. Your money stays as cash.</p>}
     </section>
   );
 }
@@ -475,7 +473,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
           Max
         </button>
       </div>
-      <p className="mt-1.5 text-xs text-muted">From your buying power ({usd(Math.max(0, cash))}). It buys into the club&apos;s stocks in the same mix the club holds now.</p>
+      <p className="mt-1.5 text-xs text-muted">Buys the club&apos;s stocks in the same mix. You have {usd(Math.max(0, cash))}.</p>
       {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
 
       <div className="mt-4 rounded-xl border border-border px-4 py-3">
@@ -484,14 +482,14 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
           <span className="text-muted"> of the club</span>
         </p>
         <p className={cn("mt-1 text-xs", amount > 0 && stake < min ? "text-loss" : "text-muted")}>
-          Voting needs {pct(min)} (club rule: stake to vote). Put in at least {usd(minAmount)} to vote.
+          Put in at least {usd(minAmount)} to vote.
         </p>
       </div>
 
       <p className="mt-4 text-xs text-muted">
         {rule.open
-          ? "This club lets anyone join right away."
-          : `Members vote on new members: ${rule.needed} of ${existing} must say yes. Your money is held until they decide, and comes back if they say no.`}
+          ? "You join right away."
+          : `${rule.needed} of ${existing} members must approve. Your money is held until then.`}
       </p>
       <button
         type="button"
@@ -535,7 +533,7 @@ export function JoinRequests({ className = "mt-8" }: { className?: string }) {
                 <p className="truncate text-sm font-semibold">{r.name}</p>
                 <p className={cn("text-xs", r.state === "declined" ? "text-loss" : "text-muted")}>
                   {r.state === "declined"
-                    ? `Not approved · your ${usd(r.amount)} is back in your buying power`
+                    ? `Not approved · ${usd(r.amount)} returned`
                     : r.server
                       ? `Waiting for members to vote · ${usd(r.amount)} held`
                       : `Waiting for approval · ${r.yes} of ${r.needed} yes · ${usd(r.amount)} held`}

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { addProposal, useLocalData } from "@/lib/local-store";
 import { bookValue, majority, nameOf, priceOf, useBooks } from "@/lib/books";
-import { barLabel, countWord, proposalsToday, rulesOf } from "@/lib/tally";
+import { barLabel, proposalsToday, rulesOf } from "@/lib/tally";
 import { useNow } from "@/lib/vote-sim";
 import { TickerPicker } from "@/components/stocks/ticker-picker";
 
@@ -284,7 +284,7 @@ export function ProposalForm({ only }: { only?: string }) {
         <div className="mt-1 flex justify-between gap-3 text-xs text-muted">
           <span className="min-w-0">
             {action === "Buy"
-              ? `Can spend ${usd.format(club.spendable)}${club.reservePct ? ` (${Math.round(club.reservePct * 100)}% kept in reserve)` : ""}`
+              ? `${usd.format(club.spendable)} available`
               : `Club owns ${held} ${stock?.symbol ?? ""}`}
           </span>
           <span className="shrink-0 whitespace-nowrap">Needs {barLabel(club.bar).toLowerCase()}</span>
@@ -299,8 +299,7 @@ export function ProposalForm({ only }: { only?: string }) {
       </div>
       {atLimit && (
         <p className="rounded-xl bg-surface-raised/60 px-4 py-3 text-sm text-muted">
-          You&apos;ve made your {countWord(club.perDay ?? 0)} {club.perDay === 1 ? "proposal" : "proposals"} for today in {club.name}. You can
-          propose again tomorrow.
+          Daily limit reached. Try again tomorrow.
         </p>
       )}
       <button

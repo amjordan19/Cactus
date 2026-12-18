@@ -68,8 +68,8 @@ export function AwaySettings() {
           <h3 className="text-sm font-semibold">Away</h3>
           <p className="mt-0.5 text-xs text-subtle">
             {awayNow
-              ? "You're away. Votes in your clubs don't wait on you, but you can still vote."
-              : "Switch on while you're away. Votes in your clubs won't wait on you."}
+              ? "You're away. You can still vote."
+              : "Votes won't wait on you."}
           </p>
         </div>
         <button
@@ -95,7 +95,7 @@ export function AwaySettings() {
 
       <section className="rounded-card border border-border bg-surface p-4 sm:p-5">
         <h3 className="text-sm font-semibold">Set away hours</h3>
-        <p className="mt-0.5 text-xs text-subtle">For a trip or a busy day. Away switches on and off by itself at these times.</p>
+        <p className="mt-0.5 text-xs text-subtle">Away turns on and off by itself.</p>
         <form
           className="mt-3 space-y-3"
           onSubmit={async (e) => {

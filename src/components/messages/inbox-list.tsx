@@ -77,7 +77,7 @@ export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: Inbo
     return (
       <div className="rounded-card border border-dashed border-border px-5 py-10 text-center">
         <p className="text-sm font-semibold">No messages yet</p>
-        <p className="mt-1 text-sm text-muted">Start a chat with someone, or make a club to get a group chat.</p>
+        <p className="mt-1 text-sm text-muted">No chats yet.</p>
         <Link href="/messages/new" className="mt-4 inline-flex rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
           New message
         </Link>

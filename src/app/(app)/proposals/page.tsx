@@ -11,7 +11,6 @@ export default function ProposalsPage() {
     <>
       <PageHeader
         title="Proposals"
-        description="What your clubs are voting on."
         actions={
           <Link
             href="/proposals/new"

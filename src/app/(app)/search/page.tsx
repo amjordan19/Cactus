@@ -91,7 +91,7 @@ export default function SearchPage() {
             );
           })}
         </div>
-        <p className="mt-3 text-xs text-subtle">Average move today of the stocks in each sector.</p>
+        <p className="mt-3 text-xs text-subtle">Today&apos;s average move.</p>
       </section>
     </div>
   );

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { searchPeople } from "@/lib/chat-server";
 import { server } from "@/lib/social-server";
-import { useSession } from "@/lib/session";
 import Link from "next/link";
 import { ChevronLeft, Search } from "lucide-react";
 import { useLocalData } from "@/lib/local-store";
@@ -15,7 +14,6 @@ type P = { handle: string; name: string; bio: string };
 /** Search people and open a chat with one. People you follow come first. */
 export function NewMessage({ people }: { people: P[] }) {
   const follows = useLocalData().follows ?? defaultFollows;
-  const realAccounts = !!useSession()?.id;
   const [q, setQ] = useState("");
   const [found, setFound] = useState<P[]>([]);
   const query = q.trim().toLowerCase().replace(/^@/, "");
@@ -64,7 +62,6 @@ export function NewMessage({ people }: { people: P[] }) {
       ) : (
         <p className="mt-8 text-center text-sm text-muted">No one matches &ldquo;{q}&rdquo;.</p>
       )}
-      <p className="mt-3 text-xs text-subtle">{realAccounts ? "Type a name or @handle to find people on Cactus. Sample people are listed too." : "Sample people until Cactus has real accounts."}</p>
     </div>
   );
 }

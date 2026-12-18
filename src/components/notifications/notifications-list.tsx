@@ -70,7 +70,7 @@ export function NotificationsList({ items, newCount }: { items: Notice[]; newCou
   if (!list.length)
     return (
       <p className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
-        Nothing yet. Votes, orders and chat messages will show up here.
+        No notifications yet.
       </p>
     );
   return (

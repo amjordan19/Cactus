@@ -34,7 +34,7 @@ export function SignOut() {
       {confirm ? (
         <div className="mx-4 mb-3 rounded-xl border border-loss/40 bg-loss/5 p-3 lg:mx-3">
           <p className="text-sm font-medium">Reset the app?</p>
-          <p className="mt-0.5 text-xs text-muted">Signs you out and erases your trades, clubs, posts, settings and redeemed code on this device. You start over from sign-up.</p>
+          <p className="mt-0.5 text-xs text-muted">Erases everything on this device and starts you over.</p>
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => setConfirm(false)} className="flex-1 rounded-full border border-border py-2 text-sm font-semibold">
               Cancel

@@ -121,7 +121,7 @@ export function ChatView({ c }: { c: Conversation }) {
                 @{c.id} · View profile
               </Link>
               <p className="mt-4 max-w-xs text-xs text-subtle">
-                {c.remote ? "Say hi. Only the two of you can see this chat." : "Say hi. This is a sample person, so replies will start once Cactus has real accounts."}
+                {c.remote ? "Say hi." : "Sample person. They can't reply."}
               </p>
             </div>
           )}
