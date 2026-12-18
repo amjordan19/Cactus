@@ -9,7 +9,7 @@ const usd = new Intl.NumberFormat("en-US", {
   currency: "USD",
 });
 
-/** "What you own": one row per position with value and today's move. */
+/** "What you own": one row per position with share count, share price and today's move. */
 export function HoldingsList({ holdings, title = "What you own" }: { holdings: Holding[]; title?: string }) {
   const rows = holdings.map((h) => ({ h, q: quote(h) }));
   const total = rows.reduce((sum, r) => sum + r.q.value, 0);
@@ -30,14 +30,13 @@ export function HoldingsList({ holdings, title = "What you own" }: { holdings: H
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{h.name}</p>
                   <p className="tabular text-sm text-muted">
-                    {h.shares} {h.shares === 1 ? "share" : "shares"} ·{" "}
-                    {usd.format(q.price)}
+                    {h.shares} {h.shares === 1 ? "share" : "shares"}
                   </p>
                 </div>
                 <Spark values={q.spark} up={up} className="hidden sm:block" />
                 <div className="text-right">
                   <p className="tabular text-sm font-semibold">
-                    {usd.format(q.value)}
+                    {usd.format(q.price)}
                   </p>
                   <p
                     className={cn(
