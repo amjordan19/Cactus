@@ -38,7 +38,7 @@ const THEME_BARS: Record<string, string> = { light: "#ffffff", dark: "#000000", 
  */
 export const visualBootScript = `try{var v=JSON.parse(localStorage.getItem(${JSON.stringify(
   STORAGE_KEY,
-)})||"{}");var r=document.documentElement;r.dataset.theme=["dark","desert"].indexOf(v["me.mode"])>=0?v["me.mode"]:"light";r.dataset.colorblind=v["me.colorblind"]==="on"?"on":"off";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",${JSON.stringify(THEME_BARS)}[r.dataset.theme])}catch(e){}`;
+)})||"{}");var r=document.documentElement;r.dataset.theme=["dark","desert"].indexOf(v["me.mode"])>=0?v["me.mode"]:"light";r.dataset.colorblind=v["me.colorblind"]==="on"?"on":"off";var m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement("meta");m.name="theme-color";document.head.appendChild(m)}m.setAttribute("content",${JSON.stringify(THEME_BARS)}[r.dataset.theme])}catch(e){}`;
 
 /** Each club keeps its own settings, saved under its own key. */
 export const clubSettingsKey = (slug: string) => `cactus.club.${slug}.v1`;

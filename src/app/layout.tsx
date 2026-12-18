@@ -29,8 +29,8 @@ export const viewport: Viewport = {
   // Safari still allows pinch zoom for accessibility.
   maximumScale: 1,
   viewportFit: "cover",
-  // The boot script swaps this to match the saved theme.
-  themeColor: "#ffffff",
+  // No themeColor here: Next would rewrite that tag on every navigation and
+  // put it back to white. The boot script adds its own, matching the theme.
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
