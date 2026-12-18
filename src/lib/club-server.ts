@@ -392,6 +392,14 @@ export const money = {
       pending: boolean;
       members: string[];
       holdings: { symbol: string; shares: number }[];
+      // From 0012: money put in less payouts, when it started, and its history.
+      paid_in_cents?: number;
+      created_at?: string;
+      history?: {
+        start_cents: number;
+        trades: { symbol: string; shares: number; price_cents: number; at: string }[];
+        flows: { amount_cents: number; at: string }[];
+      };
     } | null;
   },
   requestJoin: (code: string, amount: number, holdings: string[]) =>
@@ -447,7 +455,20 @@ export const money = {
   findClubs: async () => {
     const { data, error } = await supabase().rpc("find_clubs");
     if (error) return null;
-    return data as { slug: string; name: string; code: string; open: boolean; members: number; member: boolean; created_at: string; description?: string }[];
+    return data as {
+      slug: string;
+      name: string;
+      code: string;
+      open: boolean;
+      members: number;
+      member: boolean;
+      created_at: string;
+      description?: string;
+      // From 0012, for the all-time return.
+      cash_cents?: number;
+      paid_in_cents?: number;
+      holdings?: { symbol: string; shares: number }[];
+    }[];
   },
   isServerClub: (slug: string) => state.clubs.some((c) => c.slug === slug),
   clubId,

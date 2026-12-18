@@ -3,16 +3,16 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft, Globe, Ticket, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Globe, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { inviteValue, joinRule, minStakeToVote, useBooks } from "@/lib/books";
+import { inviteValue, joinRule, minStakeToVote, priceOf, useBooks } from "@/lib/books";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import { addClub, addInvite, cancelJoin, rejoinClub, requestJoin } from "@/lib/local-store";
 import { Sheet } from "@/components/club/club-view";
 import { othersIn, sampleInvites, type SampleInvite } from "@/lib/sample-invites";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { ClubRulesList } from "@/components/club/club-rules-list";
-import { ClubPreview, DESCRIPTION_ID, DESCRIPTION_MAX, holdingsOf } from "@/components/club/club-preview";
+import { allTimeOf, ClubPreview, DESCRIPTION_ID, DESCRIPTION_MAX, holdingsOf } from "@/components/club/club-preview";
 import { clubSettingsSections, type SettingsSection } from "@/lib/settings-sections";
 import { clubSettingsKey, readSaved, writeSaved } from "@/lib/settings-store";
 import { money } from "@/lib/club-server";
@@ -275,6 +275,15 @@ export function JoinClub() {
         start: club.cash_cents / 100,
         trades: club.holdings.map((h) => ({ symbol: h.symbol, shares: Number(h.shares), price: 0, at: 0 })),
         server: { id: "", stakes: {}, cash: club.cash_cents / 100 },
+        ...(club.paid_in_cents != null && { paidInTotal: club.paid_in_cents / 100 }),
+        ...(club.created_at && { since: Date.parse(club.created_at) }),
+        ...(club.history && {
+          history: {
+            start: club.history.start_cents / 100,
+            trades: club.history.trades.map((t) => ({ symbol: t.symbol, shares: Number(t.shares), price: t.price_cents / 100, t: Date.parse(t.at) })),
+            deposits: club.history.flows.map((f) => ({ amount: f.amount_cents / 100, t: Date.parse(f.at) })),
+          },
+        }),
         },
         club.settings ?? {},
       );
@@ -302,7 +311,7 @@ export function JoinClub() {
     <div className="max-w-lg">
       <Back href="/clubs" label="Clubs" />
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Join a club</h1>
-      <p className="mt-1.5 mb-8 text-sm text-muted">Enter the code a friend shared with you{live ? ", or pick a public club below" : ""}.</p>
+      <p className="mt-1.5 mb-6 text-sm text-muted">Enter the code a friend shared with you{live ? ", or pick a public club below" : ""}.</p>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -333,22 +342,23 @@ export function JoinClub() {
       {live && <PublicClubs onPick={(c) => void lookUp(c)} />}
 
       {pending.length > 0 && (
-        <section className="mt-10">
+        <section className="mt-8">
           <h2 className="mb-3 text-lg font-semibold tracking-tight">Invites</h2>
           <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
             {pending.map((i) => (
-              <li key={i.slug} className="flex items-center gap-3 px-5 py-4">
-                <span className="icon-chip size-10 rounded-xl">
-                  <Ticket className="size-[18px]" strokeWidth={1.75} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{i.name}</p>
-                  <p className="truncate text-xs text-muted">
-                    {i.from} invited you · {othersIn(i).length} members · {i.blurb}
-                  </p>
-                </div>
-                <button type="button" onClick={() => setOpen(i)} className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground">
-                  View
+              <li key={i.slug}>
+                <button type="button" onClick={() => setOpen(i)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-surface-raised/40">
+                  <span className="icon-chip size-10 rounded-xl">
+                    <Ticket className="size-[18px]" strokeWidth={1.75} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{i.name}</span>
+                    <span className="mt-0.5 block truncate text-xs text-muted">
+                      From {i.from} · {othersIn(i).length} members
+                    </span>
+                  </span>
+                  <AllTime ratio={allTimeOf(i).ratio} />
+                  <ChevronRight className="size-4 shrink-0 text-subtle" />
                 </button>
               </li>
             ))}
@@ -371,27 +381,27 @@ function PublicClubs({ onPick }: { onPick: (code: string) => void }) {
   }, []);
   const shown = (list ?? []).filter((c) => !c.member);
   return (
-    <section className="mt-10">
-      <h2 className="text-lg font-semibold tracking-tight">Public clubs</h2>
-      <div className="mb-3" />
+    <section className="mt-8">
+      <h2 className="mb-2.5 text-lg font-semibold tracking-tight">Public clubs</h2>
       {list === undefined ? (
         <div className="h-24 animate-pulse rounded-card bg-surface-raised" />
       ) : shown.length ? (
         <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
           {shown.map((c) => (
-            <li key={c.slug} className="flex items-center gap-3 px-5 py-4">
-              <span className="icon-chip size-10 rounded-xl">
-                <Globe className="size-[18px]" strokeWidth={1.75} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{c.name}</p>
-                {c.description && <p className="line-clamp-2 text-sm">{c.description}</p>}
-                <p className="truncate text-xs text-muted">
-                  {c.members} {c.members === 1 ? "member" : "members"} · {c.open ? "Anyone can join" : "Request to join"}
-                </p>
-              </div>
-              <button type="button" onClick={() => onPick(c.code)} className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground">
-                View
+            <li key={c.slug}>
+              <button type="button" onClick={() => onPick(c.code)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-surface-raised/40">
+                <span className="icon-chip size-10 rounded-xl">
+                  <Globe className="size-[18px]" strokeWidth={1.75} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{c.name}</span>
+                  {c.description && <span className="mt-0.5 line-clamp-2 text-sm text-muted">{c.description}</span>}
+                  <span className="mt-0.5 block truncate text-xs text-muted">
+                    {c.members} {c.members === 1 ? "member" : "members"} · {c.open ? "Anyone can join" : "Request to join"}
+                  </span>
+                </span>
+                <AllTime ratio={publicReturn(c)} />
+                <ChevronRight className="size-4 shrink-0 text-subtle" />
               </button>
             </li>
           ))}
@@ -406,6 +416,29 @@ function PublicClubs({ onPick }: { onPick: (code: string) => void }) {
 }
 
 const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
+
+/** A club's all-time return, "+3.9%" over "all time"; nothing while it isn't known. */
+function AllTime({ ratio }: { ratio: number | null }) {
+  if (ratio == null) return null;
+  const up = ratio >= 0;
+  return (
+    <span className="shrink-0 text-right">
+      <span className={cn("tabular block text-sm font-semibold", up ? "text-gain" : "text-loss")}>
+        {up ? "+" : "−"}
+        {(Math.abs(ratio) * 100).toFixed(1)}%
+      </span>
+      <span className="block text-[11px] text-muted">all time</span>
+    </span>
+  );
+}
+
+/** A public club's all-time return, from its cash, holdings and money put in (needs 0012). */
+function publicReturn(c: { cash_cents?: number; paid_in_cents?: number; holdings?: { symbol: string; shares: number }[] }) {
+  if (c.cash_cents == null || !c.paid_in_cents || !c.holdings) return null;
+  const value = c.cash_cents / 100 + c.holdings.reduce((v, h) => v + Number(h.shares) * priceOf(h.symbol), 0);
+  const paid = c.paid_in_cents / 100;
+  return (value - paid) / paid;
+}
 
 /** What your money buys: the club's stocks and cash, in the mix it holds now. */
 function YourMoneyBuys({ inv, value, amount }: { inv: SampleInvite; value: number; amount: number }) {
