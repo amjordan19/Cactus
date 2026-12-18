@@ -271,12 +271,6 @@ export function addChat(add: Omit<ChatAdd, "id" | "at">) {
   write({ ...d, chat: [...d.chat, { ...add, id: newId(), at: Date.now() }] });
 }
 
-/** Deletes a message you added on this device. */
-export function deleteChat(id: string) {
-  const d = read();
-  write({ ...d, chat: d.chat.filter((c) => c.id !== id || c.kind === "proposal") });
-}
-
 /** Saves a proposal and posts it into the club's chat. Returns its id. */
 export function addProposal(p: Omit<StoredProposal, "id" | "at">) {
   if (money.live()) {
@@ -329,6 +323,33 @@ export function toggleRepost(postId: string) {
       ? d.posts.filter((p) => p.repostOf !== postId)
       : [...d.posts, { id: newId(), at: Date.now(), text: "", repostOf: postId }],
   });
+}
+
+/** Deletes one of your posts (and its reposts and your comments on it). */
+export function deletePost(postId: string) {
+  if (onServer(postId)) return void server.deletePost(postId);
+  const d = read();
+  write({
+    ...d,
+    posts: d.posts.filter((p) => p.id !== postId && p.repostOf !== postId),
+    comments: d.comments.filter((c) => c.postId !== postId),
+  });
+}
+
+/** Deletes one of your comments, and the replies under it. */
+export function deleteComment(commentId: string) {
+  if (onServer(commentId) && isServerComment(commentId)) return void server.deleteComment(commentId);
+  const d = read();
+  const gone = new Set([commentId]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const c of d.comments)
+      if (c.replyTo && gone.has(c.replyTo) && !gone.has(c.id)) {
+        gone.add(c.id);
+        grew = true;
+      }
+  }
+  write({ ...d, comments: d.comments.filter((c) => !gone.has(c.id)) });
 }
 
 export function markNotificationsSeen() {

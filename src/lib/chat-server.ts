@@ -55,8 +55,9 @@ function start() {
     if (event === "SIGNED_IN" || event === "INITIAL_SESSION") setTimeout(() => void reload(), 0);
   });
   sb.channel("chats")
-    .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, later)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, later)
     .on("postgres_changes", { event: "*", schema: "public", table: "conversation_members" }, later)
+    .on("postgres_changes", { event: "*", schema: "public", table: "chat_clears" }, later)
     .subscribe();
 }
 
@@ -83,7 +84,7 @@ export function reload(): Promise<void> {
       state = { ready: true, me, dms: [], clubs: [], names: {}, people: {} };
       return;
     }
-    const [members, messages] = await Promise.all([
+    const [members, messages, clears] = await Promise.all([
       ids.length ? sb.from("conversation_members").select("conversation_id, user_id").in("conversation_id", ids) : Promise.resolve({ data: [] }),
       sb
         .from("messages")
@@ -94,10 +95,16 @@ export function reload(): Promise<void> {
         )
         .order("at")
         .limit(3000),
+      // Chats you deleted: only what came after shows. (Missing before 0010 is applied: nothing hidden.)
+      sb.from("chat_clears").select("conversation_id, at"),
     ]);
+    const clearedAt = new Map(((clears.data ?? []) as { conversation_id: string; at: string }[]).map((c) => [c.conversation_id, c.at]));
     const others = new Map<string, string>();
     for (const m of (members.data ?? []) as { conversation_id: string; user_id: string }[]) if (m.user_id !== me) others.set(m.conversation_id, m.user_id);
-    const msgs = (messages.data ?? []) as MessageRow[];
+    const msgs = ((messages.data ?? []) as MessageRow[]).filter((m) => {
+      const cut = clearedAt.get(m.conversation_id);
+      return !cut || Date.parse(m.at) > Date.parse(cut);
+    });
     const { data: profs } = await sb
       .from("profiles")
       .select("id, handle, name, avatar")
@@ -187,13 +194,19 @@ export async function sendClubMessage(slug: string, msg: { text: string; postId?
   return error?.message ?? null;
 }
 
-/** Deletes one of your own messages for everyone in the chat. */
-export async function deleteMessage(id: string): Promise<string | null> {
-  // Gone from your screen right away; the server confirms on reload.
-  const drop = (ms: MessageRow[]) => ms.filter((m) => m.id !== id);
-  state = { ...state, dms: state.dms.map((d) => ({ ...d, messages: drop(d.messages) })), clubs: state.clubs.map((c) => ({ ...c, messages: drop(c.messages) })) };
+/**
+ * Deletes a chat with someone from your inbox. Only yours: they keep their
+ * copy, and if they write again it comes back with just the new messages.
+ */
+export async function deleteDm(handle: string): Promise<string | null> {
+  start();
+  if (!state.me) await reload();
+  const conv = dmWith(state, handle)?.id;
+  if (!conv) return null;
+  // Gone from your inbox right away; the server confirms on reload.
+  state = { ...state, dms: state.dms.map((d) => (d.id === conv ? { ...d, messages: [] } : d)) };
   emit();
-  const { error } = await supabase().rpc("delete_message", { mid: id });
+  const { error } = await supabase().rpc("delete_chat", { conv });
   await reload();
   return error?.message ?? null;
 }

@@ -2,10 +2,11 @@
 
 import { Clean } from "@/components/ui/clean";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Heart, MessageCircle, Repeat2 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { addComment, timeLabel, toggleFollow, toggleLike, toggleRepost, useLocalData } from "@/lib/local-store";
+import { addComment, deleteComment, deletePost, timeLabel, toggleFollow, toggleLike, toggleRepost, useLocalData } from "@/lib/local-store";
 import type { MyComment } from "@/lib/local-store";
 import { defaultFollows, handleFor } from "@/lib/people";
 import { tradeQuote, type FeedPost, type SampleReply } from "@/lib/sample-feed";
@@ -21,6 +22,7 @@ import { Avatar } from "./social-feed";
 import { isServerId, serverPost, serverThread, useSocial, type SocialState } from "@/lib/social-server";
 import { postTickers } from "./post-card";
 import { PctBadge, SentimentPill } from "./social-bits";
+import { ConfirmDelete } from "./confirm-delete";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
@@ -50,6 +52,7 @@ function Face({ name, handle, size }: { name: string; handle?: string; size: str
 export function PostDetail({ id, post, targets }: { id: string; post: FeedPost | null; targets: Target[] }) {
   const data = useLocalData();
   const social = useSocial();
+  const router = useRouter();
   // The comments opened on top of the post, outermost first.
   const [focus, setFocus] = useState<string[]>([]);
   // Your own posts live on this device, so they're looked up here.
@@ -189,6 +192,16 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
               <div className={cn(chip, "p-0 [&>button]:px-2.5 [&>button]:py-1.5")}>
                 <SendToChat postId={shown.id} targets={targets} />
               </div>
+            )}
+            {mine && (
+              <ConfirmDelete
+                what="post"
+                className="ml-auto"
+                onDelete={() => {
+                  deletePost(shown.id);
+                  router.push("/social");
+                }}
+              />
             )}
           </div>
         </div>
@@ -348,7 +361,7 @@ function ThreadList({
               aria-label={`Open ${r.author}'s reply`}
               onClick={(e) => {
                 // Links and buttons inside the row keep their own job.
-                if ((e.target as HTMLElement).closest("a,button")) return;
+                if ((e.target as HTMLElement).closest("a,button,[data-keep]")) return;
                 onOpen(r.id);
               }}
               onKeyDown={(e) => {
@@ -384,6 +397,7 @@ function ThreadList({
                   >
                     <Heart className={cn("size-3.5", liked && "fill-current")} /> {r.likes + (liked ? 1 : 0)}
                   </button>
+                  {r.handle === "you" && <ConfirmDelete what="comment" small className="ml-auto" onDelete={() => deleteComment(r.id)} />}
                 </div>
               </div>
             </div>
@@ -499,6 +513,16 @@ function CommentView({
           >
             <Heart className={cn("size-[18px]", liked && "fill-current")} /> {c.likes + (liked ? 1 : 0)}
           </button>
+          {c.handle === "you" && (
+            <ConfirmDelete
+              what="comment"
+              className="ml-auto"
+              onDelete={() => {
+                deleteComment(c.id);
+                onBack();
+              }}
+            />
+          )}
         </div>
       </article>
 
