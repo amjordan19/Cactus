@@ -8,11 +8,18 @@ import { LogoHat } from "@/components/seasonal/lights";
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 344 520" className={cn("h-6 w-auto", className)} aria-hidden="true">
-      <rect x="0" y="170" width="100" height="250" rx="33" fill="var(--brand-red)" />
-      <rect x="122" y="0" width="100" height="520" rx="33" fill="var(--brand-green)" />
-      <rect x="244" y="95" width="100" height="250" rx="33" fill="var(--brand-red)" />
-    </svg>
+    // The kit's master SVG as an image: width and height on the file give
+    // Safari the true 344:520 shape, so it never clips the right bar.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/brand/cactus-master.svg"
+      width={344}
+      height={520}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className={cn("h-6 w-auto max-w-none shrink-0 select-none", className)}
+    />
   );
 }
 
@@ -34,7 +41,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("flex items-center gap-2", className)}>
       {/* Wears the Santa hat while the Christmas look is on. */}
-      <span className="relative inline-flex">
+      <span className="relative inline-flex shrink-0">
         <LogoMark className="h-7" />
         <LogoHat />
       </span>

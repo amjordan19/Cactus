@@ -18,7 +18,7 @@ export default function LoginPage() {
           </p>
           <p className="mt-4 text-white/60">Start a club, pitch trades, vote together. All with paper money.</p>
         </div>
-        <svg viewBox="0 0 344 520" overflow="visible" className="pointer-events-none absolute -right-24 -bottom-40 h-[560px] w-auto opacity-[0.07]" aria-hidden="true">
+        <svg viewBox="0 0 344 520" width="344" height="520" className="pointer-events-none absolute -right-24 -bottom-40 h-[560px] w-auto max-w-none opacity-[0.07]" aria-hidden="true">
           <rect x="0" y="170" width="100" height="250" rx="33" fill="#fff" />
           <rect x="122" y="0" width="100" height="520" rx="33" fill="#fff" />
           <rect x="244" y="95" width="100" height="250" rx="33" fill="#fff" />
