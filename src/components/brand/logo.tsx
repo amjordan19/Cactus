@@ -4,13 +4,13 @@ import { cn } from "@/lib/cn";
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="311 182 378 633" overflow="visible"
+      viewBox="275 125 450 750" overflow="visible"
       className={cn("h-6 w-auto", className)}
       aria-hidden="true"
     >
-      <rect x="321" y="401" width="102" height="266" rx="51" fill="var(--brand-red)" />
-      <rect x="449" y="192" width="102" height="613" rx="51" fill="var(--brand-green)" />
-      <rect x="577" y="319" width="102" height="266" rx="51" fill="var(--brand-red)" />
+      <rect x="275" y="401" width="124" height="310" rx="37" fill="var(--brand-red)" />
+      <rect x="438" y="125" width="124" height="750" rx="37" fill="var(--brand-green)" />
+      <rect x="601" y="275" width="124" height="311" rx="37" fill="var(--brand-red)" />
     </svg>
   );
 }
