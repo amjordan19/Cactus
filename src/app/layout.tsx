@@ -17,12 +17,20 @@ export const metadata: Metadata = {
   title: { default: "Cactus", template: "%s · Cactus" },
   description: "Money doesn't grow on trees, it grows on Cactus. Social investing: propose trades, vote as a club, track results.",
   applicationName: "Cactus",
-  appleWebApp: { title: "Cactus", statusBarStyle: "black-translucent" },
+  // "default" keeps the iPhone status bar (time, wifi, battery) in its own
+  // strip above the app, tinted by theme-color, instead of drawing over it.
+  appleWebApp: { capable: true, title: "Cactus", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  width: "device-width",
+  initialScale: 1,
+  // Stops iOS from zooming in when a text box is focused (and staying zoomed).
+  // Safari still allows pinch zoom for accessibility.
+  maximumScale: 1,
   viewportFit: "cover",
+  // The boot script swaps this to match the saved theme.
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

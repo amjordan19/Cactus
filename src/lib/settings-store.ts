@@ -22,7 +22,11 @@ export function applyVisualSettings(values: Record<string, string>) {
   const root = document.documentElement;
   root.dataset.theme = ["dark", "desert"].includes(values["me.mode"]) ? values["me.mode"] : "light";
   root.dataset.colorblind = values["me.colorblind"] === "on" ? "on" : "off";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_BARS[root.dataset.theme]);
 }
+
+/** Status bar tint on phones (theme-color), matching each theme's background. */
+const THEME_BARS: Record<string, string> = { light: "#ffffff", dark: "#000000", desert: "#f6ecd9" };
 
 /**
  * Inline script for <head>: applies saved mode and filter before first paint,
@@ -30,7 +34,7 @@ export function applyVisualSettings(values: Record<string, string>) {
  */
 export const visualBootScript = `try{var v=JSON.parse(localStorage.getItem(${JSON.stringify(
   STORAGE_KEY,
-)})||"{}");var r=document.documentElement;r.dataset.theme=["dark","desert"].indexOf(v["me.mode"])>=0?v["me.mode"]:"light";r.dataset.colorblind=v["me.colorblind"]==="on"?"on":"off"}catch(e){}`;
+)})||"{}");var r=document.documentElement;r.dataset.theme=["dark","desert"].indexOf(v["me.mode"])>=0?v["me.mode"]:"light";r.dataset.colorblind=v["me.colorblind"]==="on"?"on":"off";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",${JSON.stringify(THEME_BARS)}[r.dataset.theme])}catch(e){}`;
 
 /** Each club keeps its own settings, saved under its own key. */
 export const clubSettingsKey = (slug: string) => `cactus.club.${slug}.v1`;
