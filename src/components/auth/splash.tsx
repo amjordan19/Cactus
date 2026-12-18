@@ -40,7 +40,7 @@ export function Splash() {
         {bars.map((b) => (
           <span
             key={b.left}
-            className="splash-bar absolute w-[28.49%] rounded-full"
+            className="splash-bar absolute w-[28.49%] rounded-[12px]"
             style={{ left: b.left, top: b.top, height: b.height, background: b.color, animationDelay: `${b.delay}ms` }}
           />
         ))}
