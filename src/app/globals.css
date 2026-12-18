@@ -225,13 +225,13 @@ body {
   will-change: transform, opacity;
   animation: splash-bar 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-@keyframes splash-holiday {
-  from { transform: scale(0.92); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+@keyframes splash-hat {
+  from { transform: translateY(-40px) rotate(-12deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
-.splash-holiday {
-  animation: splash-holiday 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+.splash-hat {
+  animation: splash-hat 520ms cubic-bezier(0.34, 1.4, 0.64, 1) 900ms both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash-bar, .splash-holiday { animation: none; }
+  .splash-bar, .splash-hat { animation: none; }
 }
