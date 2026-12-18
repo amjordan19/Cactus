@@ -274,9 +274,6 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
         />
       </label>
       {body}
-      <p className="mt-4 text-xs text-subtle">
-        {social.me ? "Posts below the real ones are samples for the preview." : "Sample posts. What you post, like and reply is saved on this device for now."}
-      </p>
       <Link
         href="/social/new"
         aria-label="New post"
