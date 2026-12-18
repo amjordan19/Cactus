@@ -9,6 +9,8 @@ import { clubSettingsSections } from "@/lib/settings-sections";
 import type { Setting, ShowIf } from "@/lib/settings-schema";
 import { valueLabel } from "@/lib/club-rules";
 import { initialsOf, toneOf } from "@/lib/tones";
+import { buildChart } from "@/lib/chart-model";
+import type { Account, Timeframe } from "@/lib/sample-market";
 
 const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 const pct = (x: number) => `${(x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0)}%`;
@@ -35,10 +37,117 @@ export function holdingsOf(inv: SampleInvite, value: number) {
   return { rows, cash };
 }
 
+/** What a club has made since it started: its value against the money put in. */
+export function allTimeOf(inv: SampleInvite) {
+  const value = inviteValue(inv);
+  const known = !inv.server || inv.paidInTotal != null;
+  const paidIn = inv.paidInTotal ?? inv.start;
+  const gain = known ? value - paidIn : null;
+  const ratio = gain != null && paidIn > 0 ? gain / paidIn : null;
+  const trades = inv.history?.trades ?? (inv.server ? [] : (inv.trades ?? []).map((t) => ({ symbol: t.symbol, shares: t.shares, price: t.price, t: t.at })));
+  const since = inv.since ?? (trades.length ? Math.min(...trades.map((t) => t.t)) : undefined);
+  const account: Account | null = inv.history ?? (inv.server ? null : { start: inv.start, trades, deposits: [] });
+  return { value, gain, ratio, since, account };
+}
+
+const signed = (x: number) => `${x >= 0 ? "+" : "−"}${usd(Math.abs(x))}`;
+const signedPct = (x: number) => `${x >= 0 ? "+" : "−"}${(Math.abs(x) * 100).toFixed(1)}%`;
+
+/** "+$1,234.00 (+3.9%)": the all-time change, or nothing while it isn't known. */
+export function allTimeLabel(gain: number | null, ratio: number | null) {
+  if (gain == null) return null;
+  return ratio == null ? signed(gain) : `${signed(gain)} (${signedPct(ratio)})`;
+}
+
+/** The club's value since it started, as a small line. Null when too short to draw. */
+function lifeLine(account: Account, positions: { symbol: string; shares: number }[], since: number, ratio: number | null) {
+  // The shortest range that reaches back to the start.
+  const ranges: Timeframe[] = ["1M", "3M", "YTD", "1Y", "5Y"];
+  let series = buildChart("5Y", positions, account).series;
+  for (const tf of ranges) {
+    const s = buildChart(tf, positions, account).series;
+    if (s[0].t <= since) {
+      series = s;
+      break;
+    }
+  }
+  const pts = series.filter((p) => p.t >= since);
+  if (pts.length < 3) return null;
+  // The path between is approximate: tilt it so it ends at the real all-time change.
+  const n = pts.length - 1;
+  const lift = ratio != null ? pts[0].v * (1 + ratio) - pts[n].v : 0;
+  const vals = pts.map((p, i) => p.v + (lift * i) / n);
+  let min = Math.min(...vals);
+  let max = Math.max(...vals);
+  if (max - min < max * 0.002) {
+    const mid = (max + min) / 2;
+    min = mid - max * 0.001;
+    max = mid + max * 0.001;
+  }
+  const W = 300;
+  const H = 64;
+  const line = vals
+    .map((v, i) => `${i ? "L" : "M"}${((i / n) * W).toFixed(1)},${(4 + (1 - (v - min) / (max - min)) * (H - 8)).toFixed(1)}`)
+    .join("");
+  return { line, area: `${line}L${W},${H}L0,${H}Z`, W, H };
+}
+
+const monthYear = (t: number) => new Date(t).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+
+/** Club value, what it has made all time, and a line of its whole life. */
+function AllTime({ inv, holdings, stocks, min }: { inv: SampleInvite; holdings: { symbol: string; shares: number }[]; stocks: number; min: number }) {
+  const { value, gain, ratio, since, account } = allTimeOf(inv);
+  const up = (gain ?? 0) >= 0;
+  const shape = account && since != null ? lifeLine(account, holdings, since, ratio) : null;
+  const label = allTimeLabel(gain, ratio);
+  const color = up ? "var(--gain)" : "var(--loss)";
+  return (
+    <section className="mt-6 overflow-hidden rounded-card border border-border bg-surface">
+      <div className="px-4 pt-4">
+        <p className="text-xs text-muted">Club value</p>
+        <p className="tabular mt-0.5 text-[28px] leading-tight font-semibold tracking-tight">{usd(value)}</p>
+        {label && (
+          <p className={cn("tabular mt-0.5 truncate text-sm font-medium", up ? "text-gain" : "text-loss")}>
+            {label} <span className="font-normal text-muted">all time</span>
+          </p>
+        )}
+      </div>
+      {shape ? (
+        <svg viewBox={`0 0 ${shape.W} ${shape.H}`} preserveAspectRatio="none" className="mt-3 block h-16 w-full" aria-hidden>
+          <defs>
+            <linearGradient id={`life-${inv.slug}`} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor={color} stopOpacity="0.16" />
+              <stop offset="1" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={shape.area} fill={`url(#life-${inv.slug})`} />
+          <path d={shape.line} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        </svg>
+      ) : (
+        <div className="h-4" />
+      )}
+      <dl className="grid grid-cols-3 divide-x divide-border border-t border-border">
+        <div className="min-w-0 px-3 py-3 sm:px-4">
+          <dt className="truncate text-xs text-muted">Started</dt>
+          <dd className="tabular mt-0.5 truncate text-sm font-semibold">{since != null ? monthYear(since) : "—"}</dd>
+        </div>
+        <div className="min-w-0 px-3 py-3 sm:px-4">
+          <dt className="truncate text-xs text-muted">Stocks</dt>
+          <dd className="tabular mt-0.5 text-sm font-semibold">{stocks}</dd>
+        </div>
+        <div className="min-w-0 px-3 py-3 sm:px-4">
+          <dt className="truncate text-xs text-muted">Stake to vote</dt>
+          <dd className="tabular mt-0.5 text-sm font-semibold">{min > 0 ? pct(min) : "Any"}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 function Section({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
   return (
     <section>
-      <div className="mb-3 flex items-baseline justify-between gap-3">
+      <div className="mb-2.5 flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
         {aside && <span className="text-sm text-muted">{aside}</span>}
       </div>
@@ -73,16 +182,16 @@ export function ClubPreview({
   const all = clubSettingsSections.flatMap((s) => (s.cards ?? []).flatMap((c) => c.settings));
 
   return (
-    <div className="max-w-2xl">
-      <button type="button" onClick={onBack} className="-ml-1 mb-6 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
+    <div className="max-w-2xl pb-4">
+      <button type="button" onClick={onBack} className="-ml-1 mb-5 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
         <ChevronLeft className="size-4" />
         Join a club
       </button>
 
-      <header className="flex items-start gap-4">
+      <header className="flex items-center gap-3.5">
         <span className={cn("flex size-14 shrink-0 items-center justify-center rounded-2xl text-lg font-semibold", toneOf(inv.name))}>{initialsOf(inv.name)}</span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{inv.name}</h1>
+          <h1 className="truncate text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{inv.name}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <Users className="size-3.5" />
@@ -95,24 +204,11 @@ export function ClubPreview({
           </p>
         </div>
       </header>
-      {about && <p className="mt-5 text-[15px] leading-relaxed whitespace-pre-line">{about}</p>}
+      {about && <p className="mt-4 text-[15px] leading-relaxed whitespace-pre-line">{about}</p>}
 
-      <dl className="mt-6 grid grid-cols-3 divide-x divide-border rounded-card border border-border bg-surface">
-        <div className="min-w-0 px-3 py-3 sm:px-4">
-          <dt className="truncate text-xs text-muted">Club value</dt>
-          <dd className="tabular mt-0.5 truncate font-semibold">{new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value)}</dd>
-        </div>
-        <div className="min-w-0 px-3 py-3 sm:px-4">
-          <dt className="text-xs text-muted">Stocks</dt>
-          <dd className="tabular mt-0.5 font-semibold">{rows.length}</dd>
-        </div>
-        <div className="min-w-0 px-3 py-3 sm:px-4">
-          <dt className="truncate text-xs text-muted">Stake to vote</dt>
-          <dd className="tabular mt-0.5 font-semibold">{min > 0 ? pct(min) : "Any"}</dd>
-        </div>
-      </dl>
+      <AllTime inv={inv} holdings={rows.map((r) => ({ symbol: r.symbol, shares: r.shares }))} stocks={rows.length} min={min} />
 
-      <div className="mt-10 space-y-10">
+      <div className="mt-8 space-y-8">
         <Section title="Holdings">
           <ul className="divide-y divide-border rounded-card border border-border bg-surface">
             {rows.map((r) => (
@@ -122,28 +218,18 @@ export function ClubPreview({
                   <p className="text-sm font-semibold">{r.symbol}</p>
                   <p className="tabular text-xs text-muted">{+r.shares.toFixed(4)} shares</p>
                 </div>
-                <div className="w-24 text-right">
-                  <p className="tabular text-sm">{usd(r.worth)}</p>
-                  <div className="mt-1.5 flex items-center justify-end gap-2">
-                    <span className="h-1 w-10 overflow-hidden rounded-full bg-surface-raised">
-                      <span className="block h-full rounded-full bg-gain" style={{ width: `${part(r.worth) * 100}%` }} />
-                    </span>
-                    <span className="tabular w-8 text-xs text-muted">{pct(part(r.worth))}</span>
-                  </div>
+                <div className="shrink-0 text-right">
+                  <p className="tabular text-sm font-medium">{usd(r.worth)}</p>
+                  <p className="tabular text-xs text-muted">{pct(part(r.worth))}</p>
                 </div>
               </li>
             ))}
             <li className="flex items-center gap-3 px-4 py-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-raised text-sm font-semibold text-muted">$</span>
               <p className="min-w-0 flex-1 text-sm font-semibold">Cash</p>
-              <div className="w-24 text-right">
-                <p className="tabular text-sm">{usd(cash)}</p>
-                <div className="mt-1.5 flex items-center justify-end gap-2">
-                  <span className="h-1 w-10 overflow-hidden rounded-full bg-surface-raised">
-                    <span className="block h-full rounded-full bg-subtle" style={{ width: `${part(cash) * 100}%` }} />
-                  </span>
-                  <span className="tabular w-8 text-xs text-muted">{pct(part(cash))}</span>
-                </div>
+              <div className="shrink-0 text-right">
+                <p className="tabular text-sm font-medium">{usd(cash)}</p>
+                <p className="tabular text-xs text-muted">{pct(part(cash))}</p>
               </div>
             </li>
           </ul>
@@ -186,7 +272,7 @@ export function ClubPreview({
         </Section>
       </div>
 
-      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 mt-10 lg:bottom-8">
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 mt-8 bg-background pt-1 pb-5 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-t before:from-background before:to-transparent lg:bottom-0 lg:pb-8">
         <button type="button" onClick={onJoin} className="w-full rounded-full bg-accent py-3.5 text-[15px] font-semibold text-accent-foreground shadow-lg">
           {rule.open ? "Join club" : "Request to join"}
         </button>
