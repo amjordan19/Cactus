@@ -11,8 +11,8 @@
 :root {
   /* Brand (sampled from the logo) */
   --brand-navy: #11113a;
-  --brand-green: #61e863;
-  --brand-red: #ff4b4b;
+  --brand-green: #00ec35;
+  --brand-red: #ff001f;
 
   /* Surfaces: a light app, brand colors used as accents */
   --background: #ffffff;
@@ -32,8 +32,8 @@
   --accent: var(--brand-navy);
   --accent-foreground: #ffffff;
   /* Brand green/red darkened just enough to read as text on white */
-  --gain: #12a14b;
-  --loss: #e5383b;
+  --gain: #00a82a;
+  --loss: #e6001c;
   --warning: #b45309;
   --info: #4f5bd5;
 
