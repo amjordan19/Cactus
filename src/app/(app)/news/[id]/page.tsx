@@ -15,8 +15,8 @@ export async function generateMetadata({ params }: PageProps<"/news/[id]">) {
 
 /** A news story inside Cactus: headline, summary, ticker, share and comments. */
 export default async function NewsPage({ params }: PageProps<"/news/[id]">) {
-  const { id } = await params;
-  const { story, related } = await findStory(id);
+  const { id: param } = await params;
+  const { id, story, related } = await findStory(param);
   return (
     <div className="max-w-2xl">
       <Island name="NewsArticle" props={{ id, story }} />

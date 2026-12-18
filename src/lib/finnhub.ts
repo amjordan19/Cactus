@@ -81,6 +81,16 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Recent headlines about one company or fund (last 7 days). */
 export async function liveCompanyNews(symbol: string, limit = 5): Promise<LiveNews | null> {
+  const all = await companyNews(symbol);
+  return all && { items: all.items.slice(0, limit), at: all.at };
+}
+
+/**
+ * Every recent story naming the stock, cached once per symbol, so every list
+ * (stock page, Home, story pages) slices the same snapshot and a headline
+ * shown anywhere can always be opened.
+ */
+async function companyNews(symbol: string): Promise<LiveNews | null> {
   "use cache";
   cacheLife("minutes");
   const to = new Date();
@@ -91,8 +101,7 @@ export async function liveCompanyNews(symbol: string, limit = 5): Promise<LiveNe
   const items = raw
     .filter((n) => n.headline)
     .map((n) => toNews(n, symbol))
-    .filter((n) => n.symbols?.includes(symbol))
-    .slice(0, limit);
+    .filter((n) => n.symbols?.includes(symbol));
   return { items, at: to.getTime() };
 }
 

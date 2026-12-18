@@ -95,7 +95,7 @@ export default async function StockPage({ params }: PageProps<"/stocks/[symbol]"
           <section>
             <SectionTitle aside={liveNews ? updatedLabel(liveNews.at) : undefined}>News about {s.symbol}</SectionTitle>
             {stockNews.length ? (
-              <NewsList items={stockNews} />
+              <NewsList items={stockNews} symbol={s.symbol} />
             ) : (
               <p className="rounded-card border border-dashed border-border px-5 py-6 text-center text-sm text-muted">
                 No recent stories name {s.symbol}.
