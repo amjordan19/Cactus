@@ -11,6 +11,7 @@ import { useNow } from "@/lib/vote-sim";
 import { settingsChangeNeeded, valueLabel } from "@/lib/club-rules";
 import { minStakeToVote, useBooks } from "@/lib/books";
 import { barLabel, proposalsToday, rulesOf, tally } from "@/lib/tally";
+import { DESCRIPTION_ID, DESCRIPTION_MAX } from "@/components/club/club-preview";
 
 type Values = Record<string, string>;
 
@@ -282,6 +283,87 @@ function Row({
               className="rounded-full bg-navy py-2 text-sm font-semibold text-white dark:bg-foreground dark:text-black"
             >
               Confirm proposal
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The club's description. Like its rules, a new one takes a club vote. */
+export function DescriptionSetting({ club }: { club: { slug: string; name: string; members: number } }) {
+  const router = useRouter();
+  const data = useLocalData();
+  const key = clubSettingsKey(club.slug);
+  const [values, setValues] = useState<Values>({});
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setValues(readSaved(key));
+  }, [key, data]);
+  const book = useBooks().get(club.slug);
+  const members = book?.members.length || club.members;
+  const current = (values[DESCRIPTION_ID] ?? "").trim();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const next = text.trim();
+  const now = useNow();
+  const pending = data.proposals.some(
+    (p) =>
+      p.club === club.slug &&
+      p.change?.settingId === DESCRIPTION_ID &&
+      tally(p, { slug: club.slug, members, now, mine: data.votes[p.id], myShare: book?.share, canceledAt: data.canceled?.[p.id] }).status === "open",
+  );
+
+  return (
+    <div className="rounded-card border border-border bg-surface px-5 py-4">
+      {current ? <p className="text-[15px] whitespace-pre-line">{current}</p> : <p className="text-sm text-muted">No description yet.</p>}
+      {pending ? (
+        <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+          <Vote className="size-3.5" /> Vote open
+        </span>
+      ) : !editing ? (
+        <button
+          type="button"
+          onClick={() => {
+            setText(current);
+            setEditing(true);
+          }}
+          className="mt-3 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface-raised"
+        >
+          {current ? "Propose change" : "Propose a description"}
+        </button>
+      ) : (
+        <div className="mt-3">
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={DESCRIPTION_MAX}
+            autoFocus
+            className="block min-h-24 w-full resize-y rounded-xl border border-border-strong bg-surface px-3.5 py-3 text-[15px] outline-none focus:border-accent"
+          />
+          <p className="mt-1 text-xs text-muted">Needs {settingsChangeNeeded(values, members)} of {members} yes.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setEditing(false)} className="rounded-full border border-border bg-surface py-2 text-sm font-semibold">
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={!next || next === current}
+              onClick={() => {
+                addProposal({
+                  club: club.slug,
+                  change: { club: club.slug, settingId: DESCRIPTION_ID, label: "Description", from: current || "none", to: next, value: next },
+                  note: "",
+                  yes: 0,
+                  no: 0,
+                  needed: settingsChangeNeeded(values, members),
+                });
+                router.push(`/messages/${club.slug}`);
+              }}
+              className="rounded-full bg-navy py-2 text-sm font-semibold text-white disabled:opacity-40 dark:bg-foreground dark:text-black"
+            >
+              Propose
             </button>
           </div>
         </div>
