@@ -27,6 +27,10 @@ export default async function ClubSettingsPage({ params }: PageProps<"/clubs/[cl
       </p>
       <div className="mb-10" />
       <div className="space-y-14">
+        <section id="cs-about" className="scroll-mt-20">
+          <h2 className="mb-5 text-xl font-semibold tracking-tight">Description</h2>
+          <Island name="DescriptionSetting" props={{ club: { slug: club.slug, name: club.name, members: club.members.length } }} />
+        </section>
         {clubSettingsSections.map((s) => (
           <section key={s.slug} id={`cs-${s.slug}`} className="scroll-mt-20">
             <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">

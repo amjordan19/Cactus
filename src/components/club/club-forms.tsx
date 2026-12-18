@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, Globe, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { inviteValue, joinRule, minStakeToVote, priceOf, useBooks } from "@/lib/books";
+import { inviteValue, joinRule, minStakeToVote, useBooks } from "@/lib/books";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import { addClub, addInvite, cancelJoin, rejoinClub, requestJoin } from "@/lib/local-store";
 import { Sheet } from "@/components/club/club-view";
 import { othersIn, sampleInvites, type SampleInvite } from "@/lib/sample-invites";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { ClubRulesList } from "@/components/club/club-rules-list";
+import { ClubPreview, DESCRIPTION_ID, DESCRIPTION_MAX, holdingsOf } from "@/components/club/club-preview";
 import { clubSettingsSections, type SettingsSection } from "@/lib/settings-sections";
 import { clubSettingsKey, readSaved, writeSaved } from "@/lib/settings-store";
 import { money } from "@/lib/club-server";
@@ -42,6 +43,7 @@ export function NewClubForm() {
   const router = useRouter();
   const cash = useBooks().me.cash;
   const [name, setName] = useState("");
+  const [about, setAbout] = useState("");
   const [text, setText] = useState("");
   const [rules, setRules] = useState<Record<string, string>>({});
   // Every visit starts from the default rules (rule forms only mount once a section is opened).
@@ -56,6 +58,8 @@ export function NewClubForm() {
   const changed = clubSettingsSections.reduce((n, sec) => n + changedIn(sec, rules), 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const withAbout = (rules: Record<string, string>) => (about.trim() ? { ...rules, [DESCRIPTION_ID]: about.trim() } : rules);
 
   const addFriend = () => {
     const f = friend.trim();
@@ -77,7 +81,7 @@ export function NewClubForm() {
             // The server takes the cash from your buying power and makes the club, its code and its chat.
             setBusy(true);
             setError("");
-            const r = await money.createClub(name.trim(), start, readSaved(DRAFT_KEY));
+            const r = await money.createClub(name.trim(), start, withAbout(readSaved(DRAFT_KEY)));
             setBusy(false);
             if (r.error || !r.data) return setError(r.error ?? "Couldn't create the club. Try again.");
             writeSaved({}, DRAFT_KEY);
@@ -86,7 +90,7 @@ export function NewClubForm() {
             return;
           }
           const slug = addClub({ name: name.trim(), members: ["You"], start, paidIn: start });
-          writeSaved(readSaved(DRAFT_KEY), clubSettingsKey(slug));
+          writeSaved(withAbout(readSaved(DRAFT_KEY)), clubSettingsKey(slug));
           writeSaved({}, DRAFT_KEY);
           friends.forEach((f) => addInvite(slug, f));
           router.push(`/clubs/${slug}`);
@@ -95,6 +99,17 @@ export function NewClubForm() {
         <label className="block text-sm font-medium">
           Club name
           <input className={cn(field, "mt-1.5")} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Friday Night Fund" maxLength={40} />
+        </label>
+
+        <label className="block text-sm font-medium">
+          Description <span className="font-normal text-muted">(optional)</span>
+          <textarea
+            className="mt-1.5 block min-h-24 w-full resize-y rounded-xl border border-border bg-surface px-3.5 py-3 text-[15px] outline-none focus:border-accent"
+            value={about}
+            onChange={(e) => setAbout(e.target.value)}
+            placeholder="What the club is about, e.g. long-term tech holds"
+            maxLength={DESCRIPTION_MAX}
+          />
         </label>
 
         <div>
@@ -223,7 +238,10 @@ export function JoinClub() {
   const { left, requests, clubs } = useBooks();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  const [open, setOpen] = useState<SampleInvite | null>(null);
+  const [open, setOpenInv] = useState<{ inv: SampleInvite; settings: Record<string, string> } | null>(null);
+  const [joining, setJoining] = useState(false);
+  const setOpen = (inv: SampleInvite, settings?: Record<string, string>) =>
+    setOpenInv({ inv, settings: settings ?? readSaved(clubSettingsKey(inv.slug)) });
   const router = useRouter();
   // Read after hydration so the server's HTML (no account) matches the first render.
   const live = useSyncExternalStore(
@@ -246,7 +264,8 @@ export function JoinClub() {
       if (club.pending) return setError(`Your request to join ${club.name} is waiting for approval.`);
       // Its rules (privacy, stake to vote) for the join sheet.
       writeSaved(club.settings ?? {}, clubSettingsKey(club.slug));
-      return setOpen({
+      return setOpen(
+        {
         slug: club.slug,
         code: c,
         name: club.name,
@@ -256,7 +275,9 @@ export function JoinClub() {
         start: club.cash_cents / 100,
         trades: club.holdings.map((h) => ({ symbol: h.symbol, shares: Number(h.shares), price: 0, at: 0 })),
         server: { id: "", stakes: {}, cash: club.cash_cents / 100 },
-      });
+        },
+        club.settings ?? {},
+      );
     }
     const inv = sampleInvites.find((i) => i.code === c);
     const back = left.find((b) => b.code === c);
@@ -268,6 +289,14 @@ export function JoinClub() {
       router.push(`/clubs/${back.slug}`);
     } else setError("No club found with that code. Codes are 6 letters or numbers.");
   }
+
+  if (open)
+    return (
+      <>
+        <ClubPreview inv={open.inv} settings={open.settings} onBack={() => setOpenInv(null)} onJoin={() => setJoining(true)} />
+        {joining && <JoinSheet inv={open.inv} onClose={() => setJoining(false)} />}
+      </>
+    );
 
   return (
     <div className="max-w-lg">
@@ -319,14 +348,13 @@ export function JoinClub() {
                   </p>
                 </div>
                 <button type="button" onClick={() => setOpen(i)} className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground">
-                  Join
+                  View
                 </button>
               </li>
             ))}
           </ul>
         </section>
       )}
-      {open && <JoinSheet inv={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
@@ -357,6 +385,7 @@ function PublicClubs({ onPick }: { onPick: (code: string) => void }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{c.name}</p>
+                {c.description && <p className="line-clamp-2 text-sm">{c.description}</p>}
                 <p className="truncate text-xs text-muted">
                   {c.members} {c.members === 1 ? "member" : "members"} · {c.open ? "Anyone can join" : "Request to join"}
                 </p>
@@ -378,51 +407,25 @@ function PublicClubs({ onPick }: { onPick: (code: string) => void }) {
 
 const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
 
-/**
- * What the club holds, before you join: each stock and the cash, with its part
- * of the club. Once you type an amount, each row shows what your money buys
- * (it goes in the same mix the club holds now).
- */
-function ClubPortfolio({ inv, value, amount }: { inv: SampleInvite; value: number; amount: number }) {
-  const held = new Map<string, number>();
-  for (const t of inv.trades ?? []) held.set(t.symbol, (held.get(t.symbol) ?? 0) + t.shares);
-  const rows = [...held].filter(([, n]) => n > 1e-6).map(([symbol, shares]) => ({ symbol, shares, worth: shares * priceOf(symbol) }));
-  rows.sort((a, b) => b.worth - a.worth);
-  const cash = Math.max(0, value - rows.reduce((v, r) => v + r.worth, 0));
-  const part = (x: number) => (value > 0 ? x / value : 0);
-  const adds = amount > 0 && value > 0;
+/** What your money buys: the club's stocks and cash, in the mix it holds now. */
+function YourMoneyBuys({ inv, value, amount }: { inv: SampleInvite; value: number; amount: number }) {
+  const { rows, cash } = holdingsOf(inv, value);
+  if (!(amount > 0 && value > 0)) return null;
+  const part = (x: number) => x / value;
   return (
-    <section className="mt-4">
-      <h3 className="text-sm font-medium">What the club holds</h3>
-      <ul className="mt-1.5 divide-y divide-border rounded-xl border border-border text-sm">
-        {rows.map((r) => (
-          <li key={r.symbol} className="flex items-center gap-3 px-3.5 py-2.5">
-            <StockLogo symbol={r.symbol} className="size-8 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">{r.symbol}</p>
-              <p className="tabular text-xs text-muted">
-                {+r.shares.toFixed(4)} shares · {pct(part(r.worth))}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="tabular">{usd(r.worth)}</p>
-              {adds && <p className="tabular text-xs text-gain">+{+((r.shares * amount) / value).toFixed(4)} shares</p>}
-            </div>
-          </li>
-        ))}
-        <li className="flex items-center gap-3 px-3.5 py-2.5">
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">Cash</p>
-            <p className="tabular text-xs text-muted">{pct(part(cash))}</p>
-          </div>
-          <div className="text-right">
-            <p className="tabular">{usd(cash)}</p>
-            {adds && <p className="tabular text-xs text-gain">+{usd(amount * part(cash))}</p>}
-          </div>
+    <ul className="mt-3 divide-y divide-border rounded-xl border border-border text-sm">
+      {rows.map((r) => (
+        <li key={r.symbol} className="flex items-center gap-3 px-3.5 py-2">
+          <StockLogo symbol={r.symbol} className="size-7 shrink-0" />
+          <span className="flex-1 font-semibold">{r.symbol}</span>
+          <span className="tabular text-gain">+{+((r.shares * amount) / value).toFixed(4)} shares</span>
         </li>
-      </ul>
-      {!rows.length && <p className="mt-1.5 text-xs text-muted">No stocks yet. Your money stays as cash.</p>}
-    </section>
+      ))}
+      <li className="flex items-center gap-3 px-3.5 py-2">
+        <span className="flex-1 font-semibold">Cash</span>
+        <span className="tabular text-gain">+{usd(amount * part(cash))}</span>
+      </li>
+    </ul>
   );
 }
 
@@ -444,18 +447,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
   const ok = amount > 0 && !tooMuch && !busy;
   return (
     <Sheet title={`Join ${inv.name}`} onClose={onClose}>
-      <dl className="grid grid-cols-2 gap-3 text-sm">
-        <div className="rounded-xl bg-surface-raised px-3 py-2">
-          <dt className="text-xs text-muted">Club is worth</dt>
-          <dd className="tabular font-semibold">{usd(value)}</dd>
-        </div>
-        <div className="rounded-xl bg-surface-raised px-3 py-2">
-          <dt className="text-xs text-muted">Members</dt>
-          <dd className="truncate font-semibold">{othersIn(inv).join(", ")}</dd>
-        </div>
-      </dl>
-      <ClubPortfolio inv={inv} value={value} amount={amount} />
-      <label className="mt-4 block text-sm font-medium" htmlFor="join-amount">
+      <label className="block text-sm font-medium" htmlFor="join-amount">
         How much are you putting in?
       </label>
       <div className={cn("mt-1.5 flex items-center rounded-xl border bg-surface px-3.5", tooMuch ? "border-loss" : "border-border focus-within:border-accent")}>
@@ -475,6 +467,7 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
       </div>
       <p className="mt-1.5 text-xs text-muted">Buys the club&apos;s stocks in the same mix. You have {usd(Math.max(0, cash))}.</p>
       {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
+      <YourMoneyBuys inv={inv} value={value} amount={amount} />
 
       <div className="mt-4 rounded-xl border border-border px-4 py-3">
         <p className="text-sm">

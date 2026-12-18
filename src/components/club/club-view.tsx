@@ -20,6 +20,7 @@ import { BuyingPower, SectionTitle } from "@/components/portfolio/sections";
 import { ClubProposals } from "@/components/proposals/club-proposals";
 import { initialsOf, toneOf } from "@/lib/tones";
 import { cn } from "@/lib/cn";
+import { DESCRIPTION_ID } from "@/components/club/club-preview";
 
 const pill = "inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm font-semibold hover:bg-surface-raised";
 
@@ -51,6 +52,7 @@ export function ClubView({ slug }: { slug: string }) {
   const personOf = (name: string) => people.find((p) => p.name === name);
   const awayOn = hydrated && readSaved(clubSettingsKey(slug))["club.awayMode"] !== "off";
   const minStake = club ? minStakeToVote(slug, club.members.length) : 0;
+  const about = hydrated ? (readSaved(clubSettingsKey(slug))[DESCRIPTION_ID] ?? "").trim() : "";
 
   if (!club || slug === "me")
     return hydrated ? (
@@ -93,6 +95,13 @@ export function ClubView({ slug }: { slug: string }) {
       <div className="mb-10">
         <PriceChart title={club.name} positions={club.holdings} account={club.account} book={slug} />
       </div>
+
+      {about && (
+        <Link href={`/clubs/${slug}/settings#cs-about`} className="-mt-4 mb-10 block rounded-card border border-border bg-surface px-5 py-4 hover:bg-surface-raised/40">
+          <p className="text-sm font-semibold">About</p>
+          <p className="mt-1 text-[15px] whitespace-pre-line">{about}</p>
+        </Link>
+      )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0 space-y-10">
