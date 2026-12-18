@@ -100,6 +100,7 @@ export function ChatView({ c }: { c: Conversation }) {
             )}
             <p className="truncate text-xs text-muted">{club ? c.remote ? <ClubChatTitle slug={c.id} part="members" /> : c.members.join(", ") : "Direct message"}</p>
           </div>
+          {!club && c.remote && <Island name="DeleteChat" props={{ handle: c.id }} />}
           {club && (
             <Link
               href={`/clubs/${c.id}/propose`}

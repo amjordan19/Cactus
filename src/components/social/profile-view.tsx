@@ -235,7 +235,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
                 key={p.id}
                 post={p}
                 href={`/social/post/${p.id}`}
-                actions={<PostActions postId={p.id} href={`/social/post/${p.id}`} likes={p.likes} reposts={p.reposts} replies={p.replies} targets={me ? undefined : targets} canRepost={!me} />}
+                actions={<PostActions postId={p.id} href={`/social/post/${p.id}`} likes={p.likes} reposts={p.reposts} replies={p.replies} targets={me ? undefined : targets} canRepost={!me} canDelete={me} />}
               />
             ))}
           </ul>

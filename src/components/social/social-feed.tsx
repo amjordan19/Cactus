@@ -86,6 +86,7 @@ function PostList({ rows, targets }: { rows: Row[]; targets: Target[] }) {
               replies={r.post.replies}
               targets={r.mine ? undefined : targets}
               canRepost={!r.mine}
+              canDelete={r.mine}
             />
           }
         />

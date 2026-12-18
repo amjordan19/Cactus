@@ -10,12 +10,14 @@ import { Heart, MessageCircle, Repeat2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   addComment,
+  deletePost,
   timeLabel,
   toggleLike,
   toggleRepost,
   useLocalData,
 } from "@/lib/local-store";
 import { SendToChat } from "./send-to-chat";
+import { ConfirmDelete } from "@/components/social/confirm-delete";
 
 type Reply = { author: string; text: string; time: string };
 type Target = { id: string; name: string; kind: "club" | "dm" };
@@ -33,6 +35,7 @@ export function PostActions({
   canRepost = true,
   href,
   expanded = false,
+  canDelete = false,
 }: {
   postId: string;
   likes: number;
@@ -45,6 +48,8 @@ export function PostActions({
   href?: string;
   /** On the post's own page: comments always shown, with the box to add one. */
   expanded?: boolean;
+  /** Your own post: a Delete action at the end of the row. */
+  canDelete?: boolean;
 }) {
   const data = useLocalData();
   const mine = data.comments.filter((c) => c.postId === postId && !c.replyTo);
@@ -105,6 +110,7 @@ export function PostActions({
             <SendToChat postId={postId} targets={targets} />
           </div>
         )}
+        {canDelete && <ConfirmDelete what="post" onDelete={() => deletePost(postId)} className="ml-auto" />}
       </div>
       {open && (
         <div

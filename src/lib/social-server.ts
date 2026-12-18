@@ -303,6 +303,27 @@ async function run(make: () => PromiseLike<{ error: { message: string } | null }
 export const server = {
   addPost: (p: { text: string; stock?: string; sentiment?: Sentiment; news?: NewsItem }) =>
     run(() => supabase().from("posts").insert({ body: p.text, stock: p.stock ?? null, sentiment: p.sentiment ?? null, news: p.news ?? null })),
+  /** Deletes your post for everyone, with its comments, likes and reposts. */
+  deletePost: (postId: string) => {
+    state = { ...state, posts: state.posts.filter((p) => p.id !== postId && p.repost_of !== postId), comments: state.comments.filter((c) => c.post_id !== postId) };
+    emit();
+    return run(() => supabase().from("posts").delete().eq("id", postId).eq("author", state.me!));
+  },
+  /** Deletes your comment, and the replies under it. */
+  deleteComment: (commentId: string) => {
+    const gone = new Set([commentId]);
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const c of state.comments)
+        if (c.reply_to && gone.has(c.reply_to) && !gone.has(c.id)) {
+          gone.add(c.id);
+          grew = true;
+        }
+    }
+    state = { ...state, comments: state.comments.filter((c) => !gone.has(c.id)) };
+    emit();
+    return run(() => supabase().from("comments").delete().eq("id", commentId).eq("author", state.me!));
+  },
   toggleRepost: (postId: string) =>
     run(() => {
       const mine = state.posts.find((p) => p.author === state.me && p.repost_of === postId);
