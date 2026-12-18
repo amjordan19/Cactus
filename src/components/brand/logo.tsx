@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="321 192 358 613"
+      viewBox="311 182 378 633" overflow="visible"
       className={cn("h-6 w-auto", className)}
       aria-hidden="true"
     >
