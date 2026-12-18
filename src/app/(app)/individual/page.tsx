@@ -14,10 +14,10 @@ export default async function IndividualPage() {
   const liveNews = await liveMarketNews();
   return (
     <>
-      <div className="mb-8">
+      <div className="mb-5 sm:mb-8">
         <Island
           name="PriceChart"
-          props={{ title: "Individual", positions: individualHoldings, account: individualAccount, book: "me" }}
+          props={{ title: "Individual", positions: individualHoldings, account: individualAccount, book: "me", fit: true }}
         />
       </div>
       <div className="mb-10">
