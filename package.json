@@ -6,10 +6,10 @@
     "quotes": "node scripts/fetch-quotes.mjs",
     "predev": "node scripts/fetch-quotes.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/fetch-quotes.mjs",
+    "prebuild": "node scripts/check-status-bar.mjs && node scripts/fetch-quotes.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "node scripts/check-status-bar.mjs && eslint",
     "postinstall": "node scripts/fetch-quotes.mjs --if-missing"
   },
   "dependencies": {
