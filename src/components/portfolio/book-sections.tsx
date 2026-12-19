@@ -1,7 +1,8 @@
 "use client";
 
 import { JoinRequests } from "@/components/club/club-forms";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { server } from "@/lib/social-server";
 import Link from "next/link";
 import { Plus, Search, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -66,6 +67,12 @@ export function ClubTiles() {
 /** Every club you're in, on the Clubs page. */
 export function ClubList() {
   const { clubs, left } = useBooks();
+  // Real accounts see only real clubs, so the sample note is for the preview.
+  const sample = useSyncExternalStore(
+    () => () => {},
+    () => !server.live(),
+    () => false,
+  );
   return (
     <>
       <JoinRequests className="mb-8" />
@@ -89,6 +96,7 @@ export function ClubList() {
           </Link>
         </p>
       )}
+      {sample && <p className="mt-6 text-xs text-subtle">Sample clubs and data.</p>}
     </>
   );
 }

@@ -66,10 +66,11 @@ export function ChatLive({ convId, members, clubName, remote }: { convId: string
           if (m.kind === "trade")
             return (
               <li key={m.id} className="flex justify-center py-1.5">
-                <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-raised px-3 py-1 text-xs text-muted">
+                <span className="inline-flex max-w-full items-center gap-1.5 rounded-2xl bg-surface-raised px-3 py-1 text-xs text-muted">
                   <ArrowLeftRight className="size-3.5 shrink-0" />
-                  <span className="truncate"><Clean text={m.body} /></span>
-                  <span className="text-subtle">· {time}</span>
+                  <span className="min-w-0">
+                    <Clean text={m.body} /> <span className="whitespace-nowrap text-subtle">· {time}</span>
+                  </span>
                 </span>
               </li>
             );
@@ -101,7 +102,7 @@ export function ChatLive({ convId, members, clubName, remote }: { convId: string
     const dm = dmWith(chats, convId);
     if (!dm?.messages.length) return null;
     return (
-      <ul className="mx-auto w-full max-w-3xl px-4 pb-4 sm:px-6">
+      <ul data-live-msgs className="mx-auto w-full max-w-3xl px-4 pb-4 sm:px-6">
         {dm.messages.map((m, i) => {
           const body = (
             <>
