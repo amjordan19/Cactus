@@ -1,6 +1,8 @@
 "use client";
 
-import { ChevronDown, ChevronLeft, Globe, Lock, Users } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, Globe, Lock, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { inviteValue, joinRule, minStakeToVote, priceOf } from "@/lib/books";
 import { StockLogo } from "@/components/stocks/stock-logo";
@@ -145,6 +147,74 @@ function AllTime({ inv, holdings, stocks, cash, min }: { inv: SampleInvite; hold
   );
 }
 
+type Col = "name" | "worth" | "mix";
+
+type Sort = { col: Col; desc: boolean };
+
+function Head({ col, label, sort, onTap, className }: { col: Col; label: string; sort: Sort; onTap: (c: Col) => void; className?: string }) {
+  const on = sort.col === col;
+  const Arrow = sort.desc ? ArrowDown : ArrowUp;
+  return (
+    <button
+      type="button"
+      onClick={() => onTap(col)}
+      aria-label={`Sort by ${label}`}
+      className={cn("flex items-center gap-0.5 text-xs font-semibold whitespace-nowrap", on ? "text-foreground" : "text-muted hover:text-foreground", className)}
+    >
+      {label}
+      {on && <Arrow className="size-3" />}
+    </button>
+  );
+}
+
+/**
+ * The club's stocks as columns, like the stock lists in Search. Tap a
+ * column's title to sort by it; tap it again to flip the order.
+ */
+function HoldingsTable({ rows }: { rows: { symbol: string; shares: number; worth: number }[] }) {
+  const [sort, setSort] = useState<Sort>({ col: "mix", desc: true });
+  const total = rows.reduce((v, r) => v + r.worth, 0);
+  const list = rows.map((r) => ({ ...r, mix: total > 0 ? r.worth / total : 0 }));
+  const key = (r: (typeof list)[number]) => (sort.col === "worth" ? r.worth : r.mix);
+  const sorted = [...list].sort((a, b) => {
+    if (sort.col === "name") return sort.desc ? b.symbol.localeCompare(a.symbol) : a.symbol.localeCompare(b.symbol);
+    const d = key(a) - key(b);
+    return sort.desc ? -d : d;
+  });
+  // First tap: names A–Z, numbers biggest first. Next tap flips it.
+  const tap = (col: Col) => setSort((s) => (s.col === col ? { col, desc: !s.desc } : { col, desc: col !== "name" }));
+  const grid = "grid-cols-[minmax(0,1fr)_92px_76px] sm:grid-cols-[minmax(0,1fr)_120px_90px]";
+  if (!rows.length) return <p className="rounded-card border border-dashed border-border px-4 py-5 text-center text-sm text-muted">No stocks yet.</p>;
+  return (
+    <div className="overflow-hidden rounded-card border border-border bg-surface">
+      <div className={cn("grid items-center gap-1.5 border-b border-border bg-surface-raised/40 px-3.5 py-2.5 sm:px-4", grid)}>
+        <Head col="name" label="Stock" sort={sort} onTap={tap} />
+        <Head col="worth" label="Value" sort={sort} onTap={tap} className="justify-end" />
+        <Head col="mix" label="% of stocks" sort={sort} onTap={tap} className="justify-end" />
+      </div>
+      <ul className="divide-y divide-border">
+        {sorted.map((r) => {
+          return (
+            <li key={r.symbol}>
+              <Link href={`/stocks/${r.symbol}`} className={cn("grid items-center gap-1.5 px-3.5 py-2.5 transition-colors hover:bg-surface-raised/60 sm:px-4", grid)}>
+                <span className="flex min-w-0 items-center gap-2">
+                  <StockLogo symbol={r.symbol} className="size-7 shrink-0 sm:size-8" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">{r.symbol}</span>
+                    <span className="tabular block truncate text-xs text-muted">{+r.shares.toFixed(4)} shares</span>
+                  </span>
+                </span>
+                <span className="tabular text-right text-[13px] text-muted sm:text-sm">{usd(r.worth)}</span>
+                <span className="tabular text-right text-sm font-semibold">{pct(r.mix)}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function Section({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
   return (
     <section>
@@ -176,8 +246,6 @@ export function ClubPreview({
   const members = othersIn(inv);
   const rule = joinRule(inv.slug, members.length);
   const { rows, cash } = holdingsOf(inv, value);
-  const invested = rows.reduce((v, r) => v + r.worth, 0);
-  const part = (x: number) => (invested > 0 ? x / invested : 0);
   const about = (settings[DESCRIPTION_ID] ?? "").trim() || inv.blurb;
   const privacy = settings["club.visibility"] ?? "public-request";
   const min = minStakeToVote(inv.slug, members.length + 1);
@@ -212,21 +280,7 @@ export function ClubPreview({
 
       <div className="mt-6 space-y-6">
         <Section title="Holdings">
-          <ul className="divide-y divide-border rounded-card border border-border bg-surface">
-            {rows.map((r) => (
-              <li key={r.symbol} className="flex items-center gap-3 px-4 py-2.5">
-                <StockLogo symbol={r.symbol} className="size-8 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">{r.symbol}</p>
-                  <p className="tabular text-xs text-muted">{+r.shares.toFixed(4)} shares</p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="tabular text-sm font-medium">{usd(r.worth)}</p>
-                  <p className="tabular text-xs text-muted">{pct(part(r.worth))}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <HoldingsTable rows={rows} />
         </Section>
 
         <Section title="Members">
