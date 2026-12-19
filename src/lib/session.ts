@@ -21,6 +21,8 @@ export type Session = {
   /** Account id and @handle (server accounts only). */
   id?: string;
   handle?: string;
+  /** Private profile: others can't see your followers, following or clubs. */
+  private?: boolean;
 };
 
 const KEY = "cactus.session.v1";
@@ -90,10 +92,11 @@ export async function updateSession(patch: Partial<Session>): Promise<string | n
   const s = read();
   if (!s) return null;
   if (backendOn && s.id) {
-    const row: Record<string, string | null> = {};
+    const row: Record<string, string | boolean | null> = {};
     if ("name" in patch) row.name = patch.name ?? s.name;
     if ("photo" in patch) row.avatar = patch.photo ?? null;
     if ("handle" in patch && patch.handle) row.handle = patch.handle;
+    if ("private" in patch) row.private = !!patch.private;
     if (Object.keys(row).length) {
       const { error } = await supabase().from("profiles").update(row).eq("id", s.id);
       if (error) return error.message;
@@ -132,8 +135,9 @@ export async function refreshProfile() {
   // With two-factor on, you're only signed in here once the code is checked.
   const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") return clearSession();
-  const [{ data: profile }, { data: factors }] = await Promise.all([
-    sb.from("profiles").select("handle, name, avatar").eq("id", user.id).maybeSingle(),
+  const { readProfiles } = await import("./social-server");
+  const [profile, { data: factors }] = await Promise.all([
+    readProfiles<{ handle: string; name: string; avatar: string | null; private?: boolean }>((cols) => sb.from("profiles").select(cols).eq("id", user.id).maybeSingle()),
     sb.auth.mfa.listFactors(),
   ]);
   const prev = read();
@@ -145,6 +149,7 @@ export async function refreshProfile() {
     name: profile?.name ?? user.user_metadata?.name ?? user.email?.split("@")[0] ?? "You",
     handle: profile?.handle ?? undefined,
     photo: profile?.avatar ?? undefined,
+    private: profile?.private ?? false,
     twoFactor: (factors?.totp ?? []).some((f) => f.status === "verified"),
   });
   // Server facts that the device data needs (e.g. the redeemed code).
