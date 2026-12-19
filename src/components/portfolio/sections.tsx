@@ -34,14 +34,21 @@ export function SectionTitle({
 }
 
 export function Spark({
-  values,
+  values: raw,
   up,
   className,
+  fill = false,
 }: {
   values: number[];
   up: boolean;
   className?: string;
+  /** Fill the parent box (which sets the size) instead of the default 64x24. */
+  fill?: boolean;
 }) {
+  // Short or broken data (a club made a minute ago) still draws a flat line
+  // across the box, never NaN coordinates.
+  const finite = raw.filter(Number.isFinite);
+  const values = finite.length >= 2 ? finite : [finite[0] ?? 0, finite[0] ?? 0];
   const lo = Math.min(...values);
   const hi = Math.max(...values);
   // Never stretch a few cents (or rounding) to full height: the line spans at
@@ -59,7 +66,7 @@ export function Spark({
     <svg
       viewBox="0 0 64 24"
       preserveAspectRatio="none"
-      className={cn("h-6 w-16 shrink-0", className)}
+      className={cn(fill ? "block size-full" : "h-6 w-16 shrink-0", className)}
       aria-hidden="true"
     >
       <path

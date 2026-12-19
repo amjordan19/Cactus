@@ -48,7 +48,7 @@ export function BookActivity({ book, title }: { book: string; title?: string }) 
 export function ClubTiles() {
   const { clubs } = useBooks();
   return (
-    <div className="-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+    <div className="-mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] sm:overflow-visible sm:px-0">
       {clubs.map((c) => (
         <ClubTile key={c.slug} club={c} />
       ))}
