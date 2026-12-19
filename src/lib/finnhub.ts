@@ -2,21 +2,46 @@ import { cacheLife } from "next/cache";
 import type { NewsItem } from "./sample-news";
 import { tagStory } from "./news-tags";
 import { inSnapshot, liveQuotes } from "./sample-market";
+import { findInCatalog } from "./catalog";
 
 /**
  * Live market data from Finnhub, called only on the server so the key never
  * reaches the browser. Set FINNHUB_API_KEY in .env.local. Every function
  * returns null when there is no key or the request fails, and callers fall
  * back to sample data.
+ *
+ * The app reaches this file only through ./market-data, so moving to another
+ * provider (e.g. Tiingo) means writing the same functions there.
  */
 const BASE = process.env.FINNHUB_BASE_URL ?? "https://finnhub.io/api/v1";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Free keys allow 60 calls a minute. Calls past 50 in the last minute wait
+ * for a slot (up to 6 seconds) and otherwise give up, so a burst (a long
+ * search list, many logos) never locks the key out.
+ */
+const PER_MINUTE = 50;
+const recent: number[] = [];
+async function slot() {
+  for (let waited = 0; ; waited += 500) {
+    const now = Date.now();
+    while (recent.length && recent[0] < now - 60_000) recent.shift();
+    if (recent.length < PER_MINUTE) {
+      recent.push(now);
+      return true;
+    }
+    if (waited >= 6000) return false;
+    await sleep(500);
+  }
+}
+
 async function get<T>(path: string, params: Record<string, string>, attempt = 0): Promise<T | null> {
   const key = process.env.FINNHUB_API_KEY;
   // FINNHUB_PROXY_AUTH=1: a network proxy adds the key header (cloud builds).
   if (!key && process.env.FINNHUB_PROXY_AUTH !== "1") return null;
+  if (!(await slot())) return null;
   try {
     const qs = new URLSearchParams(params);
     const res = await fetch(`${BASE}${path}?${qs}`, {
@@ -37,9 +62,29 @@ async function get<T>(path: string, params: Record<string, string>, attempt = 0)
 
 type RawNews = { id: number; headline: string; source: string; datetime: number; url: string; related?: string; summary?: string };
 
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * True when a story names a ticker the tagger doesn't know (anything outside
+ * the app's lists): as $SOFI, (SOFI), NASDAQ: SOFI, SOFI on its own (3+
+ * letters), or the company's name without "Inc." and the like.
+ */
+function namesTicker(text: string, symbol: string, name?: string) {
+  const sym = escRe(symbol);
+  if (new RegExp(`\\$${sym}\\b|\\(${sym}\\)|:\\s*${sym}\\b`).test(text)) return true;
+  if (symbol.length >= 3 && new RegExp(`(?<![\\w$&.-])${sym}(?![\\w&-])`).test(text)) return true;
+  const short = name
+    ?.replace(/,?\s+(Inc\.?|Corp\.?|Corporation|Company|Co\.?|Holdings|Group|plc|Ltd\.?|N\.?V\.?|S\.?A\.?|Class [A-C])$/i, "")
+    .replace(/,?\s+(Inc\.?|Corp\.?|Holdings|Technologies)$/i, "")
+    .trim();
+  return !!short && short.length >= 4 && new RegExp(`(?<![\\w&-])${escRe(short)}(?![\\w&-])`, "i").test(text);
+}
+
 /** A story tagged only with the stocks it names; `about` goes first when named. */
-const toNews = (n: RawNews, about?: string): NewsItem => {
+const toNews = (n: RawNews, about?: string, aboutName?: string): NewsItem => {
   let symbols = tagStory(n.headline, n.summary);
+  if (about && !symbols.includes(about) && namesTicker(`${n.headline} ${n.summary ?? ""}`, about, aboutName))
+    symbols = [about, ...symbols].slice(0, 2);
   if (about && symbols.includes(about)) symbols = [about, ...symbols.filter((x) => x !== about)];
   return {
     id: `fh-${n.id}`,
@@ -95,12 +140,15 @@ async function companyNews(symbol: string): Promise<LiveNews | null> {
   cacheLife("minutes");
   const to = new Date();
   const from = new Date(to.getTime() - 7 * 86400000);
-  const raw = await get<RawNews[]>("/company-news", { symbol, from: ymd(from), to: ymd(to) });
+  const [raw, profile] = await Promise.all([
+    get<RawNews[]>("/company-news", { symbol, from: ymd(from), to: ymd(to) }),
+    liveProfile(symbol),
+  ]);
   if (!Array.isArray(raw) || !raw.length) return null;
   // Only stories that actually name the stock (Finnhub's list includes many that don't).
   const items = raw
     .filter((n) => n.headline)
-    .map((n) => toNews(n, symbol))
+    .map((n) => toNews(n, symbol, profile?.name))
     .filter((n) => n.symbols?.includes(symbol));
   return { items, at: to.getTime() };
 }
@@ -120,24 +168,38 @@ export async function liveNewsFor(symbols: string[], limit = 6): Promise<LiveNew
 
 export type Quote = { at: number; price: number; change: number; changePct: number; open: number; high: number; low: number; prevClose: number };
 
+/** The price saved at build time (scripts/fetch-quotes.mjs), if any. */
+function snapshotQuote(symbol: string): Quote | null {
+  const snap = inSnapshot(symbol) ? liveQuotes[symbol] : undefined;
+  if (!snap) return null;
+  return {
+    at: snap.t,
+    price: snap.price,
+    change: snap.price - snap.prevClose,
+    changePct: ((snap.price - snap.prevClose) / snap.prevClose) * 100,
+    open: snap.open,
+    high: snap.high,
+    low: snap.low,
+    prevClose: snap.prevClose,
+  };
+}
+
 /**
- * Latest price for a symbol. Stocks in the catalog use the saved snapshot
- * (the same prices the charts use); any other ticker is fetched.
+ * Latest price for any ticker, at most a minute old. Falls back to the price
+ * saved at build time when Finnhub can't be reached.
  */
 export async function liveQuote(symbol: string): Promise<Quote | null> {
-  const snap = inSnapshot(symbol) ? liveQuotes[symbol] : undefined;
-  if (snap)
-    return {
-      at: snap.t,
-      price: snap.price,
-      change: snap.price - snap.prevClose,
-      changePct: ((snap.price - snap.prevClose) / snap.prevClose) * 100,
-      open: snap.open,
-      high: snap.high,
-      low: snap.low,
-      prevClose: snap.prevClose,
-    };
-  return fetchQuote(symbol);
+  return (await fetchQuote(symbol)) ?? snapshotQuote(symbol);
+}
+
+/** Latest prices for several tickers (one call each, cached a minute). */
+export async function liveQuotesFor(symbols: string[]): Promise<Record<string, Quote>> {
+  const got = await Promise.all(symbols.map((s) => liveQuote(s)));
+  const out: Record<string, Quote> = {};
+  symbols.forEach((s, i) => {
+    if (got[i]) out[s] = got[i]!;
+  });
+  return out;
 }
 
 async function fetchQuote(symbol: string): Promise<Quote | null> {
@@ -148,24 +210,132 @@ async function fetchQuote(symbol: string): Promise<Quote | null> {
   return { at: q.t ? q.t * 1000 : Date.now(), price: q.c, change: q.d, changePct: q.dp, open: q.o, high: q.h, low: q.l, prevClose: q.pc };
 }
 
-export type Profile = { name: string; industry?: string; marketCap?: number; exchange?: string; weburl?: string };
+export type Profile = { name: string; industry?: string; marketCap?: number; exchange?: string; weburl?: string; logo?: string };
 
-/** Company facts for a ticker outside the sample set. */
+/** Company facts (name, industry, size, logo). Funds mostly have none. */
 export async function liveProfile(symbol: string): Promise<Profile | null> {
   "use cache";
-  cacheLife("hours");
-  const p = await get<{ name?: string; finnhubIndustry?: string; marketCapitalization?: number; exchange?: string; weburl?: string }>(
+  cacheLife("days");
+  const p = await get<{ name?: string; finnhubIndustry?: string; marketCapitalization?: number; exchange?: string; weburl?: string; logo?: string }>(
     "/stock/profile2",
     { symbol },
   );
   if (!p?.name) return null;
-  return { name: p.name, industry: p.finnhubIndustry, marketCap: p.marketCapitalization ? p.marketCapitalization * 1e6 : undefined, exchange: p.exchange, weburl: p.weburl };
+  return {
+    name: p.name,
+    industry: p.finnhubIndustry || undefined,
+    marketCap: p.marketCapitalization ? p.marketCapitalization * 1e6 : undefined,
+    exchange: p.exchange,
+    weburl: p.weburl,
+    logo: p.logo || undefined,
+  };
+}
+
+export type Metrics = {
+  high52?: number;
+  low52?: number;
+  pe?: number;
+  beta?: number;
+  /** Percent. */
+  divYield?: number;
+  /** Shares a day, last 10 days. */
+  avgVolume?: number;
+  marketCap?: number;
+};
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+/** Standard stats (52-week range, P/E, beta, dividend, volume). */
+export async function liveMetrics(symbol: string): Promise<Metrics | null> {
+  "use cache";
+  cacheLife("hours");
+  const r = await get<{ metric?: Record<string, unknown> }>("/stock/metric", { symbol, metric: "all" });
+  const m = r?.metric;
+  if (!m || !Object.keys(m).length) return null;
+  const vol = num(m["10DayAverageTradingVolume"]) ?? num(m["3MonthAverageTradingVolume"]);
+  const cap = num(m.marketCapitalization);
+  return {
+    high52: num(m["52WeekHigh"]),
+    low52: num(m["52WeekLow"]),
+    pe: num(m.peTTM) ?? num(m.peBasicExclExtraTTM),
+    beta: num(m.beta),
+    divYield: num(m.currentDividendYieldTTM) ?? num(m.dividendYieldIndicatedAnnual),
+    avgVolume: vol != null ? vol * 1e6 : undefined,
+    marketCap: cap ? cap * 1e6 : undefined,
+  };
 }
 
 export type SearchHit = { symbol: string; name: string };
 
-/** Ticker or company name lookup (US stocks and funds). */
+/** Every US stock and fund, as [ticker, name, is a fund]: one call, kept a day. */
+type Listing = [string, string, boolean];
+const listedTypes = new Set(["Common Stock", "ETP", "ADR", "REIT"]);
+
+/** The full US list (about 11,000 tickers), or null while Finnhub can't be reached. */
+async function usListing(): Promise<Listing[] | null> {
+  "use cache";
+  const raw = await get<{ symbol: string; description: string; type: string; mic: string }[]>("/stock/symbol", { exchange: "US" });
+  if (!Array.isArray(raw) || !raw.length) {
+    // Try again soon, not tomorrow.
+    cacheLife("minutes");
+    return null;
+  }
+  cacheLife("days");
+  // Exchange-listed only (NYSE, Nasdaq, Cboe and the like), not
+  // over-the-counter shares, which trade thinly and are easy to push around.
+  return raw
+    .filter((x) => listedTypes.has(x.type) && x.mic !== "OOTC" && /^[A-Z]{1,5}$/.test(x.symbol))
+    .map((x): Listing => [x.symbol, x.description, x.type === "ETP"]);
+}
+
+/** "COCA-COLA CO/THE" -> "Coca-Cola Co" (the list is in capitals, with share-class tails). */
+const titleCase = (name: string) => {
+  let s = name;
+  for (let i = 0; i < 2; i++) s = s.replace(/\s*[-/]\s*(THE|CLASS [A-Z]|CL [A-Z]|[A-Z]|UNSP ADR|SPON ADR|SP ADR|ADR|REG)$/, "");
+  return /[a-z]/.test(s)
+    ? s
+    : s
+        .toLowerCase()
+        .replace(/(^|[\s\-/(&.])([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase())
+        .replace(/\b(Etf|Adr|Reit|Spdr|Usd|Us|Ii|Iii|Ai|Nv|Sa|Ag|Se|Plc)\b/g, (w) => w.toUpperCase());
+};
+
+/**
+ * Ticker or company name lookup across every US stock and fund: exact ticker
+ * first, then tickers starting with the text, then names with a word
+ * starting with it. Uses Finnhub's search when the list isn't loaded.
+ */
 export async function liveSearch(q: string): Promise<SearchHit[] | null> {
+  const rows = await usListing();
+  if (!rows) return finnhubSearch(q);
+  const up = q.toUpperCase().trim();
+  const words = up.split(/\s+/).filter(Boolean);
+  const exact: Listing[] = [];
+  const prefix: Listing[] = [];
+  const named: Listing[] = [];
+  for (const r of rows) {
+    if (r[0] === up) exact.push(r);
+    else if (r[0].startsWith(up)) prefix.push(r);
+    else if (words.every((w) => r[1].startsWith(w) || r[1].includes(` ${w}`))) named.push(r);
+  }
+  // Stocks in the app's own lists first, then shorter tickers and names:
+  // they're usually the well-known ones.
+  const inApp = (r: Listing) => (findInCatalog(r[0]) ? 0 : 1);
+  prefix.sort((a, b) => inApp(a) - inApp(b) || a[0].length - b[0].length || a[0].localeCompare(b[0]));
+  named.sort((a, b) => inApp(a) - inApp(b) || a[1].length - b[1].length);
+  return [...exact, ...prefix, ...named].slice(0, 12).map(([symbol, name]) => ({ symbol, name: findInCatalog(symbol)?.name ?? titleCase(name) }));
+}
+
+/** A ticker's name and whether it's a fund, from the full list. */
+export async function listed(symbol: string): Promise<{ name: string; fund: boolean } | null> {
+  "use cache";
+  cacheLife("days");
+  const rows = await usListing();
+  const r = rows?.find((x) => x[0] === symbol);
+  return r ? { name: findInCatalog(symbol)?.name ?? titleCase(r[1]), fund: r[2] } : null;
+}
+
+async function finnhubSearch(q: string): Promise<SearchHit[] | null> {
   "use cache";
   cacheLife("hours");
   const r = await get<{ result?: { symbol: string; description: string; type: string }[] }>("/search", { q, exchange: "US" });

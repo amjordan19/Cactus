@@ -28,16 +28,24 @@ export function registerQuote(symbol: string, q: LiveQuote) {
   for (const k of [...symbolCache.keys()]) if (k.startsWith(`${symbol}:`)) symbolCache.delete(k);
 }
 
-/** "Prices as of 4:00 PM ET", or null when prices are sample. */
-export const pricesAsOf = live.quotes?.SPY
-  ? `Prices as of ${new Date(live.quotes.SPY.t).toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "America/New_York",
-    })} ET`
-  : null;
+/** "Prices as of Dec 18, 4:00 PM ET" for a quote time. */
+export const asOfLabel = (t: number) =>
+  `Prices as of ${new Date(t).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/New_York",
+  })} ET`;
+
+/** When the saved prices are from, or null when prices are sample. */
+export const pricesAsOf = live.quotes?.SPY ? asOfLabel(live.quotes.SPY.t) : null;
+
+/** The newest real price time among these tickers, as a label. */
+export function asOfFor(symbols: string[]) {
+  const t = Math.max(0, ...symbols.map((s) => liveQuotes[s]?.t ?? 0));
+  return t ? asOfLabel(t) : pricesAsOf;
+}
 export type Timeframe = "1D" | "1W" | "1M" | "3M" | "YTD" | "1Y" | "5Y";
 export const timeframes: Timeframe[] = ["1D", "1W", "1M", "3M", "YTD", "1Y", "5Y"];
 

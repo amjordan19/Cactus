@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { useBooks } from "@/lib/books";
 import { toggleWatch, useLocalData } from "@/lib/local-store";
 import { boardRow } from "@/lib/market-board";
+import { useLivePrices, usePriceVersion } from "@/lib/live-prices";
 import { HoldingsList } from "./holdings-list";
 import { ActivityList, SectionTitle, Watchlist } from "./sections";
 import { ClubCard, ClubTile } from "./club-cards";
@@ -112,6 +113,7 @@ export function ClubActions() {
 
 /** Your watchlist. Add stocks with the star on a stock page; Edit to remove. */
 export function WatchlistLive({ live }: { live?: string }) {
+  usePriceVersion();
   const saved = useLocalData().watchlist;
   const [editing, setEditing] = useState(false);
   const list = saved ?? [];
@@ -170,4 +172,19 @@ export function WatchlistLive({ live }: { live?: string }) {
       </p>
     </div>
   );
+}
+
+/**
+ * Keeps the prices of everything you hold (yourself and your clubs) and
+ * watch up to date while the app is open. Renders nothing.
+ */
+export function LivePrices() {
+  const books = useBooks();
+  const watch = useLocalData().watchlist ?? [];
+  useLivePrices([
+    ...books.me.holdings.map((h) => h.symbol),
+    ...books.clubs.flatMap((c) => c.holdings.map((h) => h.symbol)),
+    ...watch.map((w) => w.symbol),
+  ]);
+  return null;
 }

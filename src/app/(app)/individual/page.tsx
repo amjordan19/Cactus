@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Island } from "@/components/islands/island";
 import { SectionTitle } from "@/components/portfolio/sections";
 import { NewsList } from "@/components/news/news-list";
-import { liveMarketNews, updatedLabel } from "@/lib/finnhub";
+import { liveMarketNews, updatedLabel } from "@/lib/market-data";
 import { individualHoldings } from "@/lib/holdings";
 import { pricesAsOf } from "@/lib/sample-market";
 import { individualAccount } from "@/lib/sample-portfolio";

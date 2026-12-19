@@ -1,4 +1,4 @@
-import { liveSearch } from "@/lib/finnhub";
+import { liveSearch } from "@/lib/market-data";
 
 /** Ticker / company lookup for the Search page. The key stays on the server. */
 export async function GET(req: Request) {

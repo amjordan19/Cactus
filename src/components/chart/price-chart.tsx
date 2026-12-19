@@ -6,7 +6,8 @@ import { attachScrub } from "@/lib/chart-gesture";
 import { cn } from "@/lib/cn";
 import { CHART_H, CHART_W, buildChart, readout } from "@/lib/chart-model";
 import { useBooks } from "@/lib/books";
-import { pricesAsOf, registerQuote, timeframes, type Account, type LiveQuote, type Position, type Timeframe } from "@/lib/sample-market";
+import { usePriceVersion } from "@/lib/live-prices";
+import { asOfFor, liveQuotes, pricesAsOf, registerQuote, timeframes, type Account, type LiveQuote, type Position, type Timeframe } from "@/lib/sample-market";
 
 /**
  * The centerpiece, in the style of modern trading apps: a big price, an open
@@ -45,14 +46,16 @@ export function PriceChart({
   const live = book ? books.get(book) : undefined;
   const account = live?.account ?? givenAccount;
   // Before anything reads the series for these tickers.
-  for (const [sym, q] of Object.entries(quotes ?? {})) registerQuote(sym, q);
+  // A newer price fetched in the browser since the page loaded wins.
+  for (const [sym, q] of Object.entries(quotes ?? {})) if (!(liveQuotes[sym]?.t > q.t)) registerQuote(sym, q);
   const [tf, setTf] = useState<Timeframe>("1D");
   const [hover, setHover] = useState<number | null>(null);
   const gradId = useId();
 
   const accountKey = JSON.stringify(account ?? null);
+  const prices = usePriceVersion();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const m = useMemo(() => buildChart(tf, positions, account), [tf, positions, accountKey]);
+  const m = useMemo(() => buildChart(tf, positions, account), [tf, positions, accountKey, prices]);
   const r = readout(m, hover);
 
   const plotRef = useRef<HTMLDivElement>(null);
@@ -119,7 +122,7 @@ export function PriceChart({
             {r.label}
           </span>
         </div>
-        <p className="mt-2 truncate text-xs text-subtle">{pricesAsOf ?? "Sample data"}</p>
+        <p className="mt-2 truncate text-xs text-subtle">{asOfFor([...positions.map((p) => p.symbol), ...(account?.trades.map((t) => t.symbol) ?? [])]) ?? pricesAsOf ?? "Sample data"}</p>
       </div>
 
       {/* Plot: just the line. The time of the scrubbed point floats above it. */}
