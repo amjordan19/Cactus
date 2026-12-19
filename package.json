@@ -6,10 +6,11 @@
     "quotes": "node scripts/fetch-quotes.mjs",
     "predev": "node scripts/fetch-quotes.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/check-status-bar.mjs && node scripts/fetch-quotes.mjs",
+    "prebuild": "node scripts/check-status-bar.mjs && node scripts/check-club-tiles.mjs && node scripts/fetch-quotes.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "node scripts/check-status-bar.mjs && eslint",
+    "lint": "node scripts/check-status-bar.mjs && node scripts/check-club-tiles.mjs && eslint",
+    "check:layout": "node scripts/check-club-tiles-layout.mjs",
     "postinstall": "node scripts/fetch-quotes.mjs --if-missing"
   },
   "dependencies": {
