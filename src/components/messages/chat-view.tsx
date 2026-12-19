@@ -112,7 +112,8 @@ export function ChatView({ c }: { c: Conversation }) {
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain">
-        <div>
+        {/* Once real messages load, the "Say hi" prompt goes away. */}
+        <div className="[&:has([data-live-msgs])_[data-say-hi]]:hidden">
           {!c.items.length && !club && (
             <div className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-10 pb-4 text-center">
               <Link href={`/people/${c.id}`} aria-label={`${c.name}'s profile`} className={cn("flex size-16 items-center justify-center rounded-full text-xl font-semibold", toneOf(c.name))}>{initialsOf(c.name)}</Link>
@@ -120,7 +121,7 @@ export function ChatView({ c }: { c: Conversation }) {
               <Link href={`/people/${c.id}`} className="text-sm text-muted hover:underline">
                 @{c.id} · View profile
               </Link>
-              <p className="mt-4 max-w-xs text-xs text-subtle">
+              <p data-say-hi={c.remote ? "" : undefined} className="mt-4 max-w-xs text-xs text-subtle">
                 {c.remote ? "Say hi." : "Sample person. They can't reply."}
               </p>
             </div>
