@@ -9,6 +9,7 @@ import { conversations, majority, sampleVotes } from "./sample-chats";
 import { getSymbolSeries, inSnapshot, instruments, liveQuotes, registerQuote, type Account, type Trade } from "./sample-market";
 import { clubs as sampleClubs, individualAccount, individualActivity, type ActivityItem, type TotalPart } from "./sample-portfolio";
 import { useNow } from "./vote-sim";
+import { usePriceVersion } from "./live-prices";
 
 /**
  * The books of every account you can see: your own and each club. Each is the
@@ -338,7 +339,10 @@ export type Books = ReturnType<typeof computeBooks> & { get: (slug: string) => B
 export function useBooks(): Books {
   const data = useLocalData();
   const now = useNow();
-  const books = useMemo(() => computeBooks(data, now), [data, now]);
+  // New prices from the server re-value everything.
+  const prices = usePriceVersion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const books = useMemo(() => computeBooks(data, now), [data, now, prices]);
   const fresh = books.passedIds.filter((id) => !data.executed[id]).join(",");
   useEffect(() => {
     if (fresh) markExecuted(fresh.split(","));
