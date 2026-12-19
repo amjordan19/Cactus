@@ -415,7 +415,7 @@ function PublicClubs({ onPick }: { onPick: (code: string) => void }) {
   );
 }
 
-const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
+const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
 
 /** A club's all-time return, "+3.9%" over "all time"; nothing while it isn't known. */
 function AllTime({ ratio }: { ratio: number | null }) {
@@ -425,7 +425,7 @@ function AllTime({ ratio }: { ratio: number | null }) {
     <span className="shrink-0 text-right">
       <span className={cn("tabular block text-sm font-semibold", up ? "text-gain" : "text-loss")}>
         {up ? "+" : "−"}
-        {(Math.abs(ratio) * 100).toFixed(1)}%
+        {(Math.abs(ratio) * 100).toFixed(2)}%
       </span>
       <span className="block text-[11px] text-muted">all time</span>
     </span>

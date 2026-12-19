@@ -15,7 +15,7 @@ import { buildChart } from "@/lib/chart-model";
 import type { Account, Timeframe } from "@/lib/sample-market";
 
 const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
-const pct = (x: number) => `${(x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0)}%`;
+const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
 
 /** The club's own description, kept with its rules. */
 export const DESCRIPTION_ID = "club.description";
@@ -53,7 +53,7 @@ export function allTimeOf(inv: SampleInvite) {
 }
 
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${usd(Math.abs(x))}`;
-const signedPct = (x: number) => `${x >= 0 ? "+" : "−"}${(Math.abs(x) * 100).toFixed(1)}%`;
+const signedPct = (x: number) => `${x >= 0 ? "+" : "−"}${(Math.abs(x) * 100).toFixed(2)}%`;
 
 /** "+$1,234.00 (+3.9%)": the all-time change, or nothing while it isn't known. */
 export function allTimeLabel(gain: number | null, ratio: number | null) {
