@@ -187,6 +187,8 @@ function pricesFor(clubId: string | null, extra: string[] = []) {
 /* ------------------------------------------------------------------------ */
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
+/** How long a turned-down join request stays on screen before it goes away. */
+const DECLINED_SHOWN_MS = 86_400_000;
 const dollars = (c: number | null | undefined) => (c ?? 0) / 100;
 const firstName = (s: MoneyState, id: string) => (id === s.me ? "You" : (s.people[id]?.name ?? "Someone").split(" ")[0]);
 
@@ -298,9 +300,11 @@ export function moneyOf(s: MoneyState) {
       return c && out ? [{ slug: c.slug, name: c.name, paidIn: dollars(m.paid_in_cents), joinedAt: ms(m.joined_at), amount: -dollars(out.amount_cents), at: ms(out.at) }] : [];
     });
 
-  // Your requests to join clubs you're not in yet.
+  // Your requests to join clubs you're not in yet. A turned-down one shows
+  // for a day, then goes away on its own.
+  const shownSince = Date.now() - DECLINED_SHOWN_MS;
   const joinRequests: JoinRequest[] = s.proposals
-    .filter((p) => p.kind === "join" && p.proposer === me && (p.status === "open" || p.status === "failed"))
+    .filter((p) => p.kind === "join" && p.proposer === me && (p.status === "open" || (p.status === "failed" && ms(p.decided_at ?? p.closes_at) > shownSince)))
     .map((p) => {
       const c = s.clubs.find((x) => x.id === p.club_id);
       return {

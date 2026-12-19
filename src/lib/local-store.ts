@@ -488,6 +488,14 @@ export async function redeemCode(code: string): Promise<"ok" | "used" | "invalid
   return "ok";
 }
 
+/** Adds turned-down join requests dismissed on another device. */
+export function mergeDismissed(ids: string[]) {
+  const d = read();
+  const have = new Set(d.dismissed ?? []);
+  if (ids.every((id) => have.has(id))) return;
+  write({ ...d, dismissed: [...new Set([...(d.dismissed ?? []), ...ids])].slice(-50) });
+}
+
 /** Records when the server says this account redeemed its code. */
 export function setRedeemedAt(at: number | undefined) {
   const d = read();
@@ -509,7 +517,11 @@ export function cancelJoin(id: string) {
     const r = moneyRequests().find((x) => x.id === id);
     if (r?.server?.state === "declined") {
       const d = read();
-      return write({ ...d, dismissed: [...(d.dismissed ?? []), id] });
+      const dismissed = [...new Set([...(d.dismissed ?? []), id])].slice(-50);
+      write({ ...d, dismissed });
+      // Saved on the account too, so it stays dismissed on every device.
+      void import("./server-sync").then((s) => s.saveDismissed(dismissed));
+      return;
     }
     return void report(money.cancelJoin(id));
   }
