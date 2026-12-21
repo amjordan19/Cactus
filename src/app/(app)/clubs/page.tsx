@@ -12,7 +12,6 @@ export default function ClubsPage() {
         actions={<Island name="ClubActions" props={{}} />}
       />
       <Island name="ClubList" props={{}} className="block" />
-      <p className="mt-6 text-xs text-subtle">Sample clubs and data.</p>
     </>
   );
 }
