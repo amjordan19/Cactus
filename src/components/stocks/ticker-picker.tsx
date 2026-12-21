@@ -5,41 +5,13 @@ import { Search, X } from "lucide-react";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import { StockPeek } from "@/components/stocks/stock-peek";
 import { cn } from "@/lib/cn";
-import { catalog } from "@/lib/catalog";
+import { known, rank, type Hit } from "@/lib/ticker-lookup";
 import { nameOf, priceOf } from "@/lib/books";
 
 const usd = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
 });
-type Hit = { symbol: string; name: string };
-
-/** Every stock the app knows, plus the main funds, for instant matches. */
-const known: Hit[] = [
-  ...new Map(
-    [
-      ...["SPY", "QQQ", "VTI"].map((symbol) => ({
-        symbol,
-        name: nameOf(symbol),
-      })),
-      ...catalog.map((c) => ({ symbol: c.symbol, name: c.name })),
-    ].map((h) => [h.symbol, h]),
-  ).values(),
-];
-
-function rank(list: Hit[], term: string) {
-  return list
-    .filter(
-      (k) => k.symbol.startsWith(term) || k.name.toUpperCase().includes(term),
-    )
-    .sort(
-      (a, b) =>
-        Number(b.symbol === term) - Number(a.symbol === term) ||
-        Number(b.symbol.startsWith(term)) - Number(a.symbol.startsWith(term)) ||
-        a.symbol.localeCompare(b.symbol),
-    );
-}
-
 /**
  * Pick a stock by typing its ticker or company name; there are far too many
  * to scroll through. Known stocks match instantly; in the app, any other US
