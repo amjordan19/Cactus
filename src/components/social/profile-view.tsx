@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, Users } from "lucide-react";
+import { ChevronLeft, Lock, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { toggleFollow, useLocalData } from "@/lib/local-store";
 import { defaultFollows, findPerson, people, type Person } from "@/lib/people";
@@ -45,6 +45,8 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
       : posts;
   const clubs = me ? books.clubs.map((c) => ({ slug: c.slug, name: c.name })) : person.clubs;
   const name = me ? (session?.name ?? "You") : (real?.name ?? person.name);
+  // A private profile hides its followers, following and clubs from everyone else.
+  const hidden = !me && !!real?.private;
   const [tab, setTab] = useState<"posts" | "clubs">("posts");
   const tickers = data.tickerFollows ?? [];
   // The Followers / Following lists open over the profile; the phone's Back closes them.
@@ -93,7 +95,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
       </div>
     );
 
-  if (list)
+  if (list && !hidden)
     return (
       <FollowLists
         name={name}
@@ -126,12 +128,21 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
         <h1 className="mt-3 text-2xl leading-tight font-semibold tracking-tight break-words [overflow-wrap:anywhere]">{name}</h1>
         <p className="mt-0.5 text-sm text-muted">@{me && session?.handle ? session.handle : person.handle}</p>
         {person.bio && !me && <p className="mt-3 max-w-md text-[15px]">{person.bio}</p>}
+        {(hidden || (me && session?.private)) && (
+          <p className="mt-2 inline-flex items-center gap-1 text-xs text-muted">
+            <Lock className="size-3" /> Private profile
+          </p>
+        )}
         <dl className="mt-4 flex justify-center gap-7 text-sm">
           {[
             ["Posts", mine.length],
-            // Following them adds you to their sample count.
-            ["Followers", counts ? counts.followers : person.followers + (!me && following ? 1 : 0)],
-            ["Following", me ? follows.length + (data.tickerFollows ?? []).length : counts ? counts.following : person.following],
+            // Following them adds you to their sample count. A private profile's lists stay hidden.
+            ...(hidden
+              ? []
+              : ([
+                  ["Followers", counts ? counts.followers : person.followers + (!me && following ? 1 : 0)],
+                  ["Following", me ? follows.length + (data.tickerFollows ?? []).length : counts ? counts.following : person.following],
+                ] as const)),
             // Clubs are private: only your own count shows.
             ...(me ? [["Clubs", clubs.length] as const] : []),
           ].map(([label, n]) => {

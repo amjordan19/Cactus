@@ -13,7 +13,23 @@ import type { FeedPost, SampleReply, Sentiment } from "./sample-feed";
  * FeedPosts next to the sample ones.
  */
 
-export type Profile = { id: string; handle: string; name: string; avatar: string | null };
+/** `private`: their followers, following and clubs are hidden from others. */
+export type Profile = { id: string; handle: string; name: string; avatar: string | null; private?: boolean };
+
+/**
+ * Profile columns to read. `private` arrives with 0013_private_profiles.sql;
+ * until that's applied on the server, reads leave it out instead of failing.
+ */
+let withPrivate = true;
+type ProfileQuery = PromiseLike<{ data: unknown; error: { code?: string } | null }>;
+export async function readProfiles<T>(run: (cols: string) => ProfileQuery): Promise<T | null> {
+  const r = await run(withPrivate ? "id, handle, name, avatar, private" : "id, handle, name, avatar");
+  if (r.error?.code === "42703" && withPrivate) {
+    withPrivate = false;
+    return readProfiles(run);
+  }
+  return (r.data as T) ?? null;
+}
 
 type PostRow = {
   id: string;
@@ -116,7 +132,7 @@ export function reload(): Promise<void> {
     const followRows = (follows.data ?? []) as FollowRow[];
     const people = new Set<string>([me, ...postRows.map((p) => p.author), ...((comments.data ?? []) as CommentRow[]).map((c) => c.author)]);
     for (const f of followRows) people.add(f.follower).add(f.followee);
-    const { data: profs } = await sb.from("profiles").select("id, handle, name, avatar").in("id", [...people]);
+    const profs = await readProfiles<Profile[]>((cols) => sb.from("profiles").select(cols).in("id", [...people]));
     state = {
       ready: true,
       me,
@@ -268,12 +284,12 @@ export function profileByHandle(s: SocialState, handle: string): Profile | undef
 
 /** Looks up a person who isn't in the loaded feed (e.g. opened from a link). */
 export async function fetchProfile(handle: string): Promise<Profile | null> {
-  const { data } = await supabase().from("profiles").select("id, handle, name, avatar").eq("handle", handle).maybeSingle();
+  const data = await readProfiles<Profile>((cols) => supabase().from("profiles").select(cols).eq("handle", handle).maybeSingle());
   if (data) {
-    state = { ...state, profiles: { ...state.profiles, [data.id]: data as Profile } };
+    state = { ...state, profiles: { ...state.profiles, [data.id]: data } };
     emit();
   }
-  return (data as Profile) ?? null;
+  return data;
 }
 
 /** Followers and following counts for a person. */
@@ -351,3 +367,12 @@ export const server = {
   /** Whether server Social is in use right now (server on and signed in). */
   live: () => backendOn && signedInId() !== null,
 };
+
+/** True once the page is running for a signed-in real account (false while it first renders). */
+export function useLiveAccount() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => server.live(),
+    () => false,
+  );
+}

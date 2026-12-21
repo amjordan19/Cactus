@@ -164,7 +164,41 @@ export function ProfileSettings() {
         {msg?.where === "name" && (msg.ok ? <Done text={msg.text} /> : <p className="mt-2 text-sm text-loss">{msg.text}</p>)}
       </Card>
       {s.handle && <HandleCard handle={s.handle} />}
+      <PrivateCard on={!!s.private} />
     </div>
+  );
+}
+
+/** Private profile: others can't see your followers, following or clubs. */
+function PrivateCard({ on }: { on: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <section className="rounded-card border border-border bg-surface p-4 sm:p-5">
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-sm font-semibold">Private profile</h3>
+          <p className="mt-0.5 text-xs text-subtle">Hides your followers, following and clubs.</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label="Private profile"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const e = await updateSession({ private: !on });
+            setBusy(false);
+            setErr(e ? friendlyError({ message: e }) : null);
+          }}
+          className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60", on ? "bg-gain" : "bg-border-strong")}
+        >
+          <span className={cn("absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform", on && "translate-x-5")} />
+        </button>
+      </div>
+      {err && <p className="mt-2 text-sm text-loss">{err}</p>}
+    </section>
   );
 }
 

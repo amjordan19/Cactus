@@ -57,8 +57,8 @@ export function ClubView({ slug }: { slug: string }) {
   if (!club || slug === "me")
     return hydrated ? (
       <div className="rounded-card border border-dashed border-border px-6 py-12 text-center">
-        <p className="font-semibold">This club isn&apos;t on this device</p>
-        <p className="mt-1 text-sm text-muted">You may have left it.</p>
+        <p className="font-semibold">You&apos;re not in this club</p>
+        <p className="mt-1 text-sm text-muted">You may have left it, or your request to join is still waiting.</p>
         <Link href="/clubs" className="mt-4 inline-block text-sm font-semibold underline">
           All clubs
         </Link>

@@ -293,6 +293,34 @@ function Row({
 
 /** The club's description. Like its rules, a new one takes a club vote. */
 export function DescriptionSetting({ club }: { club: { slug: string; name: string; members: number } }) {
+  return <TextRule club={club} id={DESCRIPTION_ID} label="Description" max={DESCRIPTION_MAX} multiline empty="No description yet." />;
+}
+
+/** The club's name. Renaming takes a club vote too (a one-person club passes at once). */
+export function NameSetting({ club }: { club: { slug: string; name: string; members: number } }) {
+  const name = useBooks().get(club.slug)?.name ?? club.name;
+  return <TextRule club={club} id="club.name" label="Name" max={40} min={2} current={name} empty="" />;
+}
+
+function TextRule({
+  club,
+  id,
+  label,
+  max,
+  min = 1,
+  multiline = false,
+  current: fixed,
+  empty,
+}: {
+  club: { slug: string; name: string; members: number };
+  id: string;
+  label: string;
+  max: number;
+  min?: number;
+  multiline?: boolean;
+  current?: string;
+  empty: string;
+}) {
   const router = useRouter();
   const data = useLocalData();
   const key = clubSettingsKey(club.slug);
@@ -303,7 +331,7 @@ export function DescriptionSetting({ club }: { club: { slug: string; name: strin
   }, [key, data]);
   const book = useBooks().get(club.slug);
   const members = book?.members.length || club.members;
-  const current = (values[DESCRIPTION_ID] ?? "").trim();
+  const current = (fixed ?? values[id] ?? "").trim();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const next = text.trim();
@@ -311,13 +339,13 @@ export function DescriptionSetting({ club }: { club: { slug: string; name: strin
   const pending = data.proposals.some(
     (p) =>
       p.club === club.slug &&
-      p.change?.settingId === DESCRIPTION_ID &&
+      p.change?.settingId === id &&
       tally(p, { slug: club.slug, members, now, mine: data.votes[p.id], myShare: book?.share, canceledAt: data.canceled?.[p.id] }).status === "open",
   );
 
   return (
     <div className="rounded-card border border-border bg-surface px-5 py-4">
-      {current ? <p className="text-[15px] whitespace-pre-line">{current}</p> : <p className="text-sm text-muted">No description yet.</p>}
+      {current ? <p className="text-[15px] whitespace-pre-line">{current}</p> : <p className="text-sm text-muted">{empty}</p>}
       {pending ? (
         <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
           <Vote className="size-3.5" /> Vote open
@@ -331,17 +359,28 @@ export function DescriptionSetting({ club }: { club: { slug: string; name: strin
           }}
           className="mt-3 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface-raised"
         >
-          {current ? "Propose change" : "Propose a description"}
+          {current ? "Propose change" : `Propose a ${label.toLowerCase()}`}
         </button>
       ) : (
         <div className="mt-3">
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={DESCRIPTION_MAX}
-            autoFocus
-            className="block min-h-24 w-full resize-y rounded-xl border border-border-strong bg-surface px-3.5 py-3 text-[15px] outline-none focus:border-accent"
-          />
+          {multiline ? (
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={max}
+              autoFocus
+              className="block min-h-24 w-full resize-y rounded-xl border border-border-strong bg-surface px-3.5 py-3 text-[15px] outline-none focus:border-accent"
+            />
+          ) : (
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={max}
+              autoFocus
+              aria-label={label}
+              className="block h-11 w-full rounded-xl border border-border-strong bg-surface px-3.5 text-[15px] outline-none focus:border-accent"
+            />
+          )}
           <p className="mt-1 text-xs text-muted">Needs {settingsChangeNeeded(values, members)} of {members} yes.</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setEditing(false)} className="rounded-full border border-border bg-surface py-2 text-sm font-semibold">
@@ -349,11 +388,11 @@ export function DescriptionSetting({ club }: { club: { slug: string; name: strin
             </button>
             <button
               type="button"
-              disabled={!next || next === current}
+              disabled={next.length < min || next === current}
               onClick={() => {
                 addProposal({
                   club: club.slug,
-                  change: { club: club.slug, settingId: DESCRIPTION_ID, label: "Description", from: current || "none", to: next, value: next },
+                  change: { club: club.slug, settingId: id, label, from: current || "none", to: next, value: next },
                   note: "",
                   yes: 0,
                   no: 0,

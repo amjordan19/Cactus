@@ -12,8 +12,8 @@ export default function NotFound() {
       title="Page not found"
       description="That page doesn't exist, or it moved."
       actions={
-        <Link href="/clubs" className={buttonClasses("secondary")}>
-          Back to clubs
+        <Link href="/individual" className={buttonClasses("secondary")}>
+          Back to Home
         </Link>
       }
     />

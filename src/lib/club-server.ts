@@ -380,8 +380,14 @@ async function settleDue() {
 export const money = {
   /** True when money is on the server right now (server on and signed in). */
   live: () => backendOn && signedInId() !== null,
+  // The server fills at the latest real price; the price sent is only what the app showed.
   trade: (t: { symbol: string; shares: number; price: number }) =>
-    call("place_trade", { symbol: t.symbol, shares: t.shares, price_cents: Math.round(t.price * 100) }),
+    call<string>("place_trade", { symbol: t.symbol, shares: t.shares, price_cents: Math.round(t.price * 100) }),
+  /** The price a trade filled at, once it's loaded. */
+  filledPrice: (id: string) => {
+    const t = state.trades.find((x) => x.id === id);
+    return t ? dollars(t.price_cents) : undefined;
+  },
   createClub: (name: string, start: number, settings: Record<string, string>) =>
     call<{ slug: string; code: string }>("create_club", { name, start_cents: Math.round(start * 100), settings }),
   preview: async (code: string) => {

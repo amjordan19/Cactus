@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Minus, Plus, Star, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useBooks } from "@/lib/books";
-import { addTrade, toggleWatch, useLocalData } from "@/lib/local-store";
+import { placeTrade, toggleWatch, useLocalData } from "@/lib/local-store";
 import { useLivePrices } from "@/lib/live-prices";
 import { liveQuotes } from "@/lib/sample-market";
 import { saveDraft } from "@/components/proposals/proposal-form";
@@ -123,6 +123,9 @@ export function TradeSheet({
 }) {
   const [shares, setShares] = useState("1");
   const [step, setStep] = useState<"edit" | "review" | "done">("edit");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [filled, setFilled] = useState(price);
   const max = side === "Buy" ? Math.floor(cash / price) : owned;
   const n = Math.max(0, Math.floor(Number(shares) || 0));
   const total = n * price;
@@ -138,7 +141,7 @@ export function TradeSheet({
             {buy ? "Bought" : "Sold"} {n} {symbol}
           </p>
           <p className="tabular text-sm text-muted">
-            {n} × {usd.format(price)} = {usd.format(total)}
+            {n} × {usd.format(filled)} = {usd.format(n * filled)}
           </p>
           <div className="mt-6 grid w-full grid-cols-2 gap-2">
             <button type="button" onClick={onClose} className="rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised">
@@ -250,20 +253,27 @@ export function TradeSheet({
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-xs text-subtle">Paper money only.</p>
+          <p className="mt-3 text-xs text-subtle">Fills at the latest price. Paper money only.</p>
+          {error && <p className="mt-2 text-sm font-semibold text-loss">{error}</p>}
           <div className="mt-5 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setStep("edit")} className="rounded-full border border-border py-3 text-sm font-semibold hover:bg-surface-raised">
               Edit
             </button>
             <button
               type="button"
-              onClick={() => {
-                addTrade({ symbol, name, shares: buy ? n : -n, price });
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError("");
+                const r = await placeTrade({ symbol, name, shares: buy ? n : -n, price });
+                setBusy(false);
+                if (r.error) return setError(r.error);
+                setFilled(r.price ?? price);
                 setStep("done");
               }}
-              className={cn("rounded-full py-3 text-sm font-semibold text-white dark:text-black", buy ? "bg-gain" : "bg-loss")}
+              className={cn("rounded-full py-3 text-sm font-semibold text-white disabled:opacity-60 dark:text-black", buy ? "bg-gain" : "bg-loss")}
             >
-              {side} now
+              {busy ? "Placing…" : `${side} now`}
             </button>
           </div>
         </>
