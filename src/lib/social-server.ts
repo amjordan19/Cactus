@@ -367,3 +367,12 @@ export const server = {
   /** Whether server Social is in use right now (server on and signed in). */
   live: () => backendOn && signedInId() !== null,
 };
+
+/** True once the page is running for a signed-in real account (false while it first renders). */
+export function useLiveAccount() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => server.live(),
+    () => false,
+  );
+}

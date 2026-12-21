@@ -11,7 +11,7 @@ import { Spark } from "@/components/portfolio/sections";
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 import { cn } from "@/lib/cn";
 import { useLocalData } from "@/lib/local-store";
-import { ago, othersPosts, serverPost, useSocial } from "@/lib/social-server";
+import { ago, othersPosts, serverPost, useLiveAccount, useSocial } from "@/lib/social-server";
 import { catalog, findInCatalog } from "@/lib/catalog";
 import { defaultFollows, people } from "@/lib/people";
 import type { FeedPost } from "@/lib/sample-feed";
@@ -26,11 +26,13 @@ type Row = { key: string; post: FeedPost; at: number; repostedBy?: string; mine?
 
 /**
  * Every post on Social: real posts (yours, your reposts and everyone else's
- * from the server), newest first, then the sample posts.
+ * from the server), newest first. The sample posts only fill the preview;
+ * signed-in accounts see real people only.
  */
 function useRows(posts: FeedPost[]): Row[] {
   const data = useLocalData();
   const social = useSocial();
+  const live = useLiveAccount();
   const real = [
     ...data.posts
       .slice()
@@ -50,7 +52,7 @@ function useRows(posts: FeedPost[]): Row[] {
       .filter((r): r is Row => r !== null),
     ...othersPosts(social).map((o, i) => ({ key: `${o.post.id}-${o.repostedBy ?? ""}-${i}`, post: o.post, at: o.at, repostedBy: o.repostedBy })),
   ].sort((a, b) => b.at - a.at);
-  return [...real, ...posts.map((p) => ({ key: p.id, post: p, at: 0 }))];
+  return live ? real : [...real, ...posts.map((p) => ({ key: p.id, post: p, at: 0 }))];
 }
 
 /** Bullish vs bearish takes per ticker, from posts that picked one. */

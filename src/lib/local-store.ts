@@ -389,6 +389,17 @@ export function addTrade(t: Omit<MyTrade, "id" | "at">) {
   write({ ...d, trades: [...d.trades, { ...t, id: newId(), at: Date.now() }] });
 }
 
+/** Places a trade and waits for it: the price it filled at, or why it didn't. */
+export async function placeTrade(t: Omit<MyTrade, "id" | "at">): Promise<{ price?: number; error?: string }> {
+  if (!money.live()) {
+    addTrade(t);
+    return { price: t.price };
+  }
+  const { data, error } = await money.trade(t);
+  if (error) return { error };
+  return { price: (data ? money.filledPrice(data) : undefined) ?? t.price };
+}
+
 /** Adds or removes a stock from your watchlist. `current` is the list shown now. */
 export function toggleWatch(item: { symbol: string; name: string }, current: { symbol: string; name: string }[]) {
   const d = read();
