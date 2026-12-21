@@ -21,7 +21,7 @@ const bars = [
 /**
  * Holiday look through New Year's: Obsidian Green, with the brand kit's Santa hat on the green bar. Set to false on Jan 2 (and restore the normal app icons).
  */
-const HOLIDAY = true;
+const HOLIDAY = false;
 
 export function Splash() {
   const router = useRouter();

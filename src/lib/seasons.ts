@@ -18,7 +18,8 @@ export type Season = {
 };
 
 export const seasons: Season[] = [
-  { id: "christmas", from: [12, 1], to: [1, 1], ready: true },
+  // Switched off early on Dec 21, 2026 at Andrew's request. Set ready back to true next December.
+  { id: "christmas", from: [12, 1], to: [1, 1], ready: false },
   { id: "halloween", from: [10, 20], to: [10, 31], ready: false },
 ];
 
