@@ -42,6 +42,7 @@ export type SampleReply = {
   /** Server comments keep their id (so they can be answered) and the author's @handle. */
   id?: string;
   handle?: string;
+  photo?: string;
 };
 
 export const feed: FeedPost[] = [

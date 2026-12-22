@@ -33,8 +33,8 @@ const chip = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transi
 const INLINE_DEPTH = 2;
 
 /** A person's picture, linking to their profile. */
-function Face({ name, handle, size }: { name: string; handle?: string; size: string }) {
-  const face = handle === "you" ? <MyAvatar size={size} /> : <Avatar name={name} size={size} />;
+function Face({ name, handle, photo, size }: { name: string; handle?: string; photo?: string; size: string }) {
+  const face = handle === "you" ? <MyAvatar size={size} /> : <Avatar name={name} photo={photo} size={size} />;
   return handle ? (
     <Link href={`/people/${handle}`} aria-label={`${name}'s profile`} className="shrink-0 rounded-full hover:opacity-90">
       {face}
@@ -134,7 +134,7 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
 
         <div className="py-4">
           <div className="flex items-center gap-3">
-            <Face name={shown.author} handle={shown.handle} size="size-11 text-base" />
+            <Face name={shown.author} handle={shown.handle} photo={shown.photo} size="size-11 text-base" />
             <div className="min-w-0 flex-1">
               <Link href={`/people/${shown.handle}`} className="block truncate font-semibold hover:underline">
                 {shown.author}
@@ -276,6 +276,7 @@ type Thread = {
   id: string;
   author: string;
   handle?: string;
+  photo?: string;
   text: string;
   time: string;
   likes: number;
@@ -294,6 +295,7 @@ function buildThread(post: FeedPost, mine: MyComment[], social: SocialState): Th
       id,
       author: r.author,
       handle: r.handle ?? handleFor(r.author),
+      photo: r.photo,
     text: r.text,
     time: r.time,
     likes: r.likes ?? 0,
@@ -369,7 +371,7 @@ function ThreadList({
               }}
               className="-mx-2 flex cursor-pointer gap-2.5 rounded-xl px-2 pt-3 pb-1.5 hover:bg-surface-raised/70"
             >
-              <Face name={r.author} handle={r.handle} size="size-8 text-xs" />
+              <Face name={r.author} handle={r.handle} photo={r.photo} size="size-8 text-xs" />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-x-1.5 text-sm">
                   {r.handle ? (
@@ -438,9 +440,9 @@ function CommentView({
 }) {
   const c = trail.at(-1)!;
   const main = postTickers(post)[0];
-  const above: { name: string; handle?: string; text: string; time: string; depth: number }[] = [
-    { name: post.author, handle: post.handle, text: post.text, time: post.time, depth: 0 },
-    ...trail.slice(0, -1).map((t, i) => ({ name: t.author, handle: t.handle, text: t.text, time: t.time, depth: i + 1 })),
+  const above: { name: string; handle?: string; photo?: string; text: string; time: string; depth: number }[] = [
+    { name: post.author, handle: post.handle, photo: post.photo, text: post.text, time: post.time, depth: 0 },
+    ...trail.slice(0, -1).map((t, i) => ({ name: t.author, handle: t.handle, photo: t.photo, text: t.text, time: t.time, depth: i + 1 })),
   ];
   const liked = !!likes[c.id];
   const n = countAll(c.replies);
@@ -468,7 +470,7 @@ function CommentView({
               className="-mx-2 flex w-[calc(100%+1rem)] gap-3 rounded-xl px-2 pt-2 text-left hover:bg-surface-raised/70"
             >
               <div className="flex flex-col items-center">
-                {a.handle === "you" ? <MyAvatar size="size-7 text-[10px]" /> : <Avatar name={a.name} size="size-7 text-[10px]" />}
+                {a.handle === "you" ? <MyAvatar size="size-7 text-[10px]" /> : <Avatar name={a.name} photo={a.photo} size="size-7 text-[10px]" />}
                 <span aria-hidden className="mt-1 w-0.5 flex-1 rounded-full bg-border" />
               </div>
               <div className="min-w-0 flex-1 pb-3">
@@ -485,7 +487,7 @@ function CommentView({
 
       <article className="border-b border-border py-4">
         <div className="flex items-center gap-3">
-          <Face name={c.author} handle={c.handle} size="size-11 text-base" />
+          <Face name={c.author} handle={c.handle} photo={c.photo} size="size-11 text-base" />
           <div className="min-w-0 flex-1">
             {c.handle ? (
               <Link href={`/people/${c.handle}`} className="block truncate font-semibold hover:underline">

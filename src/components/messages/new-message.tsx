@@ -9,7 +9,7 @@ import { useLocalData } from "@/lib/local-store";
 import { defaultFollows } from "@/lib/people";
 import { Avatar } from "@/components/social/social-feed";
 
-type P = { handle: string; name: string; bio: string };
+type P = { handle: string; name: string; bio: string; photo?: string | null };
 
 /** Search people and open a chat with one. People you follow come first. */
 export function NewMessage({ people }: { people: P[] }) {
@@ -21,7 +21,7 @@ export function NewMessage({ people }: { people: P[] }) {
     ? social.follows
         .filter((f) => f.follower === social.me)
         .flatMap((f) => (social.profiles[f.followee] ? [social.profiles[f.followee]] : []))
-        .map((p) => ({ handle: p.handle, name: p.name, bio: `@${p.handle} on Cactus` }))
+        .map((p) => ({ handle: p.handle, name: p.name, bio: `@${p.handle} on Cactus`, photo: p.avatar }))
     : people;
   const [q, setQ] = useState("");
   const [found, setFound] = useState<P[]>([]);
@@ -29,7 +29,7 @@ export function NewMessage({ people }: { people: P[] }) {
   // Real people on Cactus, as you type.
   useEffect(() => {
     if (!query || !server.live()) return;
-    const t = setTimeout(() => void searchPeople(query).then((r) => setFound(r.map((p) => ({ handle: p.handle, name: p.name, bio: `@${p.handle} on Cactus` })))), 200);
+    const t = setTimeout(() => void searchPeople(query).then((r) => setFound(r.map((p) => ({ handle: p.handle, name: p.name, bio: `@${p.handle} on Cactus`, photo: p.avatar })))), 200);
     return () => clearTimeout(t);
   }, [query]);
   const list = [...(query ? found : []), ...suggested.filter((p) => !found.some((f) => f.handle === p.handle))]
@@ -57,7 +57,7 @@ export function NewMessage({ people }: { people: P[] }) {
           {list.map((p) => (
             <li key={p.handle}>
               <Link href={`/messages/${p.handle}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-raised/60">
-                <Avatar name={p.name} size="size-11" />
+                <Avatar name={p.name} photo={p.photo} size="size-11" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">
                     {p.name} <span className="font-normal text-muted">@{p.handle}</span>

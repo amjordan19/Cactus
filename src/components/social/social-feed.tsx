@@ -107,6 +107,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
 
   const rows = useRows(posts);
   const social = useSocial();
+  const live = useLiveAccount();
 
   const trending = useMemo(() => {
     const count = new Map<string, number>();
@@ -132,8 +133,9 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
     const who = [
       ...Object.values(social.profiles)
         .filter((p) => p.id !== social.me)
-        .map((p) => ({ handle: p.handle, name: p.name })),
-      ...people,
+        .map((p) => ({ handle: p.handle, name: p.name, photo: p.avatar })),
+      // The sample people only fill the preview.
+      ...(live ? [] : people.map((p) => ({ handle: p.handle, name: p.name, photo: null }))),
     ]
       .filter((p) => p.name.toLowerCase().includes(lq) || p.handle.toLowerCase().includes(lq))
       .slice(0, 5);
@@ -167,7 +169,7 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
               {who.map((p) => (
                 <li key={p.handle}>
                   <Link href={`/people/${p.handle}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-raised/60">
-                    <Avatar name={p.name} />
+                    <Avatar name={p.name} photo={p.photo} />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">{p.name}</p>
                       <p className="truncate text-xs text-muted">@{p.handle}</p>
@@ -287,8 +289,10 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
   );
 }
 
-/** Round initials on a soft tint picked from the name. */
-export function Avatar({ name, size = "size-10" }: { name: string; size?: string }) {
+/** Someone's photo, or round initials on a soft tint picked from the name. */
+export function Avatar({ name, photo, size = "size-10" }: { name: string; photo?: string | null; size?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (photo) return <img src={photo} alt="" className={cn("shrink-0 rounded-full object-cover", size)} />;
   return (
     // The letter's size comes with `size` when given (e.g. "size-20 text-2xl"); small otherwise.
     <span className={cn("flex shrink-0 items-center justify-center rounded-full font-semibold", !/\btext-/.test(size) && "text-sm", size, toneOf(name))}>
