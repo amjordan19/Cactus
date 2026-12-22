@@ -46,7 +46,7 @@ type ProposalRow = {
   filled_price_cents: number | null;
 };
 type VoteRow = { proposal_id: string; user_id: string; choice: "yes" | "no" | "skip" };
-type Person = { id: string; handle: string; name: string };
+type Person = { id: string; handle: string; name: string; avatar?: string | null };
 /** Away hours a member set (Away mode). */
 export type AwayRow = { id: string; user_id: string; starts_at: string; ends_at: string };
 
@@ -121,7 +121,7 @@ export function reload(): Promise<void> {
     const memberRows = (members.data ?? []) as MemberRow[];
     const proposalRows = (proposals.data ?? []) as ProposalRow[];
     const ids = new Set<string>([me, ...memberRows.map((m) => m.user_id), ...proposalRows.flatMap((p) => (p.target ? [p.proposer, p.target] : [p.proposer]))]);
-    const { data: profs } = await sb.from("profiles").select("id, handle, name").in("id", [...ids]);
+    const { data: profs } = await sb.from("profiles").select("id, handle, name, avatar").in("id", [...ids]);
     state = {
       ready: true,
       me,
@@ -454,7 +454,7 @@ export const money = {
     const id = clubId(slug);
     return state.members
       .filter((m) => m.club_id === id && !m.left_at)
-      .map((m) => ({ id: m.user_id, name: firstName(state, m.user_id), me: m.user_id === state.me, away: awayNow(state, m.user_id) }));
+      .map((m) => ({ id: m.user_id, name: firstName(state, m.user_id), handle: state.people[m.user_id]?.handle, avatar: state.people[m.user_id]?.avatar, me: m.user_id === state.me, away: awayNow(state, m.user_id) }));
   },
   setAway: (start: Date, end: Date) => call<string>("set_away", { starts_at: start.toISOString(), ends_at: end.toISOString() }),
   cancelAway: (id: string) => call("cancel_away", { away: id }),

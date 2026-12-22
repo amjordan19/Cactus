@@ -6,7 +6,7 @@ import type { ChatItem } from "@/lib/sample-portfolio";
 import { sampleVotes, type Conversation } from "@/lib/sample-chats";
 import { Island } from "@/components/islands/island";
 import { Bubble, SharedPost } from "./chat-parts";
-import { handleFor, photoOf } from "@/lib/people";
+import { handleFor } from "@/lib/people";
 // Only real-account chats use it, and the mockup has none, so it needn't be an island.
 import { PersonName } from "./person-name";
 import { ClubChatTitle } from "./club-chat-title";
@@ -54,12 +54,7 @@ function Line({ item, c, prev }: { item: ChatItem; c: Conversation; prev?: ChatI
             !handleFor(item.from) && c.kind !== "dm" && "pointer-events-none",
           )}
         >
-          {photoOf(item.from) ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photoOf(item.from)} alt="" className="size-full rounded-full object-cover" />
-          ) : (
-            initialsOf(item.from)
-          )}
+          {initialsOf(item.from)}
         </Link>
       )}
       <div className={cn("flex max-w-[78%] flex-col gap-1", me ? "items-end" : "items-start")}>

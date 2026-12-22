@@ -75,26 +75,26 @@ export function sampleVote(slug: string): VoteCardProposal | undefined {
   };
 }
 
-/** A sample settings-change vote: Second Opinion wants longer voting time. */
+/** A sample settings-change vote: Dorm Room Fund wants longer voting time. */
 const sampleSettingVotes: Record<string, VoteCardProposal[]> = {
-  "second-opinion": [
+  "dorm-room-fund": [
     {
-      id: "second-opinion-setting",
+      id: "dorm-room-fund-setting",
       change: {
-        club: "second-opinion",
+        club: "dorm-room-fund",
         settingId: "club.votingTime",
         label: "Time to vote",
         from: "30 minutes",
         to: "1 hour",
         value: "1h",
       },
-      proposer: "Hannah",
-      note: "Missed the last vote by four minutes.",
+      proposer: "Maya",
+      note: "30 minutes is too short when we're in class.",
       yes: 2,
       no: 0,
       needed: 3,
       closesIn: "Closes in 3h",
-      club: "Second Opinion",
+      club: "Dorm Room Fund",
     },
   ],
 };

@@ -142,12 +142,15 @@ export function ClubView({ slug }: { slug: string }) {
                 {club.members.map((m) => (
                   <li key={m} className="flex items-center gap-3 px-5 py-3">
                     {(() => {
-                      const handle = m === "You" ? "you" : handleFor(m);
+                      const who = m === "You" ? undefined : personOf(m);
+                      const handle = m === "You" ? "you" : (who?.handle ?? handleFor(m));
+                      // eslint-disable-next-line @next/next/no-img-element
+                      const photo = who?.avatar ? <img src={who.avatar} alt="" className="size-full rounded-full object-cover" /> : null;
                       const dot = cn("flex size-8 items-center justify-center rounded-full text-[11px] font-semibold", m === "You" ? "bg-navy text-white dark:bg-surface-raised dark:text-foreground" : toneOf(m));
                       return handle ? (
                         <>
                           <Link href={`/people/${handle}`} aria-label={`${m}'s profile`} className={dot}>
-                            {m === "You" ? "Me" : initialsOf(m)}
+                            {m === "You" ? "Me" : (photo ?? initialsOf(m))}
                           </Link>
                           <Link href={`/people/${handle}`} className="flex-1 text-sm font-medium hover:underline">
                             {m}
@@ -155,7 +158,7 @@ export function ClubView({ slug }: { slug: string }) {
                         </>
                       ) : (
                         <>
-                          <span className={dot}>{initialsOf(m)}</span>
+                          <span className={dot}>{photo ?? initialsOf(m)}</span>
                           <span className="flex-1 text-sm font-medium">{m}</span>
                         </>
                       );

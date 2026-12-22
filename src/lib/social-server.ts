@@ -214,6 +214,7 @@ function repliesOf(s: SocialState, postId: string, parent: string | null): Sampl
         id: c.id,
         author: mine ? "You" : (p?.name ?? "Someone"),
         handle: mine ? "you" : p?.handle,
+        photo: mine ? undefined : (p?.avatar ?? undefined),
         text: c.body,
         time: ago(Date.parse(c.created_at)),
         likes: 0,
