@@ -406,7 +406,7 @@ begin
   club := 'e545fb6d-3385-4b12-acbc-f84378007f47'; conv := 'a86e3f28-fc70-44fa-a2ee-057182c728b1';
   if not exists (select 1 from public.proposals where club_id = club and status = 'open' and closes_at > now()) then
     insert into public.proposals (club_id, proposer, kind, action, symbol, shares, price_cents, note, closes_at)
-      values (club, '7f0cf819-ca9c-488d-a78a-b1bfd6a80c11', 'trade', 'Buy', 'QQQ', 1, public.price_of('{}'::jsonb, 'QQQ'), 'A bit more tech than SPY gives us. Small on purpose.', now() + interval '24 hours') returning id into prop;
+      values (club, '7f0cf819-ca9c-488d-a78a-b1bfd6a80c11', 'trade', 'Buy', 'QQQ', 1, 66919, 'A bit more tech than SPY gives us. Small on purpose.', now() + interval '24 hours') returning id into prop;
     insert into public.votes (proposal_id, user_id, choice) values (prop, '7f0cf819-ca9c-488d-a78a-b1bfd6a80c11', 'yes'), (prop, 'cfe7b086-ea3f-41eb-a1e5-654eadbcbff5', 'yes'), (prop, '0b0b00cf-5768-48a6-ab07-36f0ed31f0b4', 'no');
     insert into public.messages (conversation_id, sender, kind, body, proposal_id) values (conv, '7f0cf819-ca9c-488d-a78a-b1bfd6a80c11', 'proposal', '', prop);
   end if;
