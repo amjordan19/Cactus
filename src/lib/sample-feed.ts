@@ -46,188 +46,523 @@ export type SampleReply = {
 
 export const feed: FeedPost[] = [
   {
-    id: "5",
-    sentiment: "bull",
-    author: "Leo Park",
-    handle: "leo",
-    time: "4m",
-    newsId: "n1",
-    text: "$NVDA keeps doing this. Anyone in a club that holds it?",
-    likes: 12,
-    reposts: 2,
-    comments: 1,
-    replies: [{ author: "Maya Lin", text: "We're thinking about it. Proposal coming soon.", time: "2m" }],
-  },
-  {
-    id: "1",
-    sentiment: "bull",
-    author: "Sam Carter",
-    handle: "sam",
-    time: "12m",
-    club: "Weekend Ledger",
-    text: "Proposed adding $QQQ next to our $SPY. We're heavy on the broad market and light on tech. Vote's open till tonight.",
-    likes: 8,
-    reposts: 1,
-    comments: 2,
-    replies: [
-      { author: "Maya Lin", text: "Voted yes. Makes sense to balance it out.", time: "8m" },
+    "id": "1",
+    "author": "Dani Okafor",
+    "handle": "danio",
+    "time": "6m",
+    "text": "ok who else checks the app every 20 minutes knowing full well nothing has changed $SPY",
+    "likes": 9,
+    "reposts": 0,
+    "comments": 2,
+    "replies": [
       {
-        author: "Leo Park",
-        text: "How much of the cash would it use?",
-        time: "5m",
-        likes: 2,
-        replies: [
+        "author": "big mike",
+        "handle": "bigmike_",
+        "text": "i feel attacked",
+        "time": "4m",
+        "likes": 3
+      },
+      {
+        "author": "Walt Jensen",
+        "handle": "waltj52",
+        "text": "Once a week, Sunday, with coffee. You'll sleep better.",
+        "time": "3m",
+        "likes": 5,
+        "replies": [
           {
-            author: "Sam Carter",
-            text: "About 30%. We'd still have room for one more buy this month.",
-            time: "4m",
-            likes: 3,
-            replies: [{ author: "Leo Park", text: "Works for me. Voting yes.", time: "3m", likes: 1 }],
-          },
-        ],
-      },
-    ],
+            "author": "Dani Okafor",
+            "handle": "danio",
+            "text": "walt i am on number four today",
+            "time": "1m",
+            "likes": 2
+          }
+        ]
+      }
+    ]
   },
   {
-    id: "2",
-    sentiment: "bull",
-    author: "Maya Lin",
-    handle: "maya",
-    time: "1h",
-    club: "Dorm Room Fund",
-    trade: { action: "Bought", symbol: "QQQ", shares: 3 },
-    text: "Our first trade went through 3–0. Starting small with $QQQ.",
-    likes: 14,
-    reposts: 3,
-    comments: 1,
-    replies: [{ author: "Omar Haddad", text: "Nice start 🎉", time: "50m" }],
-  },
-  {
-    id: "3",
-    sentiment: "bull",
-    author: "Omar Haddad",
-    handle: "omar",
-    time: "3h",
-    text: "Unpopular opinion: $VTI beats $SPY for a club that just wants to hold. You get small caps too and the fee is basically the same.",
-    likes: 21,
-    reposts: 6,
-    comments: 2,
-    replies: [
+    "id": "2",
+    "author": "Hannah Weiss",
+    "handle": "hweiss",
+    "time": "24m",
+    "text": "I like the cars. I just can't make the price of $TSLA work without assuming a lot goes right.\n\nWhat are the bulls here actually counting on? Real question, not trying to start something.",
+    "sentiment": "bear",
+    "likes": 6,
+    "reposts": 1,
+    "comments": 2,
+    "replies": [
       {
-        author: "Sam Carter",
-        text: "Fair, but SPY is easier to explain to new members.",
-        time: "2h",
-        likes: 5,
-        replies: [
-          { author: "Omar Haddad", text: "True. Everyone has heard of the S&P 500.", time: "2h", likes: 2 },
-          { author: "Nina Brooks", text: "Our club started with $SPY for exactly that reason.", time: "1h" },
-        ],
+        "author": "Ruben Alvarado",
+        "handle": "rubenalv",
+        "text": "Self-driving, mostly. If you don't believe in that part I don't think there's a case at this price.",
+        "time": "19m",
+        "likes": 4,
+        "replies": [
+          {
+            "author": "Hannah Weiss",
+            "handle": "hweiss",
+            "text": "That's where I land too. I just don't know how you put a number on it.",
+            "time": "15m",
+            "likes": 1,
+            "replies": [
+              {
+                "author": "Kofi Mensah",
+                "handle": "kofim",
+                "text": "you don't, you size it small",
+                "time": "11m",
+                "likes": 6
+              }
+            ]
+          }
+        ]
       },
-      { author: "Priya Shah", text: "Didn't know VTI included small caps.", time: "1h" },
-    ],
-  },
-  {
-    id: "6",
-    sentiment: "neutral",
-    author: "Nina Brooks",
-    handle: "nina",
-    time: "5h",
-    text: "Watching $AAPL and $MSFT into earnings. Which one would your club rather hold for a year?",
-    likes: 17,
-    reposts: 4,
-    comments: 2,
-    replies: [
       {
-        author: "Omar Haddad",
-        text: "$MSFT. Cloud is steadier.",
-        time: "4h",
-        likes: 4,
-        replies: [{ author: "Nina Brooks", text: "Agreed, and the dividend helps.", time: "3h" }],
+        "author": "big mike",
+        "handle": "bigmike_",
+        "text": "vibes",
+        "time": "17m",
+        "likes": 14
+      }
+    ]
+  },
+  {
+    "id": "3",
+    "author": "Priya Venkat",
+    "handle": "priyav",
+    "time": "52m",
+    "text": "Bought my first thing today, one share of $VTI. Took me three weeks to pick the most boring option available.",
+    "sentiment": "bull",
+    "trade": {
+      "action": "Bought",
+      "symbol": "VTI",
+      "shares": 1
+    },
+    "likes": 17,
+    "reposts": 0,
+    "comments": 2,
+    "replies": [
+      {
+        "author": "Walt Jensen",
+        "handle": "waltj52",
+        "text": "Boring is good. Welcome.",
+        "time": "47m",
+        "likes": 6
       },
-      { author: "Leo Park", text: "AAPL for us, members actually use the products 😅", time: "4h" },
-    ],
+      {
+        "author": "eli",
+        "handle": "eli_b04",
+        "text": "what made you go with that over $VOO?",
+        "time": "40m",
+        "replies": [
+          {
+            "author": "Priya Venkat",
+            "handle": "priyav",
+            "text": "VTI has the smaller companies in it too. Honestly they move almost the same, I just had to pick one and stop reading.",
+            "time": "31m",
+            "likes": 4
+          }
+        ]
+      }
+    ]
   },
   {
-    id: "4",
-    sentiment: "bull",
-    author: "Priya Shah",
-    handle: "priya",
-    time: "Yesterday",
-    trade: { action: "Bought", symbol: "SPY", shares: 1 },
-    text: "Opened my individual account with one share of $SPY. Keeping it simple while I learn.",
-    likes: 9,
-    reposts: 0,
-    comments: 0,
+    "id": "4",
+    "author": "big mike",
+    "handle": "bigmike_",
+    "time": "1h",
+    "text": "$NKE. that's it that's the post",
+    "sentiment": "bull",
+    "likes": 4,
+    "reposts": 0,
+    "comments": 1,
+    "replies": [
+      {
+        "author": "Hannah Weiss",
+        "handle": "hweiss",
+        "text": "Could you maybe add a second sentence",
+        "time": "58m",
+        "likes": 11,
+        "replies": [
+          {
+            "author": "big mike",
+            "handle": "bigmike_",
+            "text": "i like the shoes",
+            "time": "57m",
+            "likes": 19
+          }
+        ]
+      }
+    ]
   },
   {
-    id: "7",
-    sentiment: "bear",
-    author: "Jordan Reyes",
-    handle: "jordan",
-    time: "Yesterday",
-    text: "$NVDA down again today. Waiting for a better entry before I pitch it to the club.",
-    likes: 11,
-    reposts: 1,
-    comments: 1,
-    replies: [{ author: "Sam Carter", text: "Same. Watching $AMD too.", time: "20h" }],
+    "id": "5",
+    "author": "Walt Jensen",
+    "handle": "waltj52",
+    "time": "3h",
+    "text": "I've had $KO in one account or another since before some of you were born. It has never once been exciting. My wife says the same about me.",
+    "likes": 38,
+    "reposts": 5,
+    "comments": 2,
+    "replies": [
+      {
+        "author": "Carmen Ortiz",
+        "handle": "carmen_o",
+        "text": "WALT 😭",
+        "time": "3h",
+        "likes": 7
+      },
+      {
+        "author": "Lou Ferrante",
+        "handle": "louf",
+        "text": "The dividend has outlasted three of my cars.",
+        "time": "2h",
+        "likes": 9
+      }
+    ]
   },
   {
-    id: "8",
-    sentiment: "bull",
-    author: "Grace Kim",
-    handle: "grace",
-    time: "Yesterday",
-    club: "Sunday Brunch Investors",
-    text: "Brunch club is thinking $SCHD for some steady dividends. Any $VTI fans want to argue?",
-    likes: 7,
-    reposts: 0,
-    comments: 0,
+    "id": "6",
+    "author": "Tess Holloway",
+    "handle": "tess_h",
+    "time": "4h",
+    "text": "Every time I decide $COST is too expensive I go in for paper towels, spend $240, and change my mind.",
+    "sentiment": "bull",
+    "likes": 22,
+    "reposts": 3,
+    "comments": 1,
+    "replies": [
+      {
+        "author": "marcus t.",
+        "handle": "mtrem",
+        "text": "Great business and overpriced can both be true. I'd wait.",
+        "time": "4h",
+        "likes": 5,
+        "replies": [
+          {
+            "author": "Tess Holloway",
+            "handle": "tess_h",
+            "text": "you've been waiting since I met you",
+            "time": "3h",
+            "likes": 12,
+            "replies": [
+              {
+                "author": "marcus t.",
+                "handle": "mtrem",
+                "text": "correct",
+                "time": "3h",
+                "likes": 8
+              }
+            ]
+          }
+        ]
+      }
+    ]
   },
   {
-    id: "9",
-    sentiment: "neutral",
-    author: "Alex Rivera",
-    handle: "alex",
-    time: "2d",
-    text: "Paper trading $TSLA is the only way I can stomach $TSLA.",
-    likes: 22,
-    reposts: 4,
-    comments: 0,
+    "id": "7",
+    "author": "eli",
+    "handle": "eli_b04",
+    "time": "5h",
+    "text": "dumb question but if i buy $AAPL right before the dividend do i just get free money",
+    "likes": 8,
+    "reposts": 0,
+    "comments": 2,
+    "replies": [
+      {
+        "author": "Carmen Ortiz",
+        "handle": "carmen_o",
+        "text": "Not dumb. The price usually drops by about the dividend on that day, so it mostly evens out.",
+        "time": "5h",
+        "likes": 10,
+        "replies": [
+          {
+            "author": "eli",
+            "handle": "eli_b04",
+            "text": "so no free money",
+            "time": "5h",
+            "likes": 3,
+            "replies": [
+              {
+                "author": "Carmen Ortiz",
+                "handle": "carmen_o",
+                "text": "so no free money",
+                "time": "4h",
+                "likes": 9
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "author": "Lou Ferrante",
+        "handle": "louf",
+        "text": "We have all asked it.",
+        "time": "3h",
+        "likes": 4
+      }
+    ]
   },
   {
-    id: "10",
-    sentiment: "bull",
-    author: "Theo Grant",
-    handle: "theo",
-    time: "2d",
-    trade: { action: "Bought", symbol: "MSFT", shares: 2 },
-    text: "Added two $MSFT. Boring on purpose.",
-    likes: 5,
-    reposts: 0,
-    comments: 0,
+    "id": "8",
+    "author": "Kofi Mensah",
+    "handle": "kofim",
+    "time": "7h",
+    "text": "Trying to write down why I'd own $AMD instead of just more $NVDA and all I've got is \"it's the other one.\" Somebody give me a better reason.",
+    "sentiment": "neutral",
+    "likes": 11,
+    "reposts": 2,
+    "comments": 2,
+    "replies": [
+      {
+        "author": "Ruben Alvarado",
+        "handle": "rubenalv",
+        "text": "Big buyers don't love having one supplier. That's most of my case, and it's a slow one.",
+        "time": "6h",
+        "likes": 5
+      },
+      {
+        "author": "Dani Okafor",
+        "handle": "danio",
+        "text": "\"it's the other one\" is how I ended up with my dentist",
+        "time": "6h",
+        "likes": 8
+      }
+    ]
   },
   {
-    id: "11",
-    sentiment: "bull",
-    author: "Ivy Chen",
-    handle: "ivy",
-    time: "3d",
-    text: "Banks held up better than tech this week. $JPM and $BAC both on my watchlist now.",
-    likes: 8,
-    reposts: 1,
-    comments: 0,
+    "id": "9",
+    "author": "June Park",
+    "handle": "junebug",
+    "time": "9h",
+    "text": "Took my niece to a movie and spent the whole time thinking about $DIS instead of watching it. I may need a hobby.",
+    "likes": 12,
+    "reposts": 0,
+    "comments": 0
   },
   {
-    id: "12",
-    sentiment: "bear",
-    author: "Marcus Bell",
-    handle: "marcus",
-    time: "3d",
-    text: "Unpopular take: $NVDA still isn't cheap after the drop. $AAPL looks better to me.",
-    likes: 14,
-    reposts: 2,
-    comments: 0,
+    "id": "10",
+    "author": "Lou Ferrante",
+    "handle": "louf",
+    "time": "Yesterday",
+    "text": "Sold my $F. Nothing wrong with it. I just couldn't explain to myself why I still had it.",
+    "trade": {
+      "action": "Sold",
+      "symbol": "F",
+      "shares": 20
+    },
+    "likes": 13,
+    "reposts": 1,
+    "comments": 2,
+    "replies": [
+      {
+        "author": "Walt Jensen",
+        "handle": "waltj52",
+        "text": "Best reason to sell there is.",
+        "time": "22h",
+        "likes": 7
+      },
+      {
+        "author": "big mike",
+        "handle": "bigmike_",
+        "text": "noooo lou",
+        "time": "21h",
+        "likes": 2
+      }
+    ]
   },
+  {
+    "id": "11",
+    "author": "Sophie Tran",
+    "handle": "sophtran",
+    "time": "Yesterday",
+    "text": "My brother is all $QQQ. I'm mostly $SCHD. Whoever is behind at the end of next year cooks Thanksgiving.",
+    "likes": 19,
+    "reposts": 2,
+    "comments": 1,
+    "replies": [
+      {
+        "author": "Tess Holloway",
+        "handle": "tess_h",
+        "text": "are you a good cook",
+        "time": "23h",
+        "likes": 3,
+        "replies": [
+          {
+            "author": "Sophie Tran",
+            "handle": "sophtran",
+            "text": "That's the problem, he wins either way.",
+            "time": "22h",
+            "likes": 10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "12",
+    "author": "Ruben Alvarado",
+    "handle": "rubenalv",
+    "time": "Yesterday",
+    "text": "Spent the weekend on $NFLX again. My problem isn't the business. It's that I can't tell how many more price increases people will sit through before they start rotating in and out, because I do it, and so does everyone I know.\n\nHappy to be wrong here.",
+    "sentiment": "bear",
+    "likes": 15,
+    "reposts": 3,
+    "comments": 2,
+    "replies": [
+      {
+        "author": "Sophie Tran",
+        "handle": "sophtran",
+        "text": "I cancelled twice this year and came back both times, for what it's worth.",
+        "time": "20h",
+        "likes": 6,
+        "replies": [
+          {
+            "author": "Ruben Alvarado",
+            "handle": "rubenalv",
+            "text": "That might be the bull case, actually.",
+            "time": "19h",
+            "likes": 4
+          }
+        ]
+      },
+      {
+        "author": "marcus t.",
+        "handle": "mtrem",
+        "text": "Same question here. No good answer.",
+        "time": "18h",
+        "likes": 1
+      }
+    ]
+  },
+  {
+    "id": "13",
+    "author": "Carmen Ortiz",
+    "handle": "carmen_o",
+    "time": "2d",
+    "text": "New rule this month: I write two sentences before I buy anything. Already talked myself out of one. $JPM survived.",
+    "sentiment": "bull",
+    "likes": 16,
+    "reposts": 4,
+    "comments": 2,
+    "replies": [
+      {
+        "author": "Hannah Weiss",
+        "handle": "hweiss",
+        "text": "Stealing this.",
+        "time": "2d",
+        "likes": 3
+      },
+      {
+        "author": "eli",
+        "handle": "eli_b04",
+        "text": "what was the one that didn't make it",
+        "time": "2d",
+        "replies": [
+          {
+            "author": "Carmen Ortiz",
+            "handle": "carmen_o",
+            "text": "not telling you, you'll buy it",
+            "time": "2d",
+            "likes": 13
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "14",
+    "author": "marcus t.",
+    "handle": "mtrem",
+    "time": "2d",
+    "text": "Holding more cash than usual. Not calling a top, I've been early every single time I tried. $SPY",
+    "sentiment": "bear",
+    "likes": 7,
+    "reposts": 0,
+    "comments": 1,
+    "replies": [
+      {
+        "author": "Kofi Mensah",
+        "handle": "kofim",
+        "text": "early is a nice word for it",
+        "time": "2d",
+        "likes": 9,
+        "replies": [
+          {
+            "author": "marcus t.",
+            "handle": "mtrem",
+            "text": "I'm aware",
+            "time": "2d",
+            "likes": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "15",
+    "author": "Dani Okafor",
+    "handle": "danio",
+    "time": "3d",
+    "text": "my entire $SBUX research process is how long the line is",
+    "likes": 10,
+    "reposts": 0,
+    "comments": 1,
+    "replies": [
+      {
+        "author": "Priya Venkat",
+        "handle": "priyav",
+        "text": "Which one? This matters.",
+        "time": "3d",
+        "likes": 2
+      }
+    ]
+  },
+  {
+    "id": "16",
+    "author": "Sophie Tran",
+    "handle": "sophtran",
+    "time": "4d",
+    "text": "Added one $MSFT.",
+    "sentiment": "bull",
+    "trade": {
+      "action": "Bought",
+      "symbol": "MSFT",
+      "shares": 1
+    },
+    "likes": 3,
+    "reposts": 0,
+    "comments": 0
+  },
+  {
+    "id": "17",
+    "author": "Walt Jensen",
+    "handle": "waltj52",
+    "time": "5d",
+    "text": "For the new folks: you don't need an opinion on everything. Most of mine were wrong. $VTI",
+    "likes": 41,
+    "reposts": 8,
+    "comments": 0
+  },
+  {
+    "id": "18",
+    "author": "Tess Holloway",
+    "handle": "tess_h",
+    "time": "6d",
+    "text": "saw three $RIVN trucks in one parking lot today. is that a signal or do I just live in Colorado",
+    "sentiment": "neutral",
+    "likes": 14,
+    "reposts": 1,
+    "comments": 1,
+    "replies": [
+      {
+        "author": "June Park",
+        "handle": "junebug",
+        "text": "Colorado.",
+        "time": "6d",
+        "likes": 15
+      }
+    ]
+  }
 ];
 
 /** Price at the end of today and a small line for a shared trade's stock. */

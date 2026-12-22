@@ -6,6 +6,7 @@ import { NewsCard } from "@/components/news/news-card";
 import Link from "next/link";
 import { PostText, TradeCard } from "@/components/activity/feed-list-parts";
 import { SentimentPill } from "./social-bits";
+import { photoOf } from "@/lib/people";
 import { initialsOf, toneOf } from "@/lib/tones";
 
 
@@ -58,9 +59,9 @@ export function PostCard({
             >
               {me ? (
                 "Me"
-              ) : post.photo ? (
+              ) : (post.photo ?? photoOf(post.author)) ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={post.photo} alt="" className="size-full rounded-full object-cover" />
+                <img src={post.photo ?? photoOf(post.author)} alt="" className="size-full rounded-full object-cover" />
               ) : (
                 initialsOf(post.author)
               )}

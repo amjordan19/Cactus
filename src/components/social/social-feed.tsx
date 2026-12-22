@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn";
 import { useLocalData } from "@/lib/local-store";
 import { ago, othersPosts, serverPost, useLiveAccount, useSocial } from "@/lib/social-server";
 import { catalog, findInCatalog } from "@/lib/catalog";
-import { defaultFollows, people } from "@/lib/people";
+import { defaultFollows, people, photoOf } from "@/lib/people";
 import type { FeedPost } from "@/lib/sample-feed";
 import { PostActions } from "@/components/activity/post-actions";
 import { PostCard, postTickers } from "./post-card";
@@ -289,6 +289,9 @@ export function SocialFeed({ posts, targets }: { posts: FeedPost[]; targets: Tar
 
 /** Round initials on a soft tint picked from the name. */
 export function Avatar({ name, size = "size-10" }: { name: string; size?: string }) {
+  const photo = photoOf(name);
+  // eslint-disable-next-line @next/next/no-img-element
+  if (photo) return <img src={photo} alt="" className={cn("shrink-0 rounded-full object-cover", size)} />;
   return (
     // The letter's size comes with `size` when given (e.g. "size-20 text-2xl"); small otherwise.
     <span className={cn("flex shrink-0 items-center justify-center rounded-full font-semibold", !/\btext-/.test(size) && "text-sm", size, toneOf(name))}>

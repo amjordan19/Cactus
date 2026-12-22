@@ -1,3 +1,4 @@
+import { backendOn } from "./backend";
 import { feed } from "./sample-feed";
 import { clubs } from "./sample-portfolio";
 
@@ -16,24 +17,30 @@ export type Person = {
 
 
 const bios: Record<string, string> = {
-  leo: "Dorm Room Fund. Tech first, questions later.",
-  sam: "Weekend Ledger organizer. Index funds and patience.",
-  maya: "Learning by doing. Dorm Room Fund.",
-  omar: "Broad funds over single stocks.",
-  nina: "Sunday Brunch Investors. Coffee and charts.",
-  priya: "New to investing, one share at a time.",
-  jordan: "Waiting for the dip, every time.",
-  grace: "Dividends make me happy.",
-  alex: "Here for the memes, staying for the compounding.",
-  theo: "Boring portfolios win.",
-  ivy: "Banks, rates and the occasional ETF.",
-  marcus: "Contrarian on purpose.",
+  "danio": "the cat is named Dividend",
+  "hweiss": "I read the footnotes.",
+  "priyav": "New to this. Asking a lot.",
+  "bigmike_": "",
+  "waltj52": "Retired mail carrier. Mostly fishing.",
+  "tess_h": "Denver. Costco member since birth.",
+  "eli_b04": "econ major, unfortunately",
+  "kofim": "Chips, space, bad puns.",
+  "junebug": "plants > stocks but only just",
+  "louf": "Records and value stocks. Both are overpriced now.",
+  "sophtran": "Nurse, night shift.",
+  "rubenalv": "Usually wrong slowly.",
+  "carmen_o": "Two sentences before every buy.",
+  "mtrem": "Mostly cash."
 };
 
-// Sample follower / following counts, so profiles look lived in.
-const counts: Record<string, [number, number]> = {
-  leo: [214, 88], sam: [342, 120], maya: [187, 95], omar: [129, 64], nina: [256, 101], priya: [43, 57],
-  jordan: [76, 49], grace: [98, 72], alex: [411, 133], theo: [61, 38], ivy: [152, 80], marcus: [233, 47],
+// Sample follower / following counts.
+const counts: Record<string, [number, number]> = {"danio": [31, 44], "hweiss": [27, 12], "priyav": [9, 38], "bigmike_": [52, 61], "waltj52": [88, 14], "tess_h": [36, 40], "eli_b04": [6, 57], "kofim": [24, 29], "junebug": [13, 22], "louf": [19, 8], "sophtran": [22, 31], "rubenalv": [41, 17], "carmen_o": [34, 26], "mtrem": [12, 5]};
+
+/** Sample people with a picture (pets, places and things in public/demo); the rest keep their initials. */
+const withPhoto = new Set(["bigmike_", "carmen_o", "danio", "junebug", "kofim", "louf", "priyav", "rubenalv", "sophtran", "waltj52"]);
+export const photoOf = (name: string) => {
+  const p = backendOn ? undefined : people.find((x) => x.name === name || firstName(x.name) === name);
+  return p && withPhoto.has(p.handle) ? `/demo/${p.handle}.jpg` : undefined;
 };
 
 const firstName = (name: string) => name.split(" ")[0];
@@ -42,7 +49,7 @@ export const people: Person[] = [...new Map(feed.map((p) => [p.handle, p.author]
   handle,
   name,
   bio: bios[handle] ?? "",
-  clubs: clubs.filter((c) => c.members.includes(firstName(name))).map((c) => ({ slug: c.slug, name: c.name })),
+  clubs: clubs.filter((c) => c.members.includes(name) || c.members.includes(firstName(name))).map((c) => ({ slug: c.slug, name: c.name })),
   followers: counts[handle]?.[0] ?? 0,
   following: counts[handle]?.[1] ?? 0,
 }));

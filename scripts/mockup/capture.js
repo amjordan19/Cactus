@@ -7,7 +7,7 @@ const fs = require('fs');
 const sections = ['notifications','display','profile','security'];
 const routes = { individual: '/individual', clubs: '/clubs', proposals: '/proposals', social: '/social', notifications: '/notifications', prefs: '/settings' };
 for (const s of sections) routes['prefs-' + s] = '/settings/' + s;
-for (const c of ['weekend-ledger','dorm-room-fund','sunday-brunch']) { routes['club-' + c] = '/clubs/' + c; routes['propose-' + c] = '/clubs/' + c + '/propose'; routes['clubset-' + c] = '/clubs/' + c + '/settings'; }
+for (const c of ['thursday-night-money','second-opinion','slow-and-steady']) { routes['club-' + c] = '/clubs/' + c; routes['propose-' + c] = '/clubs/' + c + '/propose'; routes['clubset-' + c] = '/clubs/' + c + '/settings'; }
 routes.messages = '/messages';
 routes.welcome = '/welcome';
 routes['club-new'] = '/clubs/new';
@@ -32,7 +32,7 @@ for (const sec of catalog.sectors) routes['sector-' + sec.slug] = '/search/' + s
 for (const l of ['top-movers', 'popular', 'largest', 'dividends', 'highs', 'under-50']) routes['sector-' + l] = '/search/' + l;
 const stockList = [...new Set(['SPY','QQQ','VTI','AAPL','MSFT','NVDA', ...catalog.sectors.flatMap((x) => x.stocks.map((st) => st[0]))])];
 for (const s of stockList) routes['stock-' + s] = '/stocks/' + s;
-for (const id of ['weekend-ledger','maya','dorm-room-fund','omar','sunday-brunch', 'new']) routes['msg-' + id] = '/messages/' + id;
+for (const id of ['thursday-night-money','danio','second-opinion','waltj52','slow-and-steady', 'new']) routes['msg-' + id] = '/messages/' + id;
 for (const h of new Set([...fs.readFileSync(path.join(ROOT, 'src/lib/sample-feed.ts'), 'utf8').matchAll(/handle: "([a-z]+)"/g)].map((m) => m[1]))) routes['msg-' + h] = '/messages/' + h;
 (async () => {
   const b = await chromium.launch();
