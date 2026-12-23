@@ -313,13 +313,16 @@ select v.a::uuid, v.b::uuid from (values
 on conflict do nothing;
 
 -- Run again later: slide everything forward so the newest post is 6 minutes old.
-create temp table sample_shift on commit drop as
-  select now() - interval '6 minutes' - max(p.created_at) as by
-  from public.posts p join auth.users u on u.id = p.author where u.email like '%@sample.cactus.invalid';
-update public.comments c set created_at = least(c.created_at + s.by, now()) from sample_shift s, public.posts p, auth.users u
-  where p.id = c.post_id and u.id = p.author and u.email like '%@sample.cactus.invalid' and s.by > interval '1 minute';
-update public.posts p set created_at = p.created_at + s.by from sample_shift s, auth.users u
-  where u.id = p.author and u.email like '%@sample.cactus.invalid' and s.by > interval '1 minute';
+do $$
+declare late interval;
+begin
+  select now() - interval '6 minutes' - max(p.created_at) into late from public.posts p where p.author in (select id from auth.users where email like '%@sample.cactus.invalid');
+  if late > interval '1 minute' then
+    update public.comments c set created_at = least(c.created_at + late, now()) from public.posts p
+      where p.id = c.post_id and p.author in (select id from auth.users where email like '%@sample.cactus.invalid');
+    update public.posts p set created_at = p.created_at + late where p.author in (select id from auth.users where email like '%@sample.cactus.invalid');
+  end if;
+end $$;
 
 -- Clubs. Buys are at the real closing prices from Friday, Dec 18.
 do $$
@@ -406,7 +409,7 @@ begin
   club := 'e545fb6d-3385-4b12-acbc-f84378007f47'; conv := 'a86e3f28-fc70-44fa-a2ee-057182c728b1';
   if not exists (select 1 from public.proposals where club_id = club and status = 'open' and closes_at > now()) then
     insert into public.proposals (club_id, proposer, kind, action, symbol, shares, price_cents, note, closes_at)
-      values (club, '7f0cf819-ca9c-488d-a78a-b1bfd6a80c11', 'trade', 'Buy', 'QQQ', 1, public.price_of('{}'::jsonb, 'QQQ'), 'A bit more tech than SPY gives us. Small on purpose.', now() + interval '24 hours') returning id into prop;
+      values (club, '7f0cf819-ca9c-488d-a78a-b1bfd6a80c11', 'trade', 'Buy', 'QQQ', 1, 66919, 'A bit more tech than SPY gives us. Small on purpose.', now() + interval '24 hours') returning id into prop;
     insert into public.votes (proposal_id, user_id, choice) values (prop, '7f0cf819-ca9c-488d-a78a-b1bfd6a80c11', 'yes'), (prop, 'cfe7b086-ea3f-41eb-a1e5-654eadbcbff5', 'yes'), (prop, '0b0b00cf-5768-48a6-ab07-36f0ed31f0b4', 'no');
     insert into public.messages (conversation_id, sender, kind, body, proposal_id) values (conv, '7f0cf819-ca9c-488d-a78a-b1bfd6a80c11', 'proposal', '', prop);
   end if;
