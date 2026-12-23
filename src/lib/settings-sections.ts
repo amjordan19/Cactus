@@ -2,7 +2,6 @@ import {
   Bell,
   Plane,
   Eye,
-  Landmark,
   MessagesSquare,
   ShieldCheck,
   User,
@@ -11,7 +10,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  clubCash,
   clubChat,
   clubMembers,
   clubVoting,
@@ -101,13 +99,6 @@ export const clubSettingsSections: SettingsSection[] = [
     icon: Users,
     scope: "club",
     cards: clubMembers,
-  },
-  {
-    slug: "cash",
-    title: "Cash",
-    icon: Landmark,
-    scope: "club",
-    cards: clubCash,
   },
   {
     slug: "club-chat",
