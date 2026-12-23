@@ -94,16 +94,12 @@ export function ClubView({ slug }: { slug: string }) {
         </div>
       </div>
 
-      <div className="mb-4">
+      <div className="mb-10">
         <PriceChart title={club.name} positions={club.holdings} account={club.account} book={slug} />
       </div>
 
-      <div className="mb-10">
-        <YourPart club={club} minStake={minStake} onAdd={() => setSheet("add")} onWithdraw={() => setSheet("withdraw")} />
-      </div>
-
       {about && (
-        <Link href={`/clubs/${slug}/settings#cs-about`} className="-mt-6 mb-10 block rounded-card border border-border bg-surface px-5 py-4 hover:bg-surface-raised/40">
+        <Link href={`/clubs/${slug}/settings#cs-about`} className="-mt-4 mb-10 block rounded-card border border-border bg-surface px-5 py-4 hover:bg-surface-raised/40">
           <p className="text-sm font-semibold">About</p>
           <p className="mt-1 text-[15px] whitespace-pre-line">{about}</p>
         </Link>
@@ -111,6 +107,8 @@ export function ClubView({ slug }: { slug: string }) {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0 space-y-10">
+          <BookHoldings book={slug} />
+          <YourStake club={club} minStake={minStake} onAdd={() => setSheet("add")} onWithdraw={() => setSheet("withdraw")} />
           <section>
             <SectionTitle
               aside={
@@ -123,7 +121,6 @@ export function ClubView({ slug }: { slug: string }) {
             </SectionTitle>
             <ClubProposals slug={slug} members={club.members.length} samples={club.local ? [] : sampleVotes(slug)} />
           </section>
-          <BookHoldings book={slug} />
           <BookActivity book={slug} title="Club activity" />
         </div>
         <div className="min-w-0 space-y-10">
@@ -273,7 +270,7 @@ export function ClubView({ slug }: { slug: string }) {
  * What's yours in a club: its worth in dollars beside your percentage. Tap it
  * to see your own shares of each stock, your cash, and what you put in.
  */
-function YourPart({ club, minStake, onAdd, onWithdraw }: { club: Book; minStake: number; onAdd: () => void; onWithdraw: () => void }) {
+function YourStake({ club, minStake, onAdd, onWithdraw }: { club: Book; minStake: number; onAdd: () => void; onWithdraw: () => void }) {
   const [open, setOpen] = useState(false);
   const has = club.share > 0;
   const worth = bookValue(club).total * club.share;
@@ -290,7 +287,7 @@ function YourPart({ club, minStake, onAdd, onWithdraw }: { club: Book; minStake:
   const summary = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm text-muted">Your part</span>
+        <span className="block text-sm text-muted">Your stake</span>
         <span className="mt-0.5 flex items-baseline gap-2 whitespace-nowrap">
           <span className="tabular text-2xl font-semibold tracking-tight">{usd(worth)}</span>
           <span className="tabular text-sm font-semibold text-muted">{pct(club.share)} of the club</span>
@@ -306,12 +303,12 @@ function YourPart({ club, minStake, onAdd, onWithdraw }: { club: Book; minStake:
     </>
   );
   return (
-    <section aria-label="Your part" className="overflow-hidden rounded-card border border-border bg-surface">
+    <section aria-label="Your stake" className="overflow-hidden rounded-card border border-border bg-surface">
       {has ? (
         <button
           type="button"
           aria-expanded={open}
-          aria-controls="your-part-details"
+          aria-controls="your-stake-details"
           onClick={() => setOpen(!open)}
           className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-surface-raised/40"
         >
@@ -321,7 +318,7 @@ function YourPart({ club, minStake, onAdd, onWithdraw }: { club: Book; minStake:
         <div className="flex items-center gap-3 px-5 py-4">{summary}</div>
       )}
       {has && open && (
-        <div id="your-part-details" className="border-t border-border">
+        <div id="your-stake-details" className="border-t border-border">
           <ul className="divide-y divide-border">
             {club.holdings.map((h) => {
               const shares = +(h.shares * club.share).toFixed(4);
