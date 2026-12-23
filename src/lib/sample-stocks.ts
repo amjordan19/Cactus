@@ -93,7 +93,7 @@ const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFra
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 /** Facts fetched for a ticker the app has no profile for. */
-export type ExtraProfile = { name?: string; industry?: string; marketCap?: number; exchange?: string };
+export type ExtraProfile = { name?: string; industry?: string; marketCap?: number; exchange?: string; fund?: boolean };
 
 /**
  * Everything a stock page shows. The six sample stocks have full profiles;
@@ -107,7 +107,7 @@ export function getStock(symbol: string, extra?: ExtraProfile | null, quote?: { 
   const vals = getSymbolSeries(symbol, "1D").map((p) => p.v);
   const yVals = getSymbolSeries(symbol, "1Y").map((p) => p.v);
   const price = vals[vals.length - 1];
-  const kind: "ETF" | "Stock" = prof?.kind ?? (cat?.sectorSlug === "funds" ? "ETF" : "Stock");
+  const kind: "ETF" | "Stock" = prof?.kind ?? (cat?.sectorSlug === "funds" || extra?.fund ? "ETF" : "Stock");
   const etf = kind === "ETF";
   const name = prof ? instruments[symbol].name : (cat?.name ?? extra?.name ?? symbol);
   const sector = prof?.sector ?? cat?.sector ?? extra?.industry ?? "";

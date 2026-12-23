@@ -7,6 +7,8 @@ import { CheckCircle2, Minus, Plus, Star, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useBooks } from "@/lib/books";
 import { placeTrade, toggleWatch, useLocalData } from "@/lib/local-store";
+import { useLivePrices } from "@/lib/live-prices";
+import { liveQuotes } from "@/lib/sample-market";
 import { saveDraft } from "@/components/proposals/proposal-form";
 import { Sheet } from "@/components/club/club-view";
 
@@ -38,8 +40,11 @@ export function WatchStar({ symbol, name }: { symbol: string; name: string }) {
  * Your position in this stock and Buy / Sell for your own account (filled
  * right away at the last price), plus proposing it to a club.
  */
-export function TradeBar({ symbol, name, price }: { symbol: string; name: string; price: number }) {
+export function TradeBar({ symbol, name, price: pagePrice }: { symbol: string; name: string; price: number }) {
+  // Kept current while the page is open, so Buy and Sell use the latest price.
+  useLivePrices([symbol]);
   const books = useBooks();
+  const price = liveQuotes[symbol]?.price ?? pagePrice;
   const router = useRouter();
   const [side, setSide] = useState<"Buy" | "Sell" | null>(null);
   const owned = books.me.holdings.find((h) => h.symbol === symbol)?.shares ?? 0;
