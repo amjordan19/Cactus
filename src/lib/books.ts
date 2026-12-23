@@ -119,7 +119,11 @@ function ensureQuote(symbol: string, price: number, t: number) {
  */
 function dayStats(trades: Trade[]) {
   const out = new Map<string, { change: number; base: number }>();
-  for (const sym of new Set(trades.map((t) => t.symbol))) {
+  const symbols = [...new Set(trades.map((t) => t.symbol))];
+  // One start of day for all: a stock sold long ago can have an old price,
+  // and by its dates that old sale would still count as today's.
+  const dayStart = Math.max(...symbols.map((s) => getSymbolSeries(s, "1D")[0].t));
+  for (const sym of symbols) {
     const day = getSymbolSeries(sym, "1D");
     const close = day[0].v;
     const price = day[day.length - 1].v;
@@ -128,7 +132,7 @@ function dayStats(trades: Trade[]) {
     let base = 0;
     for (const t of trades) {
       if (t.symbol !== sym) continue;
-      if (t.t <= day[0].t) before += t.shares;
+      if (t.t <= dayStart) before += t.shares;
       else {
         change += t.shares * (price - t.price);
         base += t.shares * t.price;

@@ -184,14 +184,16 @@ export function WatchlistLive({ live }: { live?: string }) {
 
 /**
  * Keeps the prices of everything you hold (yourself and your clubs) and
- * watch up to date while the app is open. Renders nothing.
+ * watch up to date while the app is open. Stocks sold since count too: they
+ * are part of your charts' history. Renders nothing.
  */
 export function LivePrices() {
   const books = useBooks();
   const watch = useLocalData().watchlist ?? [];
   useLivePrices([
-    ...books.me.holdings.map((h) => h.symbol),
-    ...books.clubs.flatMap((c) => c.holdings.map((h) => h.symbol)),
+    "SPY", // the market's clock, for charts of accounts that are all cash
+    ...books.me.account.trades.map((t) => t.symbol),
+    ...books.clubs.flatMap((c) => c.account.trades.map((t) => t.symbol)),
     ...watch.map((w) => w.symbol),
   ]);
   return null;

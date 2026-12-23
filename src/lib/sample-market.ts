@@ -9,7 +9,7 @@
 
 import liveQuotesData from "./live-quotes.json";
 
-/** `f`: money added so far (deposits, and fill gaps that aren't market moves), so charts can leave it out of gains. */
+/** `f`: money added so far (deposits), so charts can leave it out of gains. */
 export type Point = { t: number; v: number; f?: number };
 
 /** Real prices saved by scripts/fetch-quotes.mjs, when a Finnhub key is set. */
@@ -254,8 +254,10 @@ export type Account = { start: number; trades: Trade[]; deposits?: { amount: num
  */
 export function getAccountSeries(account: Account, tf: Timeframe): Point[] {
   const symbols = [...new Set(account.trades.map((t) => t.symbol))];
-  const base = getSymbolSeries(symbols[0] ?? "SPY", tf);
   const parts = symbols.map((s) => getSymbolSeries(s, tf));
+  // The dates come from the newest price. A stock sold long ago can have an
+  // old one, and using its dates would push every later trade off the chart.
+  const base = [getSymbolSeries("SPY", tf), ...parts].reduce((a, b) => (b[b.length - 1].t > a[a.length - 1].t ? b : a));
   const last = base.length - 1;
   // The first point that counts something made at time t. Anything after the
   // latest price (e.g. a trade you just made) shows at the end.
@@ -263,29 +265,35 @@ export function getAccountSeries(account: Account, tf: Timeframe): Point[] {
     const k = base.findIndex((pt) => t <= pt.t);
     return k < 0 ? last : k;
   };
-  const trades = account.trades.map((tr) => {
-    const j = symbols.indexOf(tr.symbol);
-    const k = firstAt(tr.t);
-    // A fill can differ from the chart's price at that moment (prices saved
-    // at another time, or the chart's approximate path). That gap isn't a
-    // market move, so like money put in it moves the starting amount instead
-    // of showing as a jump. Before the range it's already in the start.
-    const gap = k > 0 ? tr.shares * (parts[j][k].v - tr.price) : 0;
-    return { ...tr, j, k, gap };
-  });
+  const trades = account.trades.map((tr) => ({ ...tr, j: symbols.indexOf(tr.symbol), k: firstAt(tr.t) }));
+  // The path between real prices is approximate, but every fill is a real one:
+  // bend each stock's path through them. A trade then never shows as a jump,
+  // and the gain since is the real one.
+  const paths = parts.map((s, j) => throughFills(s, trades.filter((tr) => tr.j === j && tr.t > base[0].t)));
   const deposits = (account.deposits ?? []).map((d) => ({ ...d, k: firstAt(d.t) }));
   return base.map((pt, i) => {
     let v = account.start;
-    let gaps = 0;
-    for (const tr of trades) {
-      if (tr.k > i) continue;
-      v += tr.shares * (parts[tr.j][i].v - tr.price);
-      gaps += tr.gap;
-    }
+    for (const tr of trades) if (tr.k <= i) v += tr.shares * (paths[tr.j][i] - tr.price);
     let added = 0;
     for (const d of deposits) if (d.k <= i) added += d.amount;
     // v is what it was really worth; f is what charts leave out of the line.
-    return { t: pt.t, v: v + added, f: added + gaps };
+    return { t: pt.t, v: v + added, f: added };
+  });
+}
+
+/** A stock's path bent to pass through known prices, keeping its start and its latest price. */
+function throughFills(series: Point[], fills: { k: number; price: number }[]): number[] {
+  const last = series.length - 1;
+  const off = new Map<number, number>();
+  for (const f of fills) if (f.k > 0 && f.k < last && f.price > 0) off.set(f.k, Math.log(f.price / series[f.k].v));
+  off.set(0, 0).set(last, 0);
+  const pins = [...off].sort((a, b) => a[0] - b[0]);
+  let n = 0;
+  return series.map((p, i) => {
+    while (n < pins.length - 2 && i > pins[n + 1][0]) n++;
+    const [k0, o0] = pins[n];
+    const [k1, o1] = pins[n + 1];
+    return p.v * Math.exp(o0 + ((o1 - o0) * (i - k0)) / (k1 - k0));
   });
 }
 
