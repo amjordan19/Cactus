@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { applyClubSetting } from "@/lib/settings-store";
 import { cancelProposal, castVote, useLocalData } from "@/lib/local-store";
 import { useNow } from "@/lib/vote-sim";
-import { minStakeToVote, useBooks } from "@/lib/books";
+import { stakeNeeded, useBooks } from "@/lib/books";
 import { barLabel, closesInLabel, rulesOf, tally } from "@/lib/tally";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -73,7 +73,7 @@ export function ChatVote({
   slug?: string;
 }) {
   const book = useBooks().get(slug ?? "");
-  const minStake = slug && book ? minStakeToVote(slug, members) : 0;
+  const minStake = slug && book ? stakeNeeded(book) : 0;
   const myStake = book?.share ?? 1;
   const blocked = myStake < minStake;
   const data = useLocalData();
@@ -158,7 +158,7 @@ export function ChatVote({
               {change.label}: <span className="font-normal text-muted">{change.from}</span> → {change.to}
             </>
           ) : p.join ? (
-            `Let ${p.join.name} join with ${usd.format(p.join.amount)}`
+            `Let ${p.join.name} join${p.join.amount > 0 ? ` with ${usd.format(p.join.amount)}` : ""}`
           ) : p.remove ? (
             p.remove.me ? "Remove you from the club" : `Remove ${p.remove.name} from the club`
           ) : (
@@ -238,7 +238,7 @@ export function ChatVote({
         <p className="mt-2.5 text-sm text-muted">You can&apos;t vote on your own removal.</p>
       ) : voting && blocked ? (
         <p className="mt-2.5 text-sm text-muted">
-          You need a {(minStake * 100).toFixed(1)}% stake to vote. Yours is {(myStake * 100).toFixed(1)}%.
+          {myStake > 0 ? `You need a ${(minStake * 100).toFixed(1)}% stake to vote. Yours is ${(myStake * 100).toFixed(1)}%.` : "Add money to the club to vote."}
         </p>
       ) : voting ? (
         <div className="mt-3 grid grid-cols-2 gap-2">

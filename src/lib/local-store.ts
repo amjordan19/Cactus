@@ -88,8 +88,10 @@ export type MyClub = {
   /** `movedTo`: shares a leaving member took with them, not a sale. */
   trades?: { symbol: string; shares: number; price: number; at: number; movedTo?: string }[];
   joinedFrom?: string;
-  /** What you put in from your own buying power when you made or joined it. */
+  /** What you put in from your own buying power: when you made or joined it, plus `adds`. */
   paidIn?: number;
+  /** Money you added later, and what the club was worth just before. */
+  adds?: { amount: number; t: number; worth: number }[];
   /** Your fraction of the club, when it isn't paidIn over starting cash (joining an older club). */
   share?: number;
   /** Cash added to the club after it started (e.g. your money when you joined). */
@@ -110,7 +112,7 @@ export type JoinRequest = {
 };
 
 /** What you got back when you left a club (stocks at that price, plus cash), and what you had put in. */
-export type ClubPayout = { slug: string; name: string; paidIn: number; joinedAt: number; amount: number; at: number };
+export type ClubPayout = { slug: string; name: string; paidIn: number; /** Money added after joining (not in paidIn). */ adds?: { amount: number; t: number }[]; joinedAt: number; amount: number; at: number };
 
 /** Money you took out of a club while staying in it (stocks at that price, plus cash). */
 export type ClubWithdrawal = { slug: string; name: string; amount: number; at: number };
@@ -447,7 +449,7 @@ export function leaveClub(slug: string, payout = 0, stocks: { symbol: string; na
     myClubs: d.myClubs.filter((m) => m.slug !== slug),
     left: club ? d.left : [...new Set([...d.left, slug])],
     payouts: club?.paidIn
-      ? [...(d.payouts ?? []), { slug, name: club.name, paidIn: club.paidIn, joinedAt: club.at, amount: payout, at }]
+      ? [...(d.payouts ?? []), { slug, name: club.name, paidIn: club.paidIn - (club.adds ?? []).reduce((v, a) => v + a.amount, 0), adds: club.adds, joinedAt: club.at, amount: payout, at }]
       : d.payouts,
   });
 }
@@ -481,6 +483,40 @@ export async function withdrawFromClub(
             share: (share - part) / (1 - part),
             trades: [...(m.trades ?? []), ...stocks.map((s) => ({ symbol: s.symbol, shares: -s.shares, price: s.price, at, movedTo: "you" }))],
             deposits: [...(m.deposits ?? []), { amount: -amount, t: at }],
+          }
+        : m,
+    ),
+  });
+  return {};
+}
+
+/**
+ * Adds money to a club you're in. It buys more of each stock (`stocks`) in the
+ * club's mix, the cash part stays cash, and your stake grows to match. `total`
+ * is the club's whole value before.
+ */
+export async function addToClub(
+  slug: string,
+  amount: number,
+  total: number,
+  share: number,
+  stocks: { symbol: string; shares: number; price: number }[],
+): Promise<{ error?: string }> {
+  if (money.live()) return money.addMoney(slug, amount);
+  const d = read();
+  if (!d.myClubs.some((m) => m.slug === slug)) return { error: "Club not found." };
+  const at = Date.now();
+  write({
+    ...d,
+    myClubs: d.myClubs.map((m) =>
+      m.slug === slug
+        ? {
+            ...m,
+            paidIn: (m.paidIn ?? 0) + amount,
+            adds: [...(m.adds ?? []), { amount, t: at, worth: total }],
+            share: (share * total + amount) / (total + amount),
+            trades: [...(m.trades ?? []), ...stocks.map((s) => ({ ...s, at }))],
+            deposits: [...(m.deposits ?? []), { amount, t: at }],
           }
         : m,
     ),

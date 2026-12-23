@@ -4,7 +4,6 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
-  Plus,
   UserPlus,
   Vote,
   Wallet,
@@ -12,7 +11,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { ActivityItem, WatchItem } from "@/lib/sample-portfolio";
-import { Button } from "@/components/ui/button";
 
 const usd = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -83,7 +81,7 @@ export function Spark({
   );
 }
 
-/** Cash available to trade, with the usual deposit action. */
+/** Cash available to trade. */
 export function BuyingPower({
   label = "Buying power",
   amount,
@@ -104,11 +102,6 @@ export function BuyingPower({
           </p>
         </div>
       </div>
-      <Button variant="secondary" size="sm" disabled>
-        <Plus className="size-4" />
-        <span className="sm:hidden">Add</span>
-        <span className="hidden sm:inline">Add funds</span>
-      </Button>
     </div>
   );
 }
