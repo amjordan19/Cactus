@@ -18,8 +18,6 @@ export type ClubRules = {
   cancellation: "none" | "no-votes" | "anytime";
   /** Proposals each member can make per day; null = no limit. */
   perDay: number | null;
-  /** Share of club value kept as cash, 0–1. */
-  reserve: number;
   big: "match-proposal" | "unanimous";
   stakeRule: string;
 };
@@ -42,7 +40,6 @@ export function rulesOf(slug: string): ClubRules {
   const abstains = v["club.abstains"];
   const cancellation = v["club.cancellation"];
   const limit = /^(\d)-day$/.exec(v["club.proposalLimit"] ?? "");
-  const reserve = Number(v["club.cashMaintenance"] ?? "15");
   return {
     approval: v["club.approval"] ?? "75",
     abstains: abstains === "yes" || abstains === "no" ? abstains : "removed",
@@ -50,7 +47,6 @@ export function rulesOf(slug: string): ClubRules {
     endEarly: v["club.endEarly"] !== "off",
     cancellation: cancellation === "no-votes" || cancellation === "anytime" ? cancellation : "none",
     perDay: limit ? Number(limit[1]) : null,
-    reserve: Number.isFinite(reserve) ? reserve / 100 : 0.15,
     big: v["club.bigDecisions"] === "unanimous" ? "unanimous" : "match-proposal",
     stakeRule: v["club.stakeToVote"] ?? "n-over-3",
   };
