@@ -2,7 +2,6 @@ import { Clean } from "@/components/ui/clean";
 import { findInCatalog } from "@/lib/catalog";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import Link from "next/link";
-import { stockSymbols } from "@/lib/sample-stocks";
 import { cn } from "@/lib/cn";
 import { tradeQuote, type FeedPost } from "@/lib/sample-feed";
 import { instruments } from "@/lib/sample-market";
@@ -10,16 +9,18 @@ import { Spark } from "@/components/portfolio/sections";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-const tag = "font-semibold text-navy underline decoration-border-strong underline-offset-2 hover:decoration-navy dark:text-foreground";
+const tag = "font-semibold text-navy dark:text-foreground";
+// The padding makes a tag easier to tap without moving the text around it.
+const tagLink = "-mx-0.5 px-0.5 py-1 underline decoration-border-strong underline-offset-2 hover:decoration-navy";
 
-/** Text with $TICKER tags picked out; tags link to stock pages. */
+/** Text with $TICKER tags picked out. Each opens its stock page, unless the text already sits inside a link. */
 export function PostText({ text, links = true }: { text: string; links?: boolean }) {
   return (
     <p className="mt-2 text-[15px] leading-relaxed">
       {text.split(/(\$[A-Z]{1,5}\b)/g).map((part, i) =>
         /^\$[A-Z]+$/.test(part) ? (
-          links && stockSymbols.includes(part.slice(1)) ? (
-            <Link key={i} href={`/stocks/${part.slice(1)}`} className={tag}>
+          links ? (
+            <Link key={i} href={`/stocks/${part.slice(1)}`} className={cn(tag, tagLink)}>
               {part}
             </Link>
           ) : (
