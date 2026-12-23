@@ -169,8 +169,8 @@ function tradeItem(t: Trade & { from?: string; movedTo?: string }, extra = ""): 
     return {
       kind: "move",
       title: t.from ? `${t.symbol} from ${t.from}` : `${t.symbol} moved to ${t.movedTo}`,
-      detail: `${n} ${n === 1 ? "share" : "shares"} · ${day(t.t)}`,
-      amount: usd.format(n * t.price),
+      // The club sees that a member moved stock, not how much.
+      ...(t.from ? { detail: `${n} ${n === 1 ? "share" : "shares"} · ${day(t.t)}`, amount: usd.format(n * t.price) } : { detail: day(t.t) }),
     };
   const amount = n * t.price;
   return {

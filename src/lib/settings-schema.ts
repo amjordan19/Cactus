@@ -200,7 +200,7 @@ export const CLUB_RULES: { title: string; text: string }[] = [
   { title: "Changing settings", text: "Only by member vote." },
   { title: "Joining", text: "New members buy in at today's value. Your % shrinks, but its dollar value doesn't." },
   { title: "Ownership", text: "Members own the stocks, not the club." },
-  { title: "Withdrawals", text: "Take out any amount. Your part of each stock and the cash moves to you." },
+  { title: "Withdrawals", text: "Any amount, once a day. Your part of each stock and the cash moves to you." },
   { title: "Leaving or removal", text: "Works like a full withdrawal. Removal needs 3+ members." },
   { title: "Skipping a vote", text: "No vote by the deadline counts as a skip." },
   { title: "Away", text: "Votes don't wait on members who are away." },

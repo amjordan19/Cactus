@@ -4,7 +4,8 @@
 --    each stock moves into your own account, fractions included, and your part
 --    of the cash goes to your buying power.
 -- 2. New: withdraw any amount and stay in the club. That part of each stock and
---    of the cash moves to you, and your stake shrinks to match.
+--    of the cash moves to you, and your stake shrinks to match. One a day in
+--    each club. The club chat says you did, not how much.
 -- 3. Chat lines, alerts and errors no longer say the club buys or owns stock.
 --
 -- One paste. If any step fails, nothing is saved. Safe to run again.
@@ -78,8 +79,7 @@ begin
   delete from public.votes v using public.proposals p where v.proposal_id = p.id and p.club_id = club and p.status = 'open' and v.user_id = uid;
   perform public.club_say(club, uid, 'trade', public.name_of(uid)
     || case when removed then ' was removed and got ' else ' left the club with ' end
-    || case when (m ->> 'stocks')::boolean then 'their stocks and ' else '' end
-    || public.usd((m ->> 'cash')::bigint) || ' in cash');
+    || case when (m ->> 'stocks')::boolean then 'their stocks and cash' else 'their cash' end);
   return (m ->> 'total')::bigint;
 end $$;
 
@@ -98,6 +98,11 @@ begin
   perform 1 from public.clubs where id = club for update;
   select * into me from public.club_members x where x.club_id = club and x.user_id = uid and x.left_at is null for update;
   if not found then raise exception 'you''re not in this club'; end if;
+  -- One a day in each club (New York time). Leaving always works, so nobody is stuck.
+  if exists (select 1 from public.club_flows f where f.club_id = club and f.user_id = uid and f.kind = 'withdraw'
+      and f.at >= date_trunc('day', now() at time zone 'America/New_York') at time zone 'America/New_York') then
+    raise exception 'you already withdrew from this club today. Try again tomorrow, or leave the club to take out everything';
+  end if;
   v := public.club_value(club, '{}'::jsonb);
   if amount_cents >= round(v * me.stake) then
     raise exception 'you have % in this club. To take out all of it, leave the club', public.usd(round(v * me.stake)::bigint);
@@ -107,7 +112,7 @@ begin
   if (m ->> 'total')::bigint <= 0 then raise exception 'that''s too small to move'; end if;
   update public.club_members set stake = (stake - case when user_id = uid then part else 0 end) / (1 - part)
     where club_id = club and left_at is null;
-  perform public.club_say(club, uid, 'trade', public.name_of(uid) || ' moved ' || public.usd((m ->> 'total')::bigint) || ' to their own portfolio');
+  perform public.club_say(club, uid, 'trade', public.name_of(uid) || ' moved some of their money to their own portfolio');
   return (m ->> 'total')::bigint;
 end $$;
 

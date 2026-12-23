@@ -8,8 +8,9 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, Copy, LogOut, MessageCircle, Plane, Plus, Settings, UserMinus, UserPlus, X } from "lucide-react";
 import { bookValue, minStakeToVote, useBooks, type Book } from "@/lib/books";
 import { quote } from "@/lib/holdings";
-import { addInvite, leaveClub, withdrawFromClub } from "@/lib/local-store";
+import { addInvite, leaveClub, useLocalData, withdrawFromClub } from "@/lib/local-store";
 import { money, useMoney } from "@/lib/club-server";
+import { useNow } from "@/lib/vote-sim";
 import { rulesOf } from "@/lib/tally";
 import { clubSettingsKey, readSaved } from "@/lib/settings-store";
 import { sampleVotes } from "@/lib/sample-chats";
@@ -284,6 +285,9 @@ export function ClubView({ slug }: { slug: string }) {
   );
 }
 
+/** The calendar day in New York, as the server counts it. */
+const nyDay = (t: number) => new Date(t).toLocaleDateString("en-US", { timeZone: "America/New_York" });
+
 /**
  * Taking out part of your money: type an amount, see what moves to you and
  * what your stake becomes. All of it means leaving, so Max goes there.
@@ -292,6 +296,9 @@ function WithdrawPanel({ club, minStake, onDone, onLeave }: { club: Book; minSta
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const now = useNow();
+  // One a day in each club; leaving still works.
+  const used = (useLocalData().withdrawals ?? []).some((w) => w.slug === club.slug && nyDay(w.at) === nyDay(now));
   const { total } = bookValue(club);
   const mine = Math.round(total * club.share * 100) / 100;
   const amount = Math.round(Number(text.replace(/[^0-9.]/g, "")) * 100) / 100 || 0;
@@ -321,7 +328,7 @@ function WithdrawPanel({ club, minStake, onDone, onLeave }: { club: Book; minSta
           Max
         </button>
       </div>
-      <p className={cn("mt-1.5 text-xs", tooMuch ? "text-loss" : "text-muted")}>You have {usd(mine)} in this club.</p>
+      <p className={cn("mt-1.5 text-xs", tooMuch ? "text-loss" : "text-muted")}>You have {usd(mine)} in this club. One withdrawal a day.</p>
       {amount > 0 && !tooMuch && !all && (
         <>
           <p className="mt-4 text-sm font-medium">Moves to your own portfolio</p>
@@ -352,11 +359,12 @@ function WithdrawPanel({ club, minStake, onDone, onLeave }: { club: Book; minSta
           You need a {(minStake * 100).toFixed(1)}% stake to keep voting.
         </p>
       )}
+      {used && !all && <p className="mt-3 text-sm font-medium text-loss">You already withdrew today. Try again tomorrow.</p>}
       {all && <p className="mt-3 text-sm text-muted">That&apos;s everything, so you&apos;d leave the club.</p>}
       {error && <p className="mt-3 text-sm text-loss">{error}</p>}
       <button
         type="button"
-        disabled={busy || tooMuch || !amount}
+        disabled={busy || tooMuch || !amount || (used && !all)}
         onClick={async () => {
           if (all) return onLeave();
           setBusy(true);
