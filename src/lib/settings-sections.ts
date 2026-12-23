@@ -104,7 +104,7 @@ export const clubSettingsSections: SettingsSection[] = [
   },
   {
     slug: "cash",
-    title: "Club cash",
+    title: "Cash",
     icon: Landmark,
     scope: "club",
     cards: clubCash,

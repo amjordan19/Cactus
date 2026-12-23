@@ -238,7 +238,7 @@ export function ChatVote({
         <p className="mt-2.5 text-sm text-muted">You can&apos;t vote on your own removal.</p>
       ) : voting && blocked ? (
         <p className="mt-2.5 text-sm text-muted">
-          Own {(minStake * 100).toFixed(1)}% to vote. You own {(myStake * 100).toFixed(1)}%.
+          You need a {(minStake * 100).toFixed(1)}% stake to vote. Yours is {(myStake * 100).toFixed(1)}%.
         </p>
       ) : voting ? (
         <div className="mt-3 grid grid-cols-2 gap-2">

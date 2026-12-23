@@ -59,7 +59,7 @@ export function TradeBar({ symbol, name, price: pagePrice }: { symbol: string; n
         </p>
       </div>
       {clubsOwning.length > 0 && (
-        <p className="mt-1 text-xs text-muted">Also held by {clubsOwning.map((c) => c.name).join(", ")}</p>
+        <p className="mt-1 text-xs text-muted">Also in {clubsOwning.map((c) => c.name).join(", ")}</p>
       )}
       <div className="mt-4 grid grid-cols-2 gap-2">
         <button
@@ -121,13 +121,16 @@ export function TradeSheet({
   cash: number;
   onClose: () => void;
 }) {
-  const [shares, setShares] = useState("1");
+  // Shares that came from a club can be fractions, so a sale can be too.
+  const parts = side === "Sell" && !Number.isInteger(owned);
+  const [shares, setShares] = useState(side === "Sell" && owned < 1 ? String(owned) : "1");
   const [step, setStep] = useState<"edit" | "review" | "done">("edit");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [filled, setFilled] = useState(price);
   const max = side === "Buy" ? Math.floor(cash / price) : owned;
-  const n = Math.max(0, Math.floor(Number(shares) || 0));
+  const typed = Math.max(0, Number(shares) || 0);
+  const n = parts ? Math.round(typed * 1e6) / 1e6 : Math.floor(typed);
   const total = n * price;
   const ok = n > 0 && n <= max;
   const buy = side === "Buy";
@@ -166,18 +169,18 @@ export function TradeSheet({
               <button
                 type="button"
                 aria-label="One less"
-                onClick={() => setShares(String(Math.max(1, n - 1)))}
+                onClick={() => setShares(String(Math.max(Math.min(1, max), +(n - 1).toFixed(6))))}
                 className="flex size-9 items-center justify-center rounded-full bg-surface-raised hover:bg-surface-hover"
               >
                 <Minus className="size-4" />
               </button>
               <input
                 type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
+                inputMode={parts ? "decimal" : "numeric"}
+                pattern={parts ? "[0-9.]*" : "[0-9]*"}
                 placeholder="0"
                 value={shares}
-                onChange={(e) => setShares(e.target.value.replace(/[^0-9]/g, ""))}
+                onChange={(e) => setShares(e.target.value.replace(parts ? /[^0-9.]/g : /[^0-9]/g, ""))}
                 onFocus={(e) => e.currentTarget.select()}
                 aria-label="Shares"
                 className={cn(
@@ -188,7 +191,7 @@ export function TradeSheet({
               <button
                 type="button"
                 aria-label="One more"
-                onClick={() => setShares(String(n + 1))}
+                onClick={() => setShares(String(+(n + 1).toFixed(6)))}
                 className="flex size-9 items-center justify-center rounded-full bg-surface-raised hover:bg-surface-hover"
               >
                 <Plus className="size-4" />
@@ -245,7 +248,7 @@ export function TradeSheet({
               ["Order", `${side} ${n} ${symbol} at market`],
               ["Price", usd.format(price)],
               [buy ? "Cost" : "Credit", usd.format(total)],
-              [buy ? "Buying power after" : "Shares left", buy ? usd.format(cash - total) : String(owned - n)],
+              [buy ? "Buying power after" : "Shares left", buy ? usd.format(cash - total) : String(+(owned - n).toFixed(6))],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4">
                 <dt className="text-muted">{k}</dt>

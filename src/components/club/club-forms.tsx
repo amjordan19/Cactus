@@ -505,7 +505,6 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
       <div className="mt-4 rounded-xl border border-border px-4 py-3">
         <p className="text-sm">
           Your stake: <span className="tabular text-lg font-semibold">{pct(stake)}</span>
-          <span className="text-muted"> of the club</span>
         </p>
         <p className={cn("mt-1 text-xs", amount > 0 && stake < min ? "text-loss" : "text-muted")}>
           Put in at least {usd(minAmount)} to vote.

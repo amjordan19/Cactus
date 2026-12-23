@@ -97,7 +97,7 @@ function lifeLine(account: Account, positions: { symbol: string; shares: number 
 const usd0 = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 const monthYear = (t: number) => new Date(t).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 
-/** Club value, what it has made all time, and a line of its whole life. */
+/** Total value, what it has made all time, and a line of its whole life. */
 function AllTime({ inv, holdings, stocks, cash, min }: { inv: SampleInvite; holdings: { symbol: string; shares: number }[]; stocks: number; cash: number; min: number }) {
   const { value, gain, ratio, since, account } = allTimeOf(inv);
   const up = (gain ?? 0) >= 0;
@@ -107,7 +107,7 @@ function AllTime({ inv, holdings, stocks, cash, min }: { inv: SampleInvite; hold
   return (
     <section className="mt-4 overflow-hidden rounded-card border border-border bg-surface">
       <div className="px-4 pt-3.5">
-        <p className="text-xs text-muted">Club value</p>
+        <p className="text-xs text-muted">Total value</p>
         <p className="tabular text-2xl leading-tight font-semibold tracking-tight">{usd(value)}</p>
         {label && (
           <p className={cn("tabular mt-0.5 truncate text-sm font-medium", up ? "text-gain" : "text-loss")}>

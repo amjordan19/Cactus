@@ -5,7 +5,7 @@ import { backendOn, supabase } from "./backend";
 import { findInCatalog } from "./catalog";
 import { getSymbolSeries, instruments, liveQuotes } from "./sample-market";
 import { clubSettingsKey, readSaved, writeSaved } from "./settings-store";
-import type { ClubPayout, JoinRequest, MyClub, MyTrade, StoredProposal } from "./local-store";
+import type { ClubPayout, ClubWithdrawal, JoinRequest, MyClub, MyTrade, StoredProposal } from "./local-store";
 
 /**
  * Money on the server: your own trades, the clubs you're in (members,
@@ -20,10 +20,10 @@ import type { ClubPayout, JoinRequest, MyClub, MyTrade, StoredProposal } from ".
  * (the Finnhub snapshot, same as on screen) with each request.
  */
 
-type TradeRow = { id: string; user_id: string | null; club_id: string | null; symbol: string; shares: number; price_cents: number; proposal_id: string | null; at: string };
+type TradeRow = { id: string; user_id: string | null; club_id: string | null; symbol: string; shares: number; price_cents: number; proposal_id: string | null; at: string; moved_club?: string | null };
 type ClubRow = { id: string; slug: string; name: string; code: string; start_cents: number; cash_cents: number; settings: Record<string, string>; created_at: string };
 type MemberRow = { club_id: string; user_id: string; paid_in_cents: number; stake: number; joined_at: string; left_at: string | null };
-type FlowRow = { club_id: string; user_id: string; kind: "start" | "join" | "leave"; amount_cents: number; at: string };
+type FlowRow = { club_id: string; user_id: string; kind: "start" | "join" | "leave" | "withdraw"; amount_cents: number; at: string };
 type ProposalRow = {
   id: string;
   club_id: string;
@@ -109,7 +109,8 @@ export function reload(): Promise<void> {
     // Row-level security returns only what you may see: your trades, your
     // clubs (and clubs you left, by name), their members, trades and votes.
     const [trades, clubs, members, flows, proposals, votes, away] = await Promise.all([
-      sb.from("trades").select("id, user_id, club_id, symbol, shares, price_cents, proposal_id, at").order("at").limit(5000),
+      // Every column, so moved_club comes along once 0016 is applied.
+      sb.from("trades").select("*").order("at").limit(5000),
       sb.from("clubs").select("id, slug, name, code, start_cents, cash_cents, settings, created_at"),
       sb.from("club_members").select("club_id, user_id, paid_in_cents, stake, joined_at, left_at"),
       sb.from("club_flows").select("club_id, user_id, kind, amount_cents, at").order("at"),
@@ -261,7 +262,13 @@ export function moneyOf(s: MoneyState) {
 
   const trades: MyTrade[] = s.trades
     .filter((t) => t.user_id === me)
-    .map((t) => ({ id: t.id, at: ms(t.at), symbol: t.symbol, name: instruments[t.symbol]?.name ?? findInCatalog(t.symbol)?.name ?? t.symbol, shares: t.shares, price: dollars(t.price_cents) }));
+    .map((t) => ({ id: t.id, at: ms(t.at), symbol: t.symbol, name: instruments[t.symbol]?.name ?? findInCatalog(t.symbol)?.name ?? t.symbol, shares: t.shares, price: dollars(t.price_cents), ...(t.moved_club ? { from: s.clubs.find((c) => c.id === t.moved_club)?.name ?? "a club" } : {}) }));
+
+  // Shares a member took out: same moment as that member's withdrawal or leave.
+  const movedTo = (t: TradeRow) => {
+    const f = s.flows.find((x) => x.club_id === t.club_id && (x.kind === "leave" || x.kind === "withdraw") && x.at === t.at);
+    return f ? (s.people[f.user_id]?.name ?? "Someone").split(" ")[0] : "a member";
+  };
 
   const myClubs: MyClub[] = mine
     .filter((m) => !m.left_at)
@@ -277,11 +284,11 @@ export function moneyOf(s: MoneyState) {
           start: dollars(c.start_cents),
           at: ms(m.joined_at),
           code: c.code,
-          trades: s.trades.filter((t) => t.club_id === c.id).map((t) => ({ symbol: t.symbol, shares: t.shares, price: dollars(t.price_cents), at: ms(t.at) })),
+          trades: s.trades.filter((t) => t.club_id === c.id).map((t) => ({ symbol: t.symbol, shares: t.shares, price: dollars(t.price_cents), at: ms(t.at), ...(t.moved_club ? { movedTo: movedTo(t) } : {}) })),
           joinedFrom: s.flows.some((f) => f.club_id === c.id && f.user_id === me && f.kind === "start") ? undefined : "code",
           paidIn: dollars(m.paid_in_cents),
           share: m.stake,
-          // Buy-ins after the start and what leaving members took out move the club's cash.
+          // Buy-ins after the start and what members took out move the club's cash.
           deposits: s.flows.filter((f) => f.club_id === c.id && f.kind !== "start").map((f) => ({ amount: dollars(f.amount_cents), t: ms(f.at) })),
           server: {
             id: c.id,
@@ -292,12 +299,30 @@ export function moneyOf(s: MoneyState) {
       ];
     });
 
-  const payouts: ClubPayout[] = mine
-    .filter((m) => m.left_at)
-    .flatMap((m) => {
-      const c = s.clubs.find((x) => x.id === m.club_id);
-      const out = s.flows.filter((f) => f.club_id === m.club_id && f.user_id === me && f.kind === "leave").at(-1);
-      return c && out ? [{ slug: c.slug, name: c.name, paidIn: dollars(m.paid_in_cents), joinedAt: ms(m.joined_at), amount: -dollars(out.amount_cents), at: ms(out.at) }] : [];
+  // Every time you left a club, with what you had put in that time. Built from
+  // the money rows, so a club you left and joined again still counts.
+  const payouts: ClubPayout[] = mine.flatMap((m) => {
+    const c = s.clubs.find((x) => x.id === m.club_id);
+    if (!c) return [];
+    const out: ClubPayout[] = [];
+    let put: FlowRow | undefined;
+    for (const f of s.flows.filter((x) => x.club_id === m.club_id && x.user_id === me)) {
+      if (f.kind === "withdraw") continue;
+      if (f.kind !== "leave") put = f;
+      else if (put) {
+        out.push({ slug: c.slug, name: c.name, paidIn: dollars(put.amount_cents), joinedAt: ms(put.at), amount: -dollars(f.amount_cents), at: ms(f.at) });
+        put = undefined;
+      }
+    }
+    return out;
+  });
+
+  // Money you took out of a club while staying in it.
+  const withdrawals: ClubWithdrawal[] = s.flows
+    .filter((f) => f.user_id === me && f.kind === "withdraw")
+    .map((f) => {
+      const c = s.clubs.find((x) => x.id === f.club_id);
+      return { slug: c?.slug ?? f.club_id, name: c?.name ?? "a club", amount: -dollars(f.amount_cents), at: ms(f.at) };
     });
 
   // Your requests to join clubs you're not in yet. A turned-down one shows
@@ -345,7 +370,7 @@ export function moneyOf(s: MoneyState) {
 
   const votes = Object.fromEntries(s.votes.filter((v) => v.user_id === me).map((v) => [v.proposal_id, v.choice])) as Record<string, "yes" | "no" | "skip">;
   const canceled = Object.fromEntries(s.proposals.filter((p) => p.status === "canceled").map((p) => [p.id, ms(p.decided_at)]));
-  return { trades, myClubs, payouts, joinRequests, proposals, votes, canceled };
+  return { trades, myClubs, payouts, withdrawals, joinRequests, proposals, votes, canceled };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -422,6 +447,10 @@ export const money = {
   leave: (slug: string) => {
     const id = clubId(slug);
     return id ? call<number>("leave_club", { club: id, prices: pricesFor(id) }) : Promise.resolve({ error: "Club not found." });
+  },
+  withdraw: (slug: string, amount: number) => {
+    const id = clubId(slug);
+    return id ? call<number>("withdraw", { club: id, amount_cents: Math.round(amount * 100) }) : Promise.resolve({ error: "Club not found." });
   },
   propose: (p: StoredProposal) => {
     const id = clubId(p.club);

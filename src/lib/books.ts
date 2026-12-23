@@ -45,6 +45,8 @@ export type Book = {
   stakes: Record<string, number>;
   /** What you put in (clubs made or joined on this device). */
   paidIn?: number;
+  /** What you took out since, while staying in. */
+  takenOut?: number;
 };
 
 /** What a club is worth now: its cash plus its holdings at today's prices. */
@@ -159,13 +161,21 @@ const dayChangeOf = (trades: Trade[]) => [...dayStats(trades).values()].reduce((
 
 const cashAfter = (start: number, trades: Trade[]) => trades.reduce((c, t) => c - t.shares * t.price, start);
 
-function tradeItem(t: Trade, who: string, extra = ""): ActivityItem {
+function tradeItem(t: Trade & { from?: string; movedTo?: string }, extra = ""): ActivityItem {
   const buy = t.shares > 0;
   const n = Math.abs(t.shares);
+  // Shares that moved between a club and a member's own account: nothing was bought or sold.
+  if (t.from || t.movedTo)
+    return {
+      kind: "move",
+      title: t.from ? `${t.symbol} from ${t.from}` : `${t.symbol} moved to ${t.movedTo}`,
+      // The club sees that a member moved stock, not how much.
+      ...(t.from ? { detail: `${n} ${n === 1 ? "share" : "shares"} · ${day(t.t)}`, amount: usd.format(n * t.price) } : { detail: day(t.t) }),
+    };
   const amount = n * t.price;
   return {
     kind: buy ? "buy" : "sell",
-    title: who ? `${who} ${buy ? "bought" : "sold"} ${t.symbol}` : `${buy ? "Bought" : "Sold"} ${t.symbol}`,
+    title: `${buy ? "Bought" : "Sold"} ${t.symbol}`,
     detail: `${n} ${n === 1 ? "share" : "shares"} at ${usd.format(t.price)}${extra} · ${day(t.t)}`,
     amount: `${buy ? "−" : "+"}${usd.format(amount)}`,
   };
@@ -190,23 +200,27 @@ function passedTrades(list: Proposalish[], slug: string, members: number, myShar
 
 export function computeBooks(data: LocalData, now: number) {
   // Your own account.
-  const myTrades: Trade[] = data.trades.map((t) => {
+  const myTrades: (Trade & { from?: string })[] = data.trades.map((t) => {
     ensureQuote(t.symbol, t.price, t.at);
-    return { symbol: t.symbol, shares: t.shares, price: t.price, t: t.at };
+    return { symbol: t.symbol, shares: t.shares, price: t.price, t: t.at, from: t.from };
   });
   const meTrades = [...individualAccount.trades, ...myTrades];
   // Money in and out of your account that isn't a gain or loss: the code,
   // cash you put into clubs, and what came back when you left one.
   const requests = joinRequests(data, now);
-  const deposits = [
+  // Of what came back from a club, the part that was stock (listed on its own lines).
+  const stockBack = (at: number, club: string) =>
+    data.trades.reduce((v, t) => (t.from === club && t.at === at ? v + Math.round(t.shares * t.price * 100) / 100 : v), 0);
+  const deposits: { amount: number; t: number; label: string; detail: string; shown?: number }[] = [
     ...requests
       .filter((r) => r.state === "pending")
       .map((r) => ({ amount: -r.amount, t: r.at, label: `Held for ${r.name}`, detail: "Join request" })),
     ...(data.redeemedAt ? [{ amount: PAPER_AMOUNT, t: data.redeemedAt, label: "Redeemed code", detail: "Paper money" }] : []),
-    ...data.myClubs.filter((c) => c.paidIn).map((c) => ({ amount: -c.paidIn!, t: c.at, label: `Put into ${c.name}`, detail: "Club buy-in" })),
+    ...data.myClubs.filter((c) => c.paidIn).map((c) => ({ amount: -c.paidIn!, t: c.at, label: `For ${c.name}`, detail: "Set aside for trades" })),
+    ...(data.withdrawals ?? []).map((w) => ({ amount: w.amount, shown: w.amount - stockBack(w.at, w.name), t: w.at, label: `Cash from ${w.name}`, detail: "Withdrawal" })),
     ...(data.payouts ?? []).flatMap((p) => [
-      { amount: -p.paidIn, t: p.joinedAt, label: `Put into ${p.name}`, detail: "Club buy-in" },
-      { amount: p.amount, t: p.at, label: `Back from ${p.name}`, detail: "Left the club" },
+      { amount: -p.paidIn, t: p.joinedAt, label: `For ${p.name}`, detail: "Set aside for trades" },
+      { amount: p.amount, shown: p.amount - stockBack(p.at, p.name), t: p.at, label: `Cash from ${p.name}`, detail: "Left the club" },
     ]),
   ].sort((a, b) => a.t - b.t);
   const deposited = deposits.reduce((a, d) => a + d.amount, 0);
@@ -221,10 +235,10 @@ export function computeBooks(data: LocalData, now: number) {
     cash: cashAfter(individualAccount.start + deposited, meTrades),
     activity: [
       ...[
-        ...myTrades.map((t) => ({ t: t.t, item: tradeItem(t, "") })),
+        ...myTrades.map((t) => ({ t: t.t, item: tradeItem(t) })),
         ...deposits.map((d) => ({
           t: d.t,
-          item: { kind: "deposit", title: d.label, detail: `${d.detail} · ${day(d.t)}`, amount: `${d.amount < 0 ? "−" : "+"}${usd.format(Math.abs(d.amount))}` } as ActivityItem,
+          item: { kind: "deposit", title: d.label, detail: `${d.detail} · ${day(d.t)}`, amount: `${d.amount < 0 ? "−" : "+"}${usd.format(Math.abs(d.shown ?? d.amount))}` } as ActivityItem,
         })),
       ]
         .sort((a, b) => b.t - a.t)
@@ -298,7 +312,7 @@ export function computeBooks(data: LocalData, now: number) {
         ...passed
           .slice()
           .sort((a, b) => b.trade.t - a.trade.t)
-          .map((p) => tradeItem(p.trade, "Club", ` · passed ${p.tally}`)),
+          .map((p) => tradeItem(p.trade, ` · passed ${p.tally}`)),
         // A sample "voting open" line goes once that vote is decided.
         ...baseActivity.filter((a) => a.kind !== "vote" || all.some((p) => p.id === `${slug}-sample` && isOpen(p))),
       ],
@@ -319,13 +333,13 @@ export function computeBooks(data: LocalData, now: number) {
   const made = data.myClubs.map((c) => {
     const base = (c.trades ?? []).map((t) => {
       ensureQuote(t.symbol, t.price, t.at);
-      return { symbol: t.symbol, shares: t.shares, price: t.price, t: t.at };
+      return { symbol: t.symbol, shares: t.shares, price: t.price, t: t.at, movedTo: t.movedTo };
     });
     const activity: ActivityItem[] = [
-      ...base.slice().reverse().map((t) => tradeItem(t, "Club")),
+      ...base.slice().reverse().map((t) => tradeItem(t)),
       { kind: "join", title: c.joinedFrom ? `You joined ${c.name}` : `You started ${c.name}`, detail: day(c.at) },
     ];
-    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share, c.deposits ?? [], c.server), joinedAt: c.at };
+    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share, c.deposits ?? [], c.server), joinedAt: c.at, takenOut: (data.withdrawals ?? []).reduce((v, w) => (w.slug === c.slug && w.at >= c.at ? v + w.amount : v), 0) };
   });
   // A fresh account is in no clubs: sample clubs exist (other people's) but
   // you only see clubs you made or joined here. Kept for their chats/routes.
@@ -390,7 +404,7 @@ export function totalsOf(books: Books) {
       const pct = Math.round(c.share * 100);
       // Joined since the last close: you bought in at today's value, so today's move before that isn't yours.
       const fresh = (c.joinedAt ?? 0) > getSymbolSeries("SPY", "1D")[0].t;
-      return { key: c.slug, label: c.name, note: `Your ${pct}% share`, href: `/clubs/${c.slug}`, value: v.value * c.share, change: fresh ? 0 : v.change * c.share };
+      return { key: c.slug, label: c.name, note: `Your ${pct}% stake`, href: `/clubs/${c.slug}`, value: v.value * c.share, change: fresh ? 0 : v.change * c.share };
     }),
   ];
   const cash: TotalPart[] = [
@@ -398,7 +412,7 @@ export function totalsOf(books: Books) {
     ...books.clubs.map((c) => ({
       key: `${c.slug}-cash`,
       label: c.name,
-      note: `Your ${Math.round(c.share * 100)}% of club cash`,
+      note: "Your cash to invest",
       href: `/clubs/${c.slug}`,
       value: c.cash * c.share,
     })),

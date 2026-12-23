@@ -2,6 +2,7 @@ import Link from "next/link";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import {
   ArrowDownLeft,
+  ArrowLeftRight,
   ArrowUpRight,
   Plus,
   UserPlus,
@@ -158,6 +159,7 @@ export function Watchlist({ items, live }: { items: WatchItem[]; live?: string }
 const activityIcon: Record<ActivityItem["kind"], LucideIcon> = {
   buy: ArrowDownLeft,
   sell: ArrowUpRight,
+  move: ArrowLeftRight,
   deposit: Wallet,
   vote: Vote,
   join: UserPlus,

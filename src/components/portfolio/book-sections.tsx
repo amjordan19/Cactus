@@ -14,14 +14,14 @@ import { HoldingsList } from "./holdings-list";
 import { ActivityList, SectionTitle, Watchlist } from "./sections";
 import { ClubCard, ClubTile } from "./club-cards";
 
-/** "What you own" for your account or a club, including trades made here. */
+/** "What you own" for your account, "Club portfolio" for a club, including trades made here. */
 export function BookHoldings({ book }: { book: string }) {
   const b = useBooks().get(book);
   if (!b) return null;
   if (!b.holdings.length)
     return (
       <section>
-        <SectionTitle>{book === "me" ? "What you own" : "What the club owns"}</SectionTitle>
+        <SectionTitle>{book === "me" ? "What you own" : "Club portfolio"}</SectionTitle>
         <div className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
           {book === "me" ? (b.cash > 0 ? "Nothing yet. " : "Redeem your code to get $10,000. ") : "No stocks yet. "}
           <Link href="/search" className="font-semibold text-foreground underline">
@@ -30,7 +30,7 @@ export function BookHoldings({ book }: { book: string }) {
         </div>
       </section>
     );
-  return <HoldingsList holdings={b.holdings} title={book === "me" ? "What you own" : "What the club owns"} />;
+  return <HoldingsList holdings={b.holdings} title={book === "me" ? "What you own" : "Club portfolio"} />;
 }
 
 export function BookActivity({ book, title }: { book: string; title?: string }) {
