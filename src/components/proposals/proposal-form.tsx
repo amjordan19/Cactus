@@ -6,7 +6,7 @@ import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { addProposal, useLocalData } from "@/lib/local-store";
-import { bookValue, majority, nameOf, priceOf, useBooks } from "@/lib/books";
+import { majority, nameOf, priceOf, useBooks } from "@/lib/books";
 import { barLabel, proposalsToday, rulesOf } from "@/lib/tally";
 import { useNow } from "@/lib/vote-sim";
 import { TickerPicker } from "@/components/stocks/ticker-picker";
@@ -17,10 +17,6 @@ type ClubInfo = {
   slug: string;
   name: string;
   cash: number;
-  /** Cash a buy can use: cash above the cash reserve. */
-  spendable: number;
-  reserve: number;
-  reservePct: number;
   needed: number;
   bar: string;
   perDay: number | null;
@@ -58,14 +54,10 @@ export function ProposalForm({ only }: { only?: string }) {
     .filter((c) => !only || c.slug === only)
     .map((c) => {
       const r = rulesOf(c.slug);
-      const reserve = r.reserve * bookValue(c).total;
       return {
         slug: c.slug,
         name: c.name,
         cash: c.cash,
-        spendable: Math.max(0, c.cash - reserve),
-        reserve,
-        reservePct: r.reserve,
         needed: majority(c.members.length),
         bar: r.approval,
         perDay: r.perDay,
@@ -105,7 +97,7 @@ export function ProposalForm({ only }: { only?: string }) {
   // Buy: whatever was searched. Sell: only what's in the club portfolio.
   const stock = !symbol ? undefined : action === "Buy" || owned.some((h) => h.symbol === symbol) ? stockOf(symbol) : undefined;
   const held = owned.find((h) => h.symbol === stock?.symbol)?.shares ?? 0;
-  const max = !stock ? 0 : action === "Buy" ? Math.floor(club.spendable / stock.price) : held;
+  const max = !stock ? 0 : action === "Buy" ? Math.floor(club.cash / stock.price) : held;
   const atLimit = club.perDay !== null && !!now && proposalsToday(data.proposals, club.slug, now) >= club.perDay;
   const n = Math.max(0, Math.floor(Number(shares) || 0));
   const total = stock ? n * stock.price : 0;
@@ -204,7 +196,7 @@ export function ProposalForm({ only }: { only?: string }) {
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold">{c.name}</span>
-                    <span className="tabular block text-xs text-muted">Can spend {usd.format(c.spendable)}</span>
+                    <span className="tabular block text-xs text-muted">Can spend {usd.format(c.cash)}</span>
                   </span>
                   <span
                     className={cn(
@@ -284,7 +276,7 @@ export function ProposalForm({ only }: { only?: string }) {
         <div className="mt-1 flex justify-between gap-3 text-xs text-muted">
           <span className="min-w-0">
             {action === "Buy"
-              ? `${usd.format(club.spendable)} available`
+              ? `${usd.format(club.cash)} available`
               : `${held} ${stock?.symbol ?? ""} in the club portfolio`}
           </span>
           <span className="shrink-0 whitespace-nowrap">Needs {barLabel(club.bar).toLowerCase()}</span>
@@ -292,7 +284,7 @@ export function ProposalForm({ only }: { only?: string }) {
         {over && (
           <p className="mt-2 text-xs font-semibold text-loss">
             {action === "Buy"
-              ? `With ${usd.format(club.reserve)} kept as the cash reserve, you can propose at most ${max} ${max === 1 ? "share" : "shares"}.`
+              ? `The club has enough cash for ${max} ${max === 1 ? "share" : "shares"}.`
               : `The club portfolio only has ${held} ${held === 1 ? "share" : "shares"}.`}
           </p>
         )}

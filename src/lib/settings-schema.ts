@@ -47,7 +47,7 @@ const c = (value: string, label: string, application?: boolean): Choice => ({
 /**
  * Club rules, simplified (Andrew, Dec 15). Words used everywhere: member,
  * proposal, vote, skip (not "abstain"), stake, equal share (100% / members),
- * club cash, cash reserve. Every member is equal: there are no admins.
+ * club cash. Every member is equal: there are no admins.
  * Options trading is left out until options exist.
  */
 export const clubVoting: SettingsCard[] = [
@@ -170,27 +170,6 @@ export const clubMembers: SettingsCard[] = [
   },
 ];
 
-export const clubCash: SettingsCard[] = [
-  {
-    settings: [
-      {
-        id: "club.cashMaintenance",
-        label: "Cash reserve",
-        description: "Always kept as cash.",
-        choices: [
-          c("0", "None"),
-          c("5", "5%"),
-          c("10", "10%"),
-          c("15", "15%"),
-          c("25", "25%"),
-        ],
-        default: "15",
-        // Rules for us (not shown): buys can't take club cash below the reserve. Nothing is sold to refill it.
-      },
-    ],
-  },
-];
-
 /**
  * Rules every club follows. They aren't settings, so they're listed
  * read-only after a club's settings.
@@ -206,7 +185,6 @@ export const CLUB_RULES: { title: string; text: string }[] = [
   { title: "Skipping a vote", text: "No vote by the deadline counts as a skip." },
   { title: "Away", text: "Votes don't wait on members who are away." },
   { title: "Trades", text: "Passed proposals trade automatically at the next price." },
-  { title: "Cash reserve", text: "Buys can't dip into the reserve." },
 ];
 
 export const clubChat: SettingsCard[] = [

@@ -294,17 +294,12 @@ export function computeBooks(data: LocalData, now: number) {
     const held = new Map<string, number>();
     for (const t of base) held.set(t.symbol, (held.get(t.symbol) ?? 0) + t.shares);
     const share = myShare ?? (paidIn != null && start > 0 ? Math.min(1, paidIn / start) : 1 / n);
-    const reserve = rulesOf(slug).reserve;
     const passed = passedTrades(all, slug, n, share, data, now)
       .sort((a, b) => a.trade.t - b.trade.t)
       .filter(({ trade }) => {
         const cost = trade.shares * trade.price;
         const have = held.get(trade.symbol) ?? 0;
-        // Buys can't take club cash below the cash reserve.
-        let value = cashLeft;
-        for (const [sym, sh] of held) value += sh * priceOf(sym);
-        const floor = cost > 0 ? reserve * value : 0;
-        if (cost > cashLeft - floor + 1e-6 || have + trade.shares < -1e-9) return false;
+        if (cost > cashLeft + 1e-6 || have + trade.shares < -1e-9) return false;
         cashLeft -= cost;
         held.set(trade.symbol, have + trade.shares);
         return true;
