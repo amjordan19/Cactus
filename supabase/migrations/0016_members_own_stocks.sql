@@ -3,7 +3,9 @@
 -- 1. Leaving a club (or being removed) no longer sells anything. Your part of
 --    each stock moves into your own account, fractions included, and your part
 --    of the cash goes to your buying power.
--- 2. Chat lines, alerts and errors no longer say the club buys or owns stock.
+-- 2. New: withdraw any amount and stay in the club. That part of each stock and
+--    of the cash moves to you, and your stake shrinks to match.
+-- 3. Chat lines, alerts and errors no longer say the club buys or owns stock.
 --
 -- One paste. If any step fails, nothing is saved. Safe to run again.
 begin;
@@ -12,47 +14,63 @@ begin;
 -- being bought or sold: on the club's row (out) and the member's row (in).
 alter table public.trades add column if not exists moved_club uuid references public.clubs (id) on delete set null;
 
+-- Money rows can now also be a withdrawal.
+alter table public.club_flows drop constraint if exists club_flows_kind_check;
+alter table public.club_flows add constraint club_flows_kind_check check (kind in ('start', 'join', 'leave', 'withdraw'));
+
 -- ---------------------------------------------------------------------------
--- Leaving, or being removed
+-- Withdrawing, leaving, or being removed
 -- ---------------------------------------------------------------------------
 
--- The member's stake of every stock moves to their own account, plus the same
--- part of the cash. Everyone else keeps the same share of what's left. The
--- price only records what the shares were worth, so charts don't jump.
+-- Moves a part (0-1) of everything in the club to one member's own account:
+-- that part of each stock, fractions included, and of the cash. The price only
+-- records what the shares were worth, so charts don't jump. Stakes are the
+-- caller's job.
+create or replace function public.move_out(club uuid, uid uuid, part numeric, flow text, prices jsonb, want bigint default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  h record;
+  n numeric;
+  px bigint;
+  worth bigint := 0;
+  stocks boolean := false;
+  cash_part bigint;
+begin
+  for h in select * from public.club_holdings(club) loop
+    n := round(h.shares * part, 6);
+    if n > 0 then
+      px := public.price_of(prices, h.symbol);
+      insert into public.trades (club_id, symbol, shares, price_cents, moved_club) values (club, h.symbol, -n, px, club);
+      insert into public.trades (user_id, symbol, shares, price_cents, moved_club) values (uid, h.symbol, n, px, club);
+      worth := worth + round(n * px);
+      stocks := true;
+    end if;
+  end loop;
+  -- With an exact amount asked for, the cash makes up the rounding.
+  select case when want is null then round(c.cash_cents * part) else least(c.cash_cents, greatest(0, want - worth)) end
+    into cash_part from public.clubs c where c.id = club;
+  update public.clubs set cash_cents = cash_cents - cash_part where id = club;
+  update public.accounts set cash_cents = cash_cents + cash_part, updated_at = now() where user_id = uid;
+  insert into public.club_flows (club_id, user_id, kind, amount_cents) values (club, uid, flow, -(cash_part + worth));
+  return jsonb_build_object('stocks', stocks, 'cash', cash_part, 'total', cash_part + worth);
+end $$;
+
+-- Leaving, or being removed: all of it. Everyone else keeps the same share of
+-- what's left.
 create or replace function public.pay_out(club uuid, uid uuid, prices jsonb, removed boolean default false) returns bigint
 language plpgsql security definer set search_path = public as $$
 declare
   me public.club_members;
-  c public.clubs;
-  h record;
-  part numeric;
-  worth bigint := 0;
-  stocks boolean := false;
-  cash_part bigint;
-  px bigint;
+  m jsonb;
 begin
-  select * into c from public.clubs where id = club for update;
-  select * into me from public.club_members m where m.club_id = club and m.user_id = uid and m.left_at is null for update;
+  perform 1 from public.clubs where id = club for update;
+  select * into me from public.club_members x where x.club_id = club and x.user_id = uid and x.left_at is null for update;
   if not found then raise exception 'not in this club'; end if;
-  for h in select * from public.club_holdings(club) loop
-    part := round(h.shares * me.stake, 6);
-    if part > 0 then
-      px := public.price_of(prices, h.symbol);
-      -- Out of the club's list and into the member's own account, same shares, same price.
-      insert into public.trades (club_id, symbol, shares, price_cents, moved_club) values (club, h.symbol, -part, px, club);
-      insert into public.trades (user_id, symbol, shares, price_cents, moved_club) values (uid, h.symbol, part, px, club);
-      worth := worth + round(part * px);
-      stocks := true;
-    end if;
-  end loop;
-  cash_part := round(c.cash_cents * me.stake);
-  update public.clubs set cash_cents = cash_cents - cash_part where id = club;
+  m := public.move_out(club, uid, me.stake, 'leave', prices);
   update public.club_members set left_at = now(), stake = 0 where club_id = club and user_id = uid;
   if me.stake < 1 then
     update public.club_members set stake = stake / (1 - me.stake) where club_id = club and left_at is null;
   end if;
-  update public.accounts set cash_cents = cash_cents + cash_part, updated_at = now() where user_id = uid;
-  insert into public.club_flows (club_id, user_id, kind, amount_cents) values (club, uid, 'leave', -(cash_part + worth));
   -- Their open proposals and votes go with them, and so does any vote to
   -- remove them (unless that vote is what's paying them out now).
   update public.proposals set status = 'canceled', decided_at = now()
@@ -60,10 +78,43 @@ begin
   delete from public.votes v using public.proposals p where v.proposal_id = p.id and p.club_id = club and p.status = 'open' and v.user_id = uid;
   perform public.club_say(club, uid, 'trade', public.name_of(uid)
     || case when removed then ' was removed and got ' else ' left the club with ' end
-    || case when stocks then 'their stocks and ' else '' end
-    || public.usd(cash_part) || ' in cash');
-  return cash_part + worth;
+    || case when (m ->> 'stocks')::boolean then 'their stocks and ' else '' end
+    || public.usd((m ->> 'cash')::bigint) || ' in cash');
+  return (m ->> 'total')::bigint;
 end $$;
+
+-- Taking out part of your money and staying in the club. Your stake shrinks to
+-- match, and what everyone else has stays worth the same.
+create or replace function public.withdraw(club uuid, amount_cents bigint) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  me public.club_members;
+  v bigint;
+  part numeric;
+  m jsonb;
+begin
+  if amount_cents is null or amount_cents < 1 then raise exception 'type an amount'; end if;
+  perform 1 from public.clubs where id = club for update;
+  select * into me from public.club_members x where x.club_id = club and x.user_id = uid and x.left_at is null for update;
+  if not found then raise exception 'you''re not in this club'; end if;
+  v := public.club_value(club, '{}'::jsonb);
+  if amount_cents >= round(v * me.stake) then
+    raise exception 'you have % in this club. To take out all of it, leave the club', public.usd(round(v * me.stake)::bigint);
+  end if;
+  part := amount_cents::numeric / v;
+  m := public.move_out(club, uid, part, 'withdraw', '{}'::jsonb, amount_cents);
+  if (m ->> 'total')::bigint <= 0 then raise exception 'that''s too small to move'; end if;
+  update public.club_members set stake = (stake - case when user_id = uid then part else 0 end) / (1 - part)
+    where club_id = club and left_at is null;
+  perform public.club_say(club, uid, 'trade', public.name_of(uid) || ' moved ' || public.usd((m ->> 'total')::bigint) || ' to their own portfolio');
+  return (m ->> 'total')::bigint;
+end $$;
+
+revoke execute on function public.move_out(uuid, uuid, numeric, text, jsonb, bigint) from public, anon, authenticated;
+revoke execute on function public.pay_out(uuid, uuid, jsonb, boolean) from public, anon, authenticated;
+revoke execute on function public.withdraw(uuid, bigint) from public, anon;
+grant execute on function public.withdraw(uuid, bigint) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Wording
@@ -256,7 +307,7 @@ begin
   return new;
 end $$;
 
--- What came back from a club you left (or were removed from).
+-- What came back from a club: a withdrawal, leaving, or being removed.
 create or replace function public.on_club_flow() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare n text := (select name from public.clubs where id = new.club_id);
@@ -266,6 +317,8 @@ begin
       case when exists (select 1 from public.trades t where t.user_id = new.user_id and t.moved_club = new.club_id and t.at = new.at)
         then 'Your stocks and cash from ' || n || ' (' || public.usd(-new.amount_cents) || ') are in your account.'
         else public.usd(-new.amount_cents) || ' from ' || n || ' is back in your account.' end, '/individual');
+  elsif new.kind = 'withdraw' then
+    perform public.notify(new.user_id, 'money', public.usd(-new.amount_cents) || ' from ' || n || ' moved to your own portfolio.', '/individual');
   end if;
   return new;
 end $$;

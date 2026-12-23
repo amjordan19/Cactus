@@ -45,6 +45,8 @@ export type Book = {
   stakes: Record<string, number>;
   /** What you put in (clubs made or joined on this device). */
   paidIn?: number;
+  /** What you took out since, while staying in. */
+  takenOut?: number;
 };
 
 /** What a club is worth now: its cash plus its holdings at today's prices. */
@@ -215,6 +217,7 @@ export function computeBooks(data: LocalData, now: number) {
       .map((r) => ({ amount: -r.amount, t: r.at, label: `Held for ${r.name}`, detail: "Join request" })),
     ...(data.redeemedAt ? [{ amount: PAPER_AMOUNT, t: data.redeemedAt, label: "Redeemed code", detail: "Paper money" }] : []),
     ...data.myClubs.filter((c) => c.paidIn).map((c) => ({ amount: -c.paidIn!, t: c.at, label: `For ${c.name}`, detail: "Set aside for trades" })),
+    ...(data.withdrawals ?? []).map((w) => ({ amount: w.amount, shown: w.amount - stockBack(w.at, w.name), t: w.at, label: `Cash from ${w.name}`, detail: "Withdrawal" })),
     ...(data.payouts ?? []).flatMap((p) => [
       { amount: -p.paidIn, t: p.joinedAt, label: `For ${p.name}`, detail: "Set aside for trades" },
       { amount: p.amount, shown: p.amount - stockBack(p.at, p.name), t: p.at, label: `Cash from ${p.name}`, detail: "Left the club" },
@@ -336,7 +339,7 @@ export function computeBooks(data: LocalData, now: number) {
       ...base.slice().reverse().map((t) => tradeItem(t)),
       { kind: "join", title: c.joinedFrom ? `You joined ${c.name}` : `You started ${c.name}`, detail: day(c.at) },
     ];
-    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share, c.deposits ?? [], c.server), joinedAt: c.at };
+    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share, c.deposits ?? [], c.server), joinedAt: c.at, takenOut: (data.withdrawals ?? []).reduce((v, w) => (w.slug === c.slug && w.at >= c.at ? v + w.amount : v), 0) };
   });
   // A fresh account is in no clubs: sample clubs exist (other people's) but
   // you only see clubs you made or joined here. Kept for their chats/routes.
