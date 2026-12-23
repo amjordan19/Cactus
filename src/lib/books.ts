@@ -4,7 +4,7 @@ import { quote, type Holding } from "./holdings";
 import { approveJoin, declineJoin, markExecuted, PAPER_AMOUNT, useLocalData, type JoinRequest, type LocalData, type MyClub } from "./local-store";
 import { othersIn, sampleInvites, type SampleInvite } from "./sample-invites";
 import { clubSettingsKey, readSaved } from "./settings-store";
-import { rulesOf, tally, yesNeededOf, type Proposalish as TallyProposal } from "./tally";
+import { minStakeToVote, rulesOf, tally, yesNeededOf, type Proposalish as TallyProposal } from "./tally";
 import { conversations, majority, sampleVotes } from "./sample-chats";
 import { getSymbolSeries, inSnapshot, instruments, liveQuotes, registerQuote, type Account, type Trade } from "./sample-market";
 import { clubs as sampleClubs, individualAccount, individualActivity, type ActivityItem, type TotalPart } from "./sample-portfolio";
@@ -45,6 +45,8 @@ export type Book = {
   stakes: Record<string, number>;
   /** What you put in (clubs made or joined on this device). */
   paidIn?: number;
+  /** Money you added after making or joining it, and what the club was worth just before. */
+  adds?: { amount: number; t: number; worth: number }[];
   /** What you took out since, while staying in. */
   takenOut?: number;
 };
@@ -55,6 +57,12 @@ export function inviteValue(inv: SampleInvite) {
 }
 
 export { minStakeToVote } from "./tally";
+
+/** True once any member has money in the club. */
+export const isFunded = (b: Book) => Object.values(b.stakes).some((s) => s > 0);
+
+/** The least stake to vote in a club you're in: none until someone puts money in, then always more than $0. */
+export const stakeNeeded = (b: Book) => (isFunded(b) ? Math.max(1e-9, minStakeToVote(b.slug, b.members.length)) : 0);
 
 /** How a request to join is decided, from the club's own rules (Privacy and Big decisions). */
 export function joinRule(slug: string, existing: number) {
@@ -215,16 +223,19 @@ export function computeBooks(data: LocalData, now: number) {
   // Of what came back from a club, the part that was stock (listed on its own lines).
   const stockBack = (at: number, club: string) =>
     data.trades.reduce((v, t) => (t.from === club && t.at === at ? v + Math.round(t.shares * t.price * 100) / 100 : v), 0);
+  // What you put into a club: when you made or joined it, then anything you added.
+  const putIn = (club: string, first: number, at: number, adds: { amount: number; t: number }[] = []) =>
+    [{ amount: first, t: at }, ...adds].filter((x) => x.amount > 0.004).map((x) => ({ amount: -x.amount, t: x.t, label: `For ${club}`, detail: "Set aside for trades" }));
   const deposits: { amount: number; t: number; label: string; detail: string; shown?: number }[] = [
     ...requests
-      .filter((r) => r.state === "pending")
+      .filter((r) => r.state === "pending" && r.amount > 0)
       .map((r) => ({ amount: -r.amount, t: r.at, label: `Held for ${r.name}`, detail: "Join request" })),
     ...(data.redeemedAt ? [{ amount: PAPER_AMOUNT, t: data.redeemedAt, label: "Redeemed code", detail: "Paper money" }] : []),
-    ...data.myClubs.filter((c) => c.paidIn).map((c) => ({ amount: -c.paidIn!, t: c.at, label: `For ${c.name}`, detail: "Set aside for trades" })),
+    ...data.myClubs.flatMap((c) => putIn(c.name, (c.paidIn ?? 0) - (c.adds ?? []).reduce((v, a) => v + a.amount, 0), c.at, c.adds)),
     ...(data.withdrawals ?? []).map((w) => ({ amount: w.amount, shown: w.amount - stockBack(w.at, w.name), t: w.at, label: `Cash from ${w.name}`, detail: "Withdrawal" })),
     ...(data.payouts ?? []).flatMap((p) => [
-      { amount: -p.paidIn, t: p.joinedAt, label: `For ${p.name}`, detail: "Set aside for trades" },
-      { amount: p.amount, shown: p.amount - stockBack(p.at, p.name), t: p.at, label: `Cash from ${p.name}`, detail: "Left the club" },
+      ...putIn(p.name, p.paidIn, p.joinedAt, p.adds),
+      ...(p.amount ? [{ amount: p.amount, shown: p.amount - stockBack(p.at, p.name), t: p.at, label: `Cash from ${p.name}`, detail: "Left the club" }] : []),
     ]),
   ].sort((a, b) => a.t - b.t);
   const deposited = deposits.reduce((a, d) => a + d.amount, 0);
@@ -338,7 +349,7 @@ export function computeBooks(data: LocalData, now: number) {
       ...base.slice().reverse().map((t) => tradeItem(t)),
       { kind: "join", title: c.joinedFrom ? `You joined ${c.name}` : `You started ${c.name}`, detail: day(c.at) },
     ];
-    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share, c.deposits ?? [], c.server), joinedAt: c.at, takenOut: (data.withdrawals ?? []).reduce((v, w) => (w.slug === c.slug && w.at >= c.at ? v + w.amount : v), 0) };
+    return { ...club(c.slug, c.name, c.members, c.start, base, activity, [], true, c.code, c.paidIn, c.share, c.deposits ?? [], c.server), joinedAt: c.at, adds: c.adds, takenOut: (data.withdrawals ?? []).reduce((v, w) => (w.slug === c.slug && w.at >= c.at ? v + w.amount : v), 0) };
   });
   // A fresh account is in no clubs: sample clubs exist (other people's) but
   // you only see clubs you made or joined here. Kept for their chats/routes.
@@ -393,6 +404,24 @@ export function bookValue(b: Book) {
   return { value, change, total, pct: total - change ? (change / (total - change)) * 100 : 0, up: change >= 0 };
 }
 
+/**
+ * Your part of a club's move since the last close. Money you added today only
+ * counts what the club made after it went in.
+ */
+function myDayChange(c: Book, v: ReturnType<typeof bookValue>, dayStart: number) {
+  const flows = (c.account.deposits ?? []).filter((d) => d.t > dayStart);
+  const atOpen = v.total - v.change - flows.reduce((a, d) => a + d.amount, 0);
+  let share = c.share;
+  let mine = v.change * share;
+  for (const a of (c.adds ?? []).filter((x) => x.t > dayStart).sort((x, y) => y.t - x.t)) {
+    const before = a.worth > 0 ? Math.max(0, (share * (a.worth + a.amount) - a.amount) / a.worth) : 0;
+    const madeByThen = a.worth - atOpen - flows.reduce((s, d) => (d.t < a.t ? s + d.amount : s), 0);
+    if (a.worth > 0) mine -= (share - before) * madeByThen;
+    share = before;
+  }
+  return mine;
+}
+
 /** Everything you have on Cactus: your own account plus your share of each club. */
 export function totalsOf(books: Books) {
   const own = bookValue(books.me);
@@ -402,8 +431,9 @@ export function totalsOf(books: Books) {
       const v = bookValue(c);
       const pct = Math.round(c.share * 100);
       // Joined since the last close: you bought in at today's value, so today's move before that isn't yours.
-      const fresh = (c.joinedAt ?? 0) > getSymbolSeries("SPY", "1D")[0].t;
-      return { key: c.slug, label: c.name, note: `Your ${pct}% stake`, href: `/clubs/${c.slug}`, value: v.value * c.share, change: fresh ? 0 : v.change * c.share };
+      const dayStart = getSymbolSeries("SPY", "1D")[0].t;
+      const fresh = (c.joinedAt ?? 0) > dayStart;
+      return { key: c.slug, label: c.name, note: `Your ${pct}% stake`, href: `/clubs/${c.slug}`, value: v.value * c.share, change: fresh ? 0 : myDayChange(c, v, dayStart) };
     }),
   ];
   const cash: TotalPart[] = [
@@ -417,7 +447,7 @@ export function totalsOf(books: Books) {
     })),
     // Money held for a join request is still yours until it's approved.
     ...books.requests
-      .filter((r) => r.state === "pending")
+      .filter((r) => r.state === "pending" && r.amount > 0)
       .map((r) => ({ key: `${r.id}-held`, label: r.name, note: "Held for join request", href: "/clubs", value: r.amount })),
   ];
   const sum = (xs: TotalPart[]) => xs.reduce((a, p) => a + p.value, 0);

@@ -102,7 +102,7 @@ function AllTime({ inv, holdings, stocks, cash, min }: { inv: SampleInvite; hold
   const { value, gain, ratio, since, account } = allTimeOf(inv);
   const up = (gain ?? 0) >= 0;
   const shape = account && since != null ? lifeLine(account, holdings, since, ratio) : null;
-  const label = allTimeLabel(gain, ratio);
+  const label = value > 0 ? allTimeLabel(gain, ratio) : null;
   const color = up ? "var(--gain)" : "var(--loss)";
   return (
     <section className="mt-4 overflow-hidden rounded-card border border-border bg-surface">
@@ -248,7 +248,7 @@ export function ClubPreview({
   const { rows, cash } = holdingsOf(inv, value);
   const about = (settings[DESCRIPTION_ID] ?? "").trim() || inv.blurb;
   const privacy = settings["club.visibility"] ?? "public-request";
-  const min = minStakeToVote(inv.slug, members.length + 1);
+  const min = value > 0 ? minStakeToVote(inv.slug, members.length + 1) : 0;
   const all = clubSettingsSections.flatMap((s) => (s.cards ?? []).flatMap((c) => c.settings));
 
   return (

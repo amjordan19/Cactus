@@ -165,7 +165,8 @@ export function tally(
   const n = Math.max(1, o.members);
   const min = minStakeToVote(o.slug, n);
   const myShare = o.myShare ?? 1 / n;
-  const meCan = myShare + 1e-9 >= min;
+  // On your own you always decide, even before any money is in.
+  const meCan = n === 1 || myShare + 1e-9 >= min;
   const othersShare = n > 1 ? (1 - myShare) / (n - 1) : 0;
   const othersCan = n > 1 && othersShare + 1e-9 >= min;
   const others = othersCan ? n - 1 : 0;

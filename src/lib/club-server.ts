@@ -23,7 +23,7 @@ import type { ClubPayout, ClubWithdrawal, JoinRequest, MyClub, MyTrade, StoredPr
 type TradeRow = { id: string; user_id: string | null; club_id: string | null; symbol: string; shares: number; price_cents: number; proposal_id: string | null; at: string; moved_club?: string | null };
 type ClubRow = { id: string; slug: string; name: string; code: string; start_cents: number; cash_cents: number; settings: Record<string, string>; created_at: string };
 type MemberRow = { club_id: string; user_id: string; paid_in_cents: number; stake: number; joined_at: string; left_at: string | null };
-type FlowRow = { club_id: string; user_id: string; kind: "start" | "join" | "leave" | "withdraw"; amount_cents: number; at: string };
+type FlowRow = { club_id: string; user_id: string; kind: "start" | "join" | "add" | "leave" | "withdraw"; amount_cents: number; at: string; value_cents?: number | null };
 type ProposalRow = {
   id: string;
   club_id: string;
@@ -113,7 +113,8 @@ export function reload(): Promise<void> {
       sb.from("trades").select("*").order("at").limit(5000),
       sb.from("clubs").select("id, slug, name, code, start_cents, cash_cents, settings, created_at"),
       sb.from("club_members").select("club_id, user_id, paid_in_cents, stake, joined_at, left_at"),
-      sb.from("club_flows").select("club_id, user_id, kind, amount_cents, at").order("at"),
+      // Every column: value_cents is there once 0018 is applied.
+      sb.from("club_flows").select("*").order("at"),
       sb.from("proposals").select("*").order("created_at").limit(2000),
       sb.from("votes").select("proposal_id, user_id, choice"),
       // Yours and your clubmates' away hours (missing until 0007 is applied).
@@ -228,13 +229,15 @@ function countOf(s: MoneyState, p: ProposalRow): RealCount {
   const club = s.clubs.find((c) => c.id === p.club_id);
   const active = s.members.filter((m) => m.club_id === p.club_id && !m.left_at);
   const min = minStake(club?.settings ?? {}, active.length);
+  // Before anyone puts money in, every member can vote.
+  const funded = active.some((m) => m.stake > 0);
   const awayOn = (club?.settings ?? {})["club.awayMode"] !== "off";
   const voted = new Set(s.votes.filter((v) => v.proposal_id === p.id).map((v) => v.user_id));
   // Same rule as the server: the member being removed doesn't vote, and a
   // vote doesn't wait on members who are away (unless they vote anyway).
   const can = new Set(
     active
-      .filter((m) => m.stake + 1e-9 >= min && m.user_id !== p.target)
+      .filter((m) => (!funded || (m.stake > 0 && m.stake + 1e-9 >= min)) && m.user_id !== p.target)
       .filter((m) => !(awayOn && !voted.has(m.user_id) && awayBetween(s, m.user_id, ms(p.created_at), ms(p.closes_at))))
       .map((m) => m.user_id),
   );
@@ -287,6 +290,9 @@ export function moneyOf(s: MoneyState) {
           trades: s.trades.filter((t) => t.club_id === c.id).map((t) => ({ symbol: t.symbol, shares: t.shares, price: dollars(t.price_cents), at: ms(t.at), ...(t.moved_club ? { movedTo: movedTo(t) } : {}) })),
           joinedFrom: s.flows.some((f) => f.club_id === c.id && f.user_id === me && f.kind === "start") ? undefined : "code",
           paidIn: dollars(m.paid_in_cents),
+          adds: s.flows
+            .filter((f) => f.club_id === c.id && f.user_id === me && f.kind === "add" && ms(f.at) >= ms(m.joined_at))
+            .map((f) => ({ amount: dollars(f.amount_cents), t: ms(f.at), worth: dollars(f.value_cents) })),
           share: m.stake,
           // Buy-ins after the start and what members took out move the club's cash.
           deposits: s.flows.filter((f) => f.club_id === c.id && f.kind !== "start").map((f) => ({ amount: dollars(f.amount_cents), t: ms(f.at) })),
@@ -306,12 +312,15 @@ export function moneyOf(s: MoneyState) {
     if (!c) return [];
     const out: ClubPayout[] = [];
     let put: FlowRow | undefined;
+    let adds: { amount: number; t: number }[] = [];
     for (const f of s.flows.filter((x) => x.club_id === m.club_id && x.user_id === me)) {
       if (f.kind === "withdraw") continue;
-      if (f.kind !== "leave") put = f;
+      if (f.kind === "add") adds.push({ amount: dollars(f.amount_cents), t: ms(f.at) });
+      else if (f.kind !== "leave") put = f;
       else if (put) {
-        out.push({ slug: c.slug, name: c.name, paidIn: dollars(put.amount_cents), joinedAt: ms(put.at), amount: -dollars(f.amount_cents), at: ms(f.at) });
+        out.push({ slug: c.slug, name: c.name, paidIn: dollars(put.amount_cents), adds, joinedAt: ms(put.at), amount: -dollars(f.amount_cents), at: ms(f.at) });
         put = undefined;
+        adds = [];
       }
     }
     return out;
@@ -447,6 +456,10 @@ export const money = {
   leave: (slug: string) => {
     const id = clubId(slug);
     return id ? call<number>("leave_club", { club: id, prices: pricesFor(id) }) : Promise.resolve({ error: "Club not found." });
+  },
+  addMoney: (slug: string, amount: number) => {
+    const id = clubId(slug);
+    return id ? call<number>("add_money", { club: id, amount_cents: Math.round(amount * 100) }) : Promise.resolve({ error: "Club not found." });
   },
   withdraw: (slug: string, amount: number) => {
     const id = clubId(slug);

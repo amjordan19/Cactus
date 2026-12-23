@@ -6,9 +6,9 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, Copy, LogOut, MessageCircle, Plane, Plus, Settings, UserMinus, UserPlus, X } from "lucide-react";
-import { bookValue, minStakeToVote, useBooks, type Book } from "@/lib/books";
+import { bookValue, isFunded, minStakeToVote, stakeNeeded, useBooks, type Book } from "@/lib/books";
 import { quote } from "@/lib/holdings";
-import { addInvite, leaveClub, useLocalData, withdrawFromClub } from "@/lib/local-store";
+import { addInvite, addToClub, leaveClub, useLocalData, withdrawFromClub } from "@/lib/local-store";
 import { money, useMoney } from "@/lib/club-server";
 import { useNow } from "@/lib/vote-sim";
 import { rulesOf } from "@/lib/tally";
@@ -44,7 +44,7 @@ export function ClubView({ slug }: { slug: string }) {
   const books = useBooks();
   const hydrated = useHydrated();
   const router = useRouter();
-  const [sheet, setSheet] = useState<"invite" | "leave" | "withdraw" | null>(null);
+  const [sheet, setSheet] = useState<"invite" | "leave" | "add" | "withdraw" | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   useMoney(); // re-render when members, away hours or votes change
   const club = books.get(slug);
@@ -52,7 +52,7 @@ export function ClubView({ slug }: { slug: string }) {
   const people = hydrated && money.isServerClub(slug) ? money.membersOf(slug) : [];
   const personOf = (name: string) => people.find((p) => p.name === name);
   const awayOn = hydrated && readSaved(clubSettingsKey(slug))["club.awayMode"] !== "off";
-  const minStake = club ? minStakeToVote(slug, club.members.length) : 0;
+  const minStake = club ? stakeNeeded(club) : 0;
   const about = hydrated ? (readSaved(clubSettingsKey(slug))[DESCRIPTION_ID] ?? "").trim() : "";
 
   if (!club || slug === "me")
@@ -132,17 +132,24 @@ export function ClubView({ slug }: { slug: string }) {
             </div>
             {!!club.takenOut && <div className="mt-0.5 text-sm text-muted">You took out {usd(club.takenOut)}</div>}
             <div className="mt-2 text-xs text-subtle">
-              {club.share >= minStake
-                ? `Members need ${pct(minStake)} to vote.`
-                : `You need ${pct(minStake)} to vote.`}
+              {!isFunded(club)
+                ? "Everyone can vote until someone adds money."
+                : club.share <= 0
+                  ? "Add money to vote."
+                  : club.share >= minStake
+                    ? `Members need ${pct(minStake)} to vote.`
+                    : `You need ${pct(minStake)} to vote.`}
             </div>
-            <button
-              type="button"
-              onClick={() => setSheet("withdraw")}
-              className="mt-4 w-full rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised"
-            >
-              Withdraw
-            </button>
+            <div className={cn("mt-4 grid gap-2", club.share > 0 && "grid-cols-2")}>
+              <button type="button" onClick={() => setSheet("add")} className="rounded-full bg-accent py-2.5 text-sm font-semibold text-accent-foreground">
+                Add money
+              </button>
+              {club.share > 0 && (
+                <button type="button" onClick={() => setSheet("withdraw")} className="rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised">
+                  Withdraw
+                </button>
+              )}
+            </div>
           </section>
           <section>
             <SectionTitle aside={`${club.members.length} ${club.members.length === 1 ? "member" : "members"}`}>Members</SectionTitle>
@@ -226,17 +233,17 @@ export function ClubView({ slug }: { slug: string }) {
       {removing && <RemoveSheet slug={slug} member={removing} onClose={() => setRemoving(null)} />}
 
       {sheet && (
-        <Sheet onClose={() => setSheet(null)} title={sheet === "invite" ? `Invite to ${club.name}` : sheet === "withdraw" ? "Withdraw" : `Leave ${club.name}?`}>
+        <Sheet onClose={() => setSheet(null)} title={sheet === "invite" ? `Invite to ${club.name}` : sheet === "add" ? "Add money" : sheet === "withdraw" ? "Withdraw" : `Leave ${club.name}?`}>
           {sheet === "invite" ? (
             <InvitePanel slug={slug} code={club.code ?? ""} />
+          ) : sheet === "add" ? (
+            <AddPanel club={club} onDone={() => setSheet(null)} />
           ) : sheet === "withdraw" ? (
             <WithdrawPanel club={club} minStake={minStake} onDone={() => setSheet(null)} onLeave={() => setSheet("leave")} />
           ) : (
             <div>
-              <p className="text-sm text-muted">
-                Your stocks move to your own portfolio.
-              </p>
-              <ul className="mt-4 divide-y divide-border rounded-xl border border-border text-sm">
+              {club.share > 0 && <p className="text-sm text-muted">Your stocks move to your own portfolio.</p>}
+              <ul className={cn(club.share <= 0 && "hidden", "mt-4 divide-y divide-border rounded-xl border border-border text-sm")}>
                 {club.holdings.map((h) => {
                   const q = quote(h);
                   return (
@@ -282,6 +289,97 @@ export function ClubView({ slug }: { slug: string }) {
         </Sheet>
       )}
     </>
+  );
+}
+
+/**
+ * Adding money to a club you're in: type an amount, see what it buys (every
+ * stock in the club's current mix, plus its part of the cash) and your new stake.
+ */
+function AddPanel({ club, onDone }: { club: Book; onDone: () => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const have = Math.max(0, Math.floor(useBooks().me.cash * 100 + 1e-6) / 100);
+  const { total } = bookValue(club);
+  const amount = Math.round(Number(text.replace(/[^0-9.]/g, "")) * 100) / 100 || 0;
+  const tooMuch = amount > have;
+  const ok = amount > 0 && !tooMuch;
+  const part = total > 0 ? amount / total : 0;
+  const after = ok ? (isFunded(club) ? (club.share * total + amount) / (total + amount) : 1) : club.share;
+  const stocks = club.holdings.map((h) => ({ symbol: h.symbol, shares: Math.floor(h.shares * part * 1e6) / 1e6, price: quote(h).price })).filter((s) => s.shares > 0);
+  const cash = amount - stocks.reduce((v, s) => v + s.shares * s.price, 0);
+  // Others' stakes shrink; say so when someone would drop below the stake to vote.
+  const min = Math.max(1e-9, minStakeToVote(club.slug, club.members.length));
+  const losing = ok && isFunded(club) ? club.members.filter((m) => m !== "You" && (club.stakes[m] ?? 0) >= min && ((club.stakes[m] ?? 0) * total) / (total + amount) < min - 1e-9) : [];
+  return (
+    <div>
+      <label className="block text-sm font-medium" htmlFor="add-amount">
+        How much are you adding?
+      </label>
+      <div className={cn("mt-1.5 flex items-center rounded-xl border bg-surface px-3.5", tooMuch ? "border-loss" : "border-border focus-within:border-accent")}>
+        <span className="text-lg text-muted">$</span>
+        <input
+          id="add-amount"
+          inputMode="decimal"
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="0"
+          className="tabular h-12 min-w-0 flex-1 bg-transparent px-1 text-lg font-semibold outline-none"
+        />
+        <button type="button" onClick={() => setText(have.toFixed(2))} className="text-sm font-semibold text-muted hover:text-foreground">
+          Max
+        </button>
+      </div>
+      <p className={cn("mt-1.5 text-xs", tooMuch ? "text-loss" : "text-muted")}>Buying power: {usd(have)}</p>
+      {ok && (
+        <>
+          <p className="mt-4 text-sm font-medium">{stocks.length ? "Buys more of the club's mix" : "Goes to cash ready to invest"}</p>
+          <ul className="mt-1.5 max-h-[38dvh] divide-y divide-border overflow-y-auto rounded-xl border border-border text-sm">
+            {stocks.map((s) => (
+              <li key={s.symbol} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                <span>
+                  {+s.shares.toFixed(4)} {s.symbol}
+                </span>
+                <span className="tabular-nums">{usd(s.shares * s.price)}</span>
+              </li>
+            ))}
+            <li className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <span>Cash</span>
+              <span className="tabular-nums">{usd(Math.max(0, cash))}</span>
+            </li>
+          </ul>
+          <p className="mt-3 flex items-center justify-between text-sm">
+            <span className="text-muted">Your stake</span>
+            <span className="font-semibold tabular-nums">
+              {(club.share * 100).toFixed(1)}% → {(after * 100).toFixed(1)}%
+            </span>
+          </p>
+        </>
+      )}
+      {losing.length > 0 && (
+        <p className="mt-3 rounded-xl bg-loss/10 px-3.5 py-2.5 text-sm font-medium text-loss">
+          {losing.join(", ")} would drop below the {(min * 100).toFixed(1)}% stake to vote.
+        </p>
+      )}
+      {error && <p className="mt-3 text-sm text-loss">{error}</p>}
+      <button
+        type="button"
+        disabled={busy || !ok}
+        onClick={async () => {
+          setBusy(true);
+          setError("");
+          const r = await addToClub(club.slug, amount, total, club.share, stocks);
+          setBusy(false);
+          if (r.error) setError(r.error);
+          else onDone();
+        }}
+        className="mt-5 w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-foreground transition disabled:opacity-40"
+      >
+        {ok ? `Add ${usd(amount)}` : "Add money"}
+      </button>
+    </div>
   );
 }
 

@@ -54,7 +54,7 @@ export function NewClubForm() {
   // The club's starting cash comes out of your buying power: any amount up to all of it.
   const start = Math.round(Number(text.replace(/[^0-9.]/g, "")) * 100) / 100 || 0;
   const tooMuch = start > cash + 1e-6;
-  const ok = name.trim().length >= 2 && start > 0 && !tooMuch;
+  const ok = name.trim().length >= 2 && !tooMuch;
   const changed = clubSettingsSections.reduce((n, sec) => n + changedIn(sec, rules), 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -89,7 +89,7 @@ export function NewClubForm() {
             router.push(`/clubs/${r.data.slug}`);
             return;
           }
-          const slug = addClub({ name: name.trim(), members: ["You"], start, paidIn: start });
+          const slug = addClub({ name: name.trim(), members: ["You"], start, paidIn: start, share: start > 0 ? 1 : 0 });
           writeSaved(withAbout(readSaved(DRAFT_KEY)), clubSettingsKey(slug));
           writeSaved({}, DRAFT_KEY);
           friends.forEach((f) => addInvite(slug, f));
@@ -114,7 +114,7 @@ export function NewClubForm() {
 
         <div>
           <label className="text-sm font-medium" htmlFor="start-amount">
-            How much are you putting in?
+            How much are you putting in? <span className="font-normal text-muted">(optional)</span>
           </label>
           <div className={cn("mt-1.5 flex items-center rounded-xl border bg-surface px-3.5", tooMuch ? "border-loss" : "border-border focus-within:border-accent")}>
             <span className="text-lg text-muted">$</span>
@@ -136,11 +136,11 @@ export function NewClubForm() {
             </button>
           </div>
           <p className="mt-1.5 text-xs text-muted">
-            Buying power: <span className="tabular font-semibold text-foreground">{usd(Math.max(0, cash))}</span>
+            Buying power: <span className="tabular font-semibold text-foreground">{usd(Math.max(0, cash))}</span>. You can add money later.
           </p>
           {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
           {cash < 0.01 && (
-            <p className="mt-1 text-sm whitespace-nowrap text-loss">
+            <p className="mt-1 text-sm whitespace-nowrap text-muted">
               No buying power yet.{" "}
               <Link href="/individual" className="font-semibold underline">
                 Redeem a code
@@ -477,11 +477,13 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
   const tooMuch = amount > cash + 1e-6;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const ok = amount > 0 && !tooMuch && !busy;
+  // Nobody has money in the club yet, so you can join without any too.
+  const empty = value <= 0;
+  const ok = (amount > 0 || empty) && !tooMuch && !busy;
   return (
     <Sheet title={`Join ${inv.name}`} onClose={onClose}>
       <label className="block text-sm font-medium" htmlFor="join-amount">
-        How much are you putting in?
+        How much are you putting in? {empty && <span className="font-normal text-muted">(optional)</span>}
       </label>
       <div className={cn("mt-1.5 flex items-center rounded-xl border bg-surface px-3.5", tooMuch ? "border-loss" : "border-border focus-within:border-accent")}>
         <span className="text-lg text-muted">$</span>
@@ -502,14 +504,15 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
       {tooMuch && <p className="mt-1 text-sm text-loss">That&apos;s more than your buying power.</p>}
       <YourMoneyBuys inv={inv} value={value} amount={amount} />
 
-      <div className="mt-4 rounded-xl border border-border px-4 py-3">
+      {!empty && <div className="mt-4 rounded-xl border border-border px-4 py-3">
         <p className="text-sm">
           Your stake: <span className="tabular text-lg font-semibold">{pct(stake)}</span>
         </p>
         <p className={cn("mt-1 text-xs", amount > 0 && stake < min ? "text-loss" : "text-muted")}>
           Put in at least {usd(minAmount)} to vote.
         </p>
-      </div>
+      </div>}
+      {empty && <p className="mt-3 text-sm text-muted">No one has put money in yet. You can add some later.</p>}
 
       <p className="mt-4 text-xs text-muted">
         {rule.open
@@ -535,7 +538,8 @@ function JoinSheet({ inv, onClose }: { inv: SampleInvite; onClose: () => void })
         }}
         className="mt-4 w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-foreground transition disabled:opacity-40"
       >
-        {rule.open ? `Join with ${usd(amount)}` : `Send request with ${usd(amount)}`}
+        {rule.open ? "Join" : "Send request"}
+        {amount > 0 || !empty ? ` with ${usd(amount)}` : ""}
       </button>
       {error && <p className="mt-2 text-sm text-loss">{error}</p>}
     </Sheet>
@@ -558,9 +562,9 @@ export function JoinRequests({ className = "mt-8" }: { className?: string }) {
                 <p className="truncate text-sm font-semibold">{r.name}</p>
                 <p className={cn("text-xs", r.state === "declined" ? "text-loss" : "text-muted")}>
                   {r.state === "declined"
-                    ? `Not approved · ${usd(r.amount)} returned`
+                    ? `Not approved${r.amount > 0 ? ` · ${usd(r.amount)} returned` : ""}`
                     : r.server
-                      ? `Waiting for members to vote · ${usd(r.amount)} held`
+                      ? `Waiting for members to vote${r.amount > 0 ? ` · ${usd(r.amount)} held` : ""}`
                       : `Waiting for approval · ${r.yes} of ${r.needed} yes · ${usd(r.amount)} held`}
                 </p>
               </div>
