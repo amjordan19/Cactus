@@ -41,7 +41,7 @@ export const watchlist: WatchItem[] = ["QQQ", "AAPL", "MSFT", "NVDA", "VTI"].map
 });
 
 export type ActivityItem = {
-  kind: "buy" | "sell" | "deposit" | "vote" | "join";
+  kind: "buy" | "sell" | "move" | "deposit" | "vote" | "join";
   title: string;
   detail: string;
   amount?: string;
@@ -121,7 +121,7 @@ export const clubs: Club[] = [
       closesIn: "Closes in 5h",
     },
     activity: [
-      { kind: "buy", title: "Club bought SPY", detail: `1 share at ${usd.format(spyCost)} · passed 4–1 · ${day(spyBuy.t)}`, amount: `−${usd.format(spyCost)}` },
+      { kind: "buy", title: "Bought SPY", detail: `1 share at ${usd.format(spyCost)} · passed 4–1 · ${day(spyBuy.t)}`, amount: `−${usd.format(spyCost)}` },
       { kind: "vote", title: "Sam proposed buying QQQ", detail: "2 shares · voting open" },
       { kind: "join", title: "Priya joined the club", detail: day(spyBuy.t - 3 * 86_400_000) },
     ],
@@ -129,7 +129,7 @@ export const clubs: Club[] = [
       { type: "event", kind: "join", text: "Priya joined the club", time: "Nov 21" },
       { type: "msg", from: "Priya", text: "Hey all! Excited to be in.", time: "Nov 21" },
       { type: "event", kind: "passed", text: "Buy 1 SPY passed 4–1", time: "Nov 25" },
-      { type: "event", kind: "buy", text: `Club bought 1 SPY at ${usd.format(spyCost)}`, time: "Nov 25" },
+      { type: "event", kind: "buy", text: `Vote passed: bought 1 SPY at ${usd.format(spyCost)}`, time: "Nov 25" },
       { type: "msg", from: "Alex", text: "Nice, we're officially invested 🎉", time: "Nov 25" },
       { type: "msg", from: "Sam", text: "I think we're too concentrated in SPY. Proposing some QQQ for tech.", time: "9:12 AM" },
       { type: "proposal", time: "9:14 AM" },
@@ -144,14 +144,14 @@ export const clubs: Club[] = [
     members: ["You", "Maya", "Leo"],
     ...clubBooks(5_000, [{ symbol: "QQQ", shares: 3, price: qqqBuy.v, t: qqqBuy.t }]),
     activity: [
-      { kind: "buy", title: "Club bought QQQ", detail: `3 shares at ${usd.format(qqqBuy.v)} · passed 3–0 · ${day(qqqBuy.t)}`, amount: `−${usd.format(3 * qqqBuy.v)}` },
+      { kind: "buy", title: "Bought QQQ", detail: `3 shares at ${usd.format(qqqBuy.v)} · passed 3–0 · ${day(qqqBuy.t)}`, amount: `−${usd.format(3 * qqqBuy.v)}` },
       { kind: "join", title: "Leo joined the club", detail: day(qqqBuy.t - 2 * 86_400_000) },
     ],
     chat: [
       { type: "event", kind: "join", text: "Leo joined the club", time: "Nov 24" },
       { type: "msg", from: "Maya", text: "Let's start with QQQ? 3 shares fits the budget.", time: "Nov 25" },
       { type: "event", kind: "passed", text: "Buy 3 QQQ passed 3–0", time: "Nov 26" },
-      { type: "event", kind: "buy", text: `Club bought 3 QQQ at ${usd.format(qqqBuy.v)}`, time: "Nov 26" },
+      { type: "event", kind: "buy", text: `Vote passed: bought 3 QQQ at ${usd.format(qqqBuy.v)}`, time: "Nov 26" },
       { type: "msg", from: "Leo", text: "Up already 👀", time: "Today" },
       { type: "msg", from: "You", text: "Don't jinx it", time: "Today" },
       { type: "msg", from: "Maya", text: "Can we make votes last an hour? 30 min is too short when we're in class", time: "2:05 PM" },
@@ -167,16 +167,16 @@ export const clubs: Club[] = [
       { symbol: "SPY", shares: 2, price: spyCost, t: spyBuy.t },
     ]),
     activity: [
-      { kind: "buy", title: "Club bought VTI", detail: `6 shares at ${usd.format(vtiBuy.v)} · passed 5–2 · ${day(vtiBuy.t)}`, amount: `−${usd.format(6 * vtiBuy.v)}` },
-      { kind: "buy", title: "Club bought SPY", detail: `2 shares at ${usd.format(spyCost)} · passed 6–1 · ${day(spyBuy.t)}`, amount: `−${usd.format(2 * spyCost)}` },
+      { kind: "buy", title: "Bought VTI", detail: `6 shares at ${usd.format(vtiBuy.v)} · passed 5–2 · ${day(vtiBuy.t)}`, amount: `−${usd.format(6 * vtiBuy.v)}` },
+      { kind: "buy", title: "Bought SPY", detail: `2 shares at ${usd.format(spyCost)} · passed 6–1 · ${day(spyBuy.t)}`, amount: `−${usd.format(2 * spyCost)}` },
     ],
     chat: [
       { type: "msg", from: "Omar", text: "VTI over SPY for us. Broader and just as cheap.", time: "Nov 18" },
       { type: "event", kind: "passed", text: "Buy 6 VTI passed 5–2", time: "Nov 20" },
-      { type: "event", kind: "buy", text: `Club bought 6 VTI at ${usd.format(vtiBuy.v)}`, time: "Nov 20" },
+      { type: "event", kind: "buy", text: `Vote passed: bought 6 VTI at ${usd.format(vtiBuy.v)}`, time: "Nov 20" },
       { type: "msg", from: "Grace", text: "Can we still add a little SPY too?", time: "Nov 24" },
       { type: "event", kind: "passed", text: "Buy 2 SPY passed 6–1", time: "Nov 25" },
-      { type: "event", kind: "buy", text: `Club bought 2 SPY at ${usd.format(spyCost)}`, time: "Nov 25" },
+      { type: "event", kind: "buy", text: `Vote passed: bought 2 SPY at ${usd.format(spyCost)}`, time: "Nov 25" },
       { type: "msg", from: "Nina", text: "See everyone Sunday ☕️", time: "Yesterday" },
     ],
   },
@@ -263,7 +263,7 @@ export function combinedTotal() {
     ...clubs.map((c) => ({
       key: `${c.slug}-cash`,
       label: c.name,
-      note: `Your 1/${c.members.length} of club cash`,
+      note: "Your cash to invest",
       href: `/clubs/${c.slug}`,
       value: c.cash / c.members.length,
     })),

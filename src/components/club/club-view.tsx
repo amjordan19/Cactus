@@ -121,7 +121,7 @@ export function ClubView({ slug }: { slug: string }) {
           <BookActivity book={slug} title="Club activity" />
         </div>
         <div className="min-w-0 space-y-10">
-          <BuyingPower label="Club cash" amount={club.cash} />
+          <BuyingPower label="Cash ready to invest" amount={club.cash} />
           <section className="rounded-card border border-border bg-surface px-5 py-4">
             <div className="text-sm text-muted">Your stake</div>
             <div className="mt-1 text-2xl font-semibold tabular-nums">{pct(club.share)}</div>
@@ -223,7 +223,7 @@ export function ClubView({ slug }: { slug: string }) {
           ) : (
             <div>
               <p className="text-sm text-muted">
-                Your {pct(club.share)} is sold and the cash goes to your buying power.
+                Your stocks move to your own portfolio.
               </p>
               <ul className="mt-4 divide-y divide-border rounded-xl border border-border text-sm">
                 {club.holdings.map((h) => {
@@ -231,18 +231,18 @@ export function ClubView({ slug }: { slug: string }) {
                   return (
                     <li key={h.symbol} className="flex items-center justify-between gap-3 px-4 py-2.5">
                       <span>
-                        Sell {+(h.shares * club.share).toFixed(4)} {h.symbol}
+                        {+(h.shares * club.share).toFixed(4)} {h.symbol}
                       </span>
                       <span className="tabular-nums">{usd(q.value * club.share)}</span>
                     </li>
                   );
                 })}
                 <li className="flex items-center justify-between gap-3 px-4 py-2.5">
-                  <span>{pct(club.share)} of club cash</span>
+                  <span>Cash to your buying power</span>
                   <span className="tabular-nums">{usd(club.cash * club.share)}</span>
                 </li>
                 <li className="flex items-center justify-between gap-3 px-4 py-2.5 font-semibold">
-                  <span>You get about</span>
+                  <span>Total</span>
                   <span className="tabular-nums">{usd(bookValue(club).total * club.share)}</span>
                 </li>
               </ul>
@@ -254,7 +254,11 @@ export function ClubView({ slug }: { slug: string }) {
                 <button
                   type="button"
                   onClick={() => {
-                    leaveClub(slug, Math.round(bookValue(club).total * club.share * 100) / 100);
+                    leaveClub(
+                      slug,
+                      Math.round(bookValue(club).total * club.share * 100) / 100,
+                      club.holdings.map((h) => ({ symbol: h.symbol, name: h.name, shares: Math.round(h.shares * club.share * 1e6) / 1e6, price: quote(h).price })),
+                    );
                     router.push("/clubs");
                   }}
                   className="rounded-full bg-loss py-2.5 text-sm font-semibold text-white dark:text-black"
@@ -280,7 +284,7 @@ function RemoveSheet({ slug, member, onClose }: { slug: string; member: { id: st
   return (
     <Sheet onClose={onClose} title={`Remove ${member.name}?`}>
       <p className="text-sm text-muted">
-        Needs {bar}. If it passes, {member.name} is paid out for their share.
+        Needs {bar}. If it passes, {member.name} gets their stocks and cash.
       </p>
       <textarea
         value={note}

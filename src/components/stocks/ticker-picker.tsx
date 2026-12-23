@@ -16,7 +16,7 @@ const usd = new Intl.NumberFormat("en-US", {
  * Pick a stock by typing its ticker or company name; there are far too many
  * to scroll through. Known stocks match instantly; in the app, any other US
  * stock comes from the server's lookup. `only` limits the search to a set of
- * tickers (selling: what the club owns), and those show before you type.
+ * tickers (selling: the club portfolio), and those show before you type.
  */
 export function TickerPicker({
   value,
@@ -141,7 +141,7 @@ export function TickerPicker({
             if (e.key === "Escape" && value) setOpen(false);
           }}
           placeholder={
-            only ? "Search what the club owns" : "Type a ticker or company"
+            only ? "Search the club portfolio" : "Type a ticker or company"
           }
           aria-label="Search a ticker or company"
           autoComplete="off"

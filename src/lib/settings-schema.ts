@@ -164,7 +164,7 @@ export const clubMembers: SettingsCard[] = [
           c("unanimous", "Unanimous"),
         ],
         default: "match-proposal",
-        // Rules for us (not shown): a member being removed doesn't vote, and is paid out like a withdrawal.
+        // Rules for us (not shown): a member being removed doesn't vote, and gets their stocks and cash like a withdrawal.
       },
     ],
   },
@@ -199,8 +199,9 @@ export const CLUB_RULES: { title: string; text: string }[] = [
   { title: "Equal say", text: "One member, one vote. No admins." },
   { title: "Changing settings", text: "Only by member vote." },
   { title: "Joining", text: "New members buy in at today's value. Your % shrinks, but its dollar value doesn't." },
-  { title: "Withdrawals", text: "You get your % of every stock (sold) and your % of the cash." },
-  { title: "Leaving or removal", text: "Paid out like a full withdrawal. Removal needs 3+ members." },
+  { title: "Ownership", text: "Members own the stocks, not the club." },
+  { title: "Withdrawals", text: "Your stocks move to your own portfolio and your cash to your buying power." },
+  { title: "Leaving or removal", text: "Works like a full withdrawal. Removal needs 3+ members." },
   { title: "Skipping a vote", text: "No vote by the deadline counts as a skip." },
   { title: "Away", text: "Votes don't wait on members who are away." },
   { title: "Trades", text: "Passed proposals trade automatically at the next price." },

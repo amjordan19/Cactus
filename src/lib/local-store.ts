@@ -71,8 +71,11 @@ export type MyComment = {
   replyTo?: string;
 };
 
-/** A trade in your own account, filled right away at the last price. */
-export type MyTrade = { id: string; at: number; symbol: string; name: string; shares: number; price: number };
+/**
+ * A trade in your own account, filled right away at the last price. With
+ * `from`, the shares weren't bought: they came with you from that club.
+ */
+export type MyTrade = { id: string; at: number; symbol: string; name: string; shares: number; price: number; from?: string };
 
 /** A club you started or joined on this device. Base trades come with a joined club. */
 export type MyClub = {
@@ -82,7 +85,8 @@ export type MyClub = {
   start: number;
   at: number;
   code: string;
-  trades?: { symbol: string; shares: number; price: number; at: number }[];
+  /** `movedTo`: shares a leaving member took with them, not a sale. */
+  trades?: { symbol: string; shares: number; price: number; at: number; movedTo?: string }[];
   joinedFrom?: string;
   /** What you put in from your own buying power when you made or joined it. */
   paidIn?: number;
@@ -105,7 +109,7 @@ export type JoinRequest = {
   server?: { name: string; state: "pending" | "declined" };
 };
 
-/** Money you got back when you left a club, and what you had put in. */
+/** What you got back when you left a club (stocks at that price, plus cash), and what you had put in. */
 export type ClubPayout = { slug: string; name: string; paidIn: number; joinedAt: number; amount: number; at: number };
 
 export type LocalData = {
@@ -422,17 +426,23 @@ export function addClub(c: Omit<MyClub, "at" | "code" | "slug"> & { slug?: strin
   return slug;
 }
 
-/** Leaves a club: it's removed here, and your share of its value goes back to your buying power. */
-export function leaveClub(slug: string, payout = 0) {
+/**
+ * Leaves a club: it's removed here. Your part of each stock moves to your own
+ * account and your part of the cash to your buying power; `payout` is what
+ * they're worth together.
+ */
+export function leaveClub(slug: string, payout = 0, stocks: { symbol: string; name: string; shares: number; price: number }[] = []) {
   if (money.live()) return void report(money.leave(slug));
   const d = read();
   const club = d.myClubs.find((m) => m.slug === slug);
+  const at = Date.now();
   write({
     ...d,
+    trades: club?.paidIn ? [...d.trades, ...stocks.map((s) => ({ ...s, id: newId(), at, from: club.name }))] : d.trades,
     myClubs: d.myClubs.filter((m) => m.slug !== slug),
     left: club ? d.left : [...new Set([...d.left, slug])],
     payouts: club?.paidIn
-      ? [...(d.payouts ?? []), { slug, name: club.name, paidIn: club.paidIn, joinedAt: club.at, amount: payout, at: Date.now() }]
+      ? [...(d.payouts ?? []), { slug, name: club.name, paidIn: club.paidIn, joinedAt: club.at, amount: payout, at }]
       : d.payouts,
   });
 }

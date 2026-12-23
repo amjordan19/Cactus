@@ -17,7 +17,7 @@ type ClubInfo = {
   slug: string;
   name: string;
   cash: number;
-  /** Cash a buy can use: club cash above the cash reserve. */
+  /** Cash a buy can use: cash above the cash reserve. */
   spendable: number;
   reserve: number;
   reservePct: number;
@@ -48,7 +48,7 @@ function takeDraft(): { symbol: string; action: "Buy" | "Sell"; club?: string } 
 
 /**
  * New proposal. Buys are capped by the club's cash on hand; sells only offer
- * what the club owns, up to the shares it holds. Posts to the club chat.
+ * stocks in the club portfolio, up to the shares there. Posts to the club chat.
  * `only` limits it to one club (the club's own New proposal page).
  */
 export function ProposalForm({ only }: { only?: string }) {
@@ -102,7 +102,7 @@ export function ProposalForm({ only }: { only?: string }) {
 
   const club = clubs.find((c) => c.slug === slug) ?? clubs[0];
   const owned = club.holdings.filter((h) => h.shares > 0);
-  // Buy: whatever was searched. Sell: only what the club owns.
+  // Buy: whatever was searched. Sell: only what's in the club portfolio.
   const stock = !symbol ? undefined : action === "Buy" || owned.some((h) => h.symbol === symbol) ? stockOf(symbol) : undefined;
   const held = owned.find((h) => h.symbol === stock?.symbol)?.shares ?? 0;
   const max = !stock ? 0 : action === "Buy" ? Math.floor(club.spendable / stock.price) : held;
@@ -247,7 +247,7 @@ export function ProposalForm({ only }: { only?: string }) {
             setShares("1");
           }}
           only={action === "Sell" ? owned.map((h) => h.symbol) : undefined}
-          note={action === "Sell" ? (sym) => `club owns ${owned.find((h) => h.symbol === sym)?.shares ?? 0}` : undefined}
+          note={action === "Sell" ? (sym) => `${owned.find((h) => h.symbol === sym)?.shares ?? 0} in portfolio` : undefined}
         />
       </div>
       <label className="block text-sm font-medium">
@@ -285,15 +285,15 @@ export function ProposalForm({ only }: { only?: string }) {
           <span className="min-w-0">
             {action === "Buy"
               ? `${usd.format(club.spendable)} available`
-              : `Club owns ${held} ${stock?.symbol ?? ""}`}
+              : `${held} ${stock?.symbol ?? ""} in the club portfolio`}
           </span>
           <span className="shrink-0 whitespace-nowrap">Needs {barLabel(club.bar).toLowerCase()}</span>
         </div>
         {over && (
           <p className="mt-2 text-xs font-semibold text-loss">
             {action === "Buy"
-              ? `With ${usd.format(club.reserve)} kept as the cash reserve, the club can buy at most ${max} ${max === 1 ? "share" : "shares"}.`
-              : `The club only owns ${held} ${held === 1 ? "share" : "shares"}.`}
+              ? `With ${usd.format(club.reserve)} kept as the cash reserve, you can propose at most ${max} ${max === 1 ? "share" : "shares"}.`
+              : `The club portfolio only has ${held} ${held === 1 ? "share" : "shares"}.`}
           </p>
         )}
       </div>
