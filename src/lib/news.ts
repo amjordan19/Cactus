@@ -1,4 +1,4 @@
-import { liveCompanyNews, liveMarketNews } from "./finnhub";
+import { liveCompanyNews, liveMarketNews } from "./market-data";
 import { stockSymbols } from "./sample-stocks";
 import { news as sampleNews, type NewsItem } from "./sample-news";
 

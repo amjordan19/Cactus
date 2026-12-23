@@ -72,6 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <TabBar />
       </Suspense>
       <ServerNotice />
+      <Island name="LivePrices" props={{}} />
     </div>
   );
 }
