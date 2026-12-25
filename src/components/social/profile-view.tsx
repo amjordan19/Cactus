@@ -11,6 +11,8 @@ import { useSession } from "@/lib/session";
 import { useBooks } from "@/lib/books";
 import { PostActions } from "@/components/activity/post-actions";
 import { PostCard } from "./post-card";
+import { MoreMenu } from "./more-menu";
+import { setBlock, useSafety } from "@/lib/safety";
 import { FollowLists, type FollowList, type FollowRow } from "./follow-lists";
 import { Avatar } from "./social-feed";
 import { MyAvatar } from "@/components/settings/account-settings";
@@ -24,6 +26,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
   const session = useSession();
   const books = useBooks();
   const social = useSocial();
+  const { blocked } = useSafety();
   const me = person.handle === "you";
   // Someone with a real account (not a sample person): their profile comes from the server.
   const real = person.remote ? profileByHandle(social, person.handle) : undefined;
@@ -31,6 +34,7 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
   useEffect(() => {
     if (person.remote && social.ready && !real) void fetchProfile(person.handle).then((p) => setMissing(!p));
   }, [person.remote, person.handle, social.ready, real]);
+  const isBlocked = !!real && blocked.some((b) => b.id === real.id);
   const counts = real ? followCounts(social, real.id) : social.me && me ? followCounts(social, social.me) : null;
   const follows = data.follows ?? defaultFollows;
   const following = follows.includes(person.handle);
@@ -112,9 +116,12 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href="/social" className="-ml-1 mb-5 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
-        <ChevronLeft className="size-4" /> Social
-      </Link>
+      <div className="mb-5 flex items-center justify-between">
+        <Link href="/social" className="-ml-1 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
+          <ChevronLeft className="size-4" /> Social
+        </Link>
+        {real && !me && <MoreMenu kind="person" person={{ handle: real.handle, name: real.name }} className="-mr-2" />}
+      </div>
       <header className="flex flex-col items-center text-center">
         {me ? (
           <MyAvatar size="size-20 text-2xl" />
@@ -175,6 +182,14 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
             <Link href="/settings/profile" className="col-span-2 rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised">
               Edit profile
             </Link>
+          ) : isBlocked ? (
+            <button
+              type="button"
+              onClick={() => void setBlock(real!.id, false)}
+              className="col-span-2 rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-raised"
+            >
+              Unblock
+            </button>
           ) : (
             <>
               <button
@@ -246,13 +261,13 @@ export function ProfileView({ person, posts, targets }: { person: Person; posts:
                 key={p.id}
                 post={p}
                 href={`/social/post/${p.id}`}
-                actions={<PostActions postId={p.id} href={`/social/post/${p.id}`} likes={p.likes} reposts={p.reposts} replies={p.replies} targets={me ? undefined : targets} canRepost={!me} canDelete={me} />}
+                actions={<PostActions postId={p.id} href={`/social/post/${p.id}`} likes={p.likes} reposts={p.reposts} replies={p.replies} targets={me ? undefined : targets} canRepost={!me} canDelete={me} by={me ? undefined : { handle: p.handle, name: p.author }} />}
               />
             ))}
           </ul>
         ) : (
           <p className="rounded-card border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
-            {me ? "You haven't posted yet." : "No posts yet."}
+            {me ? "You haven't posted yet." : isBlocked ? "You blocked this person." : "No posts yet."}
           </p>
         )}
       </div>

@@ -23,11 +23,12 @@ import type { ClubPayout, ClubWithdrawal, JoinRequest, MyClub, MyTrade, StoredPr
 type TradeRow = { id: string; user_id: string | null; club_id: string | null; symbol: string; shares: number; price_cents: number; proposal_id: string | null; at: string; moved_club?: string | null };
 type ClubRow = { id: string; slug: string; name: string; code: string; start_cents: number; cash_cents: number; settings: Record<string, string>; created_at: string };
 type MemberRow = { club_id: string; user_id: string; paid_in_cents: number; stake: number; joined_at: string; left_at: string | null };
-type FlowRow = { club_id: string; user_id: string; kind: "start" | "join" | "add" | "leave" | "withdraw"; amount_cents: number; at: string; value_cents?: number | null };
+// The people in these are null once they delete their account.
+type FlowRow = { club_id: string; user_id: string | null; kind: "start" | "join" | "add" | "leave" | "withdraw"; amount_cents: number; at: string; value_cents?: number | null };
 type ProposalRow = {
   id: string;
   club_id: string;
-  proposer: string;
+  proposer: string | null;
   kind: "trade" | "setting" | "join" | "remove";
   /** For a removal: the member the club is voting on. */
   target: string | null;
@@ -122,7 +123,7 @@ export function reload(): Promise<void> {
     ]);
     const memberRows = (members.data ?? []) as MemberRow[];
     const proposalRows = (proposals.data ?? []) as ProposalRow[];
-    const ids = new Set<string>([me, ...memberRows.map((m) => m.user_id), ...proposalRows.flatMap((p) => (p.target ? [p.proposer, p.target] : [p.proposer]))]);
+    const ids = new Set<string>([me, ...memberRows.map((m) => m.user_id), ...proposalRows.flatMap((p) => [p.proposer, p.target].filter((x): x is string => !!x))]);
     const { data: profs } = await sb.from("profiles").select("id, handle, name, avatar").in("id", [...ids]);
     state = {
       ready: true,
@@ -192,7 +193,7 @@ const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
 /** How long a turned-down join request stays on screen before it goes away. */
 const DECLINED_SHOWN_MS = 86_400_000;
 const dollars = (c: number | null | undefined) => (c ?? 0) / 100;
-const firstName = (s: MoneyState, id: string) => (id === s.me ? "You" : (s.people[id]?.name ?? "Someone").split(" ")[0]);
+const firstName = (s: MoneyState, id: string | null) => (id === s.me ? "You" : (s.people[id ?? ""]?.name ?? "Someone").split(" ")[0]);
 
 /** The least stake to vote, from a club's rules (same rule as the server's). */
 function minStake(settings: Record<string, string>, members: number) {
@@ -270,7 +271,7 @@ export function moneyOf(s: MoneyState) {
   // Shares a member took out: same moment as that member's withdrawal or leave.
   const movedTo = (t: TradeRow) => {
     const f = s.flows.find((x) => x.club_id === t.club_id && (x.kind === "leave" || x.kind === "withdraw") && x.at === t.at);
-    return f ? (s.people[f.user_id]?.name ?? "Someone").split(" ")[0] : "a member";
+    return f ? (s.people[f.user_id ?? ""]?.name ?? "Someone").split(" ")[0] : "a member";
   };
 
   const myClubs: MyClub[] = mine
@@ -365,7 +366,7 @@ export function moneyOf(s: MoneyState) {
         shares: p.shares ?? undefined,
         price: p.filled_price_cents ? dollars(p.filled_price_cents) : p.price_cents ? dollars(p.price_cents) : undefined,
         change: p.change ? { ...p.change, club: slug } : undefined,
-        join: p.kind === "join" ? { name: (s.people[p.proposer]?.name ?? "Someone").split(" ")[0], amount: dollars(p.amount_cents) } : undefined,
+        join: p.kind === "join" ? { name: (s.people[p.proposer ?? ""]?.name ?? "Someone").split(" ")[0], amount: dollars(p.amount_cents) } : undefined,
         remove: p.kind === "remove" && p.target ? { name: (s.people[p.target]?.name ?? "Someone").split(" ")[0], me: p.target === me } : undefined,
         note: p.note,
         at: ms(p.created_at),

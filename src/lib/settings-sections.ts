@@ -1,5 +1,7 @@
 import {
+  Ban,
   Bell,
+  Flag,
   Plane,
   Eye,
   MessagesSquare,
@@ -32,7 +34,7 @@ export type SettingsSection = {
   scope?: "club";
   cards?: SettingsCard[];
   /** A custom client form instead of cards. */
-  island?: "ProfileSettings" | "SecuritySettings" | "AwaySettings";
+  island?: "ProfileSettings" | "SecuritySettings" | "AwaySettings" | "BlockedPeople" | "ModReports";
   planned?: { label: string; description: string }[];
 };
 
@@ -80,6 +82,12 @@ export const settingsGroups: SettingsGroup[] = [
         icon: ShieldCheck,
         island: "SecuritySettings",
       },
+      {
+        slug: "blocked",
+        title: "Blocked people",
+        icon: Ban,
+        island: "BlockedPeople",
+      },
     ],
   },
 ];
@@ -109,7 +117,10 @@ export const clubSettingsSections: SettingsSection[] = [
   },
 ];
 
-export const allSettingsSections = settingsGroups.flatMap((g) => g.sections);
+/** Not in the list for everyone: moderators get a link to it. */
+export const reportsSection: SettingsSection = { slug: "reports", title: "Reports", icon: Flag, island: "ModReports" };
+
+export const allSettingsSections = [...settingsGroups.flatMap((g) => g.sections), reportsSection];
 
 export function getSettingsSection(slug: string) {
   return allSettingsSections.find((s) => s.slug === slug);

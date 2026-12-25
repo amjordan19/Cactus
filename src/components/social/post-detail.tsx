@@ -23,6 +23,7 @@ import { isServerId, serverPost, serverThread, useSocial, type SocialState } fro
 import { postTickers } from "./post-card";
 import { PctBadge, SentimentPill } from "./social-bits";
 import { ConfirmDelete } from "./confirm-delete";
+import { MoreMenu } from "./more-menu";
 
 type Target = { id: string; name: string; kind: "club" | "dm" };
 
@@ -203,6 +204,7 @@ export function PostDetail({ id, post, targets }: { id: string; post: FeedPost |
                 }}
               />
             )}
+            {!mine && shown.server && <MoreMenu kind="post" target={shown.id} person={{ handle: shown.handle, name: shown.author }} className="ml-auto" />}
           </div>
         </div>
       </article>
@@ -400,6 +402,7 @@ function ThreadList({
                     <Heart className={cn("size-3.5", liked && "fill-current")} /> {r.likes + (liked ? 1 : 0)}
                   </button>
                   {r.handle === "you" && <ConfirmDelete what="comment" small className="ml-auto" onDelete={() => deleteComment(r.id)} />}
+                  {r.handle && r.handle !== "you" && isServerId(r.id) && <MoreMenu kind="comment" target={r.id} person={{ handle: r.handle, name: r.author }} small className="ml-auto" />}
                 </div>
               </div>
             </div>
@@ -525,6 +528,7 @@ function CommentView({
               }}
             />
           )}
+          {c.handle && c.handle !== "you" && isServerId(c.id) && <MoreMenu kind="comment" target={c.id} person={{ handle: c.handle, name: c.author }} className="ml-auto" />}
         </div>
       </article>
 

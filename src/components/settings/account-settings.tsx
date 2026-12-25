@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Camera, CheckCircle2, ChevronRight, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { backendOn, friendlyError, supabase } from "@/lib/backend";
+import { deleteAccount } from "@/lib/safety";
 import { refreshProfile, updateSession, useSession } from "@/lib/session";
 
 /*
@@ -357,7 +358,58 @@ export function SecuritySettings() {
       </Card>
 
       <TwoFactorCard on={!!s.twoFactor} />
+      {backendOn && s.id && <DeleteAccountCard />}
     </div>
+  );
+}
+
+/** Deletes your account for good, once you've typed your password. */
+function DeleteAccountCard() {
+  const [pw, setPw] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Card title="Delete account">
+      {pw === null ? (
+        <button type="button" onClick={() => setPw("")} className={cn(secondary, "text-loss")}>
+          Delete account
+        </button>
+      ) : (
+        <form
+          className="space-y-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!pw) return setError("Enter your password.");
+            setBusy(true);
+            const failed = await deleteAccount(pw);
+            if (!failed) return; // The app starts over at the opening screen.
+            setBusy(false);
+            setError(failed);
+          }}
+        >
+          <p className="text-sm text-muted">This deletes your profile, posts, messages and portfolio, and takes you out of your clubs. It can&apos;t be undone.</p>
+          <input
+            type="password"
+            autoComplete="current-password"
+            placeholder="Your password"
+            aria-label="Your password"
+            autoFocus
+            value={pw}
+            onChange={(e) => (setPw(e.target.value), setError(""))}
+            className={field}
+          />
+          {error && <p className="text-sm text-loss">{error}</p>}
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy} className="rounded-full bg-loss px-5 py-2 text-sm font-semibold text-white disabled:opacity-60 dark:text-black">
+              {busy ? "Deleting…" : "Delete for good"}
+            </button>
+            <button type="button" disabled={busy} onClick={() => (setPw(null), setError(""))} className={secondary}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+    </Card>
   );
 }
 

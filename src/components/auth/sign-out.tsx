@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, RotateCcw } from "lucide-react";
+import { Flag, LogOut, RotateCcw } from "lucide-react";
+import { useSafety } from "@/lib/safety";
+import { CONTACT_EMAIL } from "@/lib/legal";
 import { resetApp } from "@/lib/reset";
 import { signOut, useSession } from "@/lib/session";
 import { RedeemStatus } from "@/components/portfolio/redeem";
@@ -11,6 +14,7 @@ import { RedeemStatus } from "@/components/portfolio/redeem";
 export function SignOut() {
   const router = useRouter();
   const s = useSession();
+  const { moderator } = useSafety();
   const [confirm, setConfirm] = useState(false);
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface lg:rounded-none lg:border-0 lg:border-t lg:bg-transparent lg:pt-4">
@@ -19,6 +23,15 @@ export function SignOut() {
         <p className="truncate px-4 pt-3 text-xs text-subtle lg:px-3 lg:pt-0">
           Signed in as {s.email}
         </p>
+      )}
+      {moderator && (
+        <Link
+          href="/settings/reports"
+          className="flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-muted transition-colors hover:bg-surface-hover/60 hover:text-foreground lg:rounded-lg lg:px-3 lg:py-2"
+        >
+          <Flag className="size-4 shrink-0" />
+          Reports
+        </Link>
       )}
       <button
         type="button"
@@ -54,6 +67,11 @@ export function SignOut() {
           Reset app
         </button>
       )}
+      <p className="flex gap-4 px-4 pt-1 pb-3 text-xs text-subtle lg:px-3">
+        <Link href="/terms" className="hover:text-foreground hover:underline">Terms</Link>
+        <Link href="/privacy" className="hover:text-foreground hover:underline">Privacy</Link>
+        <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-foreground hover:underline">Contact</a>
+      </p>
     </div>
   );
 }

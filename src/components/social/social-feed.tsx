@@ -89,6 +89,7 @@ function PostList({ rows, targets }: { rows: Row[]; targets: Target[] }) {
               targets={r.mine ? undefined : targets}
               canRepost={!r.mine}
               canDelete={r.mine}
+              by={r.mine ? undefined : { handle: r.post.handle, name: r.post.author }}
             />
           }
         />
