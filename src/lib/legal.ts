@@ -4,8 +4,8 @@
  * collected, shown or kept, change the words here too. Change LEGAL_VERSION
  * (and the date) whenever the meaning changes; sign-up records it.
  */
-export const LEGAL_VERSION = "2026-12-25";
-export const LEGAL_DATE = "December 25, 2026";
+export const LEGAL_VERSION = "2026-12-26";
+export const LEGAL_DATE = "December 26, 2026";
 export const OWNER = "Andrew Jordan";
 export const CONTACT_EMAIL = "andrew@investcactus.com";
 const SITE = "cactus-seven-delta.vercel.app";
@@ -155,6 +155,7 @@ export const privacy: LegalDoc = {
           head: ["What", "Examples"],
           rows: [
             ["Account details", "Email address, password (stored scrambled, never readable by us), name, username (made from your name; you can change it), and which version of the Terms you agreed to and when"],
+            ["Test sign-ups", "The email address you leave on our website to join the test, when you left it, your invite link, and which sign-ups came from it"],
             ["Profile and settings", "Profile photo, away hours, notification and privacy choices"],
             ["Social activity", "Posts, comments, likes, the people and stocks you follow, and who you block"],
             ["Messages", "Direct messages and club chat messages"],
@@ -174,6 +175,7 @@ export const privacy: LegalDoc = {
         {
           list: [
             "To create and run your account, sign you in, and keep it secure.",
+            "To invite you to the test and email you about it, if you signed up on our website, and to see which friends came together.",
             "To run the app: carry out paper trades, run clubs and votes, show the feed, and deliver messages and notifications.",
             "To keep Cactus safe: enforce the Terms, look into reports, and stop spam, fraud, cheating and market-manipulation behavior.",
             "To fix bugs and improve the app.",
@@ -193,6 +195,7 @@ export const privacy: LegalDoc = {
             ["Members of your clubs:", "your name, your share of the club, amounts you put in and take out, your proposals and votes, your away hours, and club chat messages."],
             ["People you message:", "your direct messages."],
             ["Not shown to other users:", "your email address, your own paper balance, stocks and trades, and who you block. Your profile doesn’t list your clubs."],
+            ["People who open your invite link:", "that a friend invited them. The link doesn’t show your name or email address."],
             ["Cactus:", "messages are not end-to-end encrypted, so the people who run Cactus are technically able to read anything stored in our database, including direct messages. We look at private messages only when we need to, for example to handle a report, fix a problem or follow the law."],
           ],
         },
@@ -227,6 +230,7 @@ export const privacy: LegalDoc = {
             "Your clubs keep their record of trades, votes and money in and out, without your name.",
             "Alerts already sent to other people may still show your first name.",
             "If something of yours was reported, we may keep the report and a copy of what was reported.",
+            "Test sign-ups from our website are separate from your account. We keep them until the test is over, or until you email us to take yours off.",
             "Backups and server logs are kept by our providers for a limited time and then overwritten.",
             "We may keep what we need to follow the law, resolve disputes, or enforce bans.",
           ],
