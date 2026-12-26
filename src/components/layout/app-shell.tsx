@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { SidebarNav, TabBar } from "./nav-links";
 import { MessagesButton } from "./messages-button";
 import { SearchButton } from "./search-button";
+import { FeedbackButton } from "@/components/feedback/feedback-button";
 import { Island } from "@/components/islands/island";
 import { newCount } from "@/lib/sample-notifications";
 // Only server errors show it, and the mockup has no server, so it needn't be an island.
@@ -14,9 +15,7 @@ import { HolidayLights } from "@/components/seasonal/lights";
 function PaperBadge() {
   return (
     <Badge tone="warning" dot>
-      <span className="whitespace-nowrap">
-        Paper<span className="max-[399px]:hidden"> trading</span>
-      </span>
+      <span className="whitespace-nowrap">Paper trading</span>
     </Badge>
   );
 }
@@ -44,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <SidebarNav />
         </Suspense>
         <div className="mt-auto space-y-3 px-2">
+          <FeedbackButton className="w-full" />
           <PaperBadge />
         </div>
       </aside>
@@ -53,8 +53,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link href="/individual" aria-label="Cactus home">
           <Wordmark />
         </Link>
-        <div className="flex items-center gap-2">
-          <PaperBadge />
+        <div className="flex items-center gap-1">
+          <FeedbackButton />
           <div className="flex items-center">
             <SearchButton />
             <Island name="NotificationsButton" props={{ count: newCount }} />

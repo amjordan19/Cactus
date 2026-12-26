@@ -4,7 +4,7 @@
  * collected, shown or kept, change the words here too. Change LEGAL_VERSION
  * (and the date) whenever the meaning changes; sign-up records it.
  */
-export const LEGAL_VERSION = "2026-12-26.2";
+export const LEGAL_VERSION = "2026-12-26.3";
 export const LEGAL_DATE = "December 26, 2026";
 /** The people who run Cactus, and the parties to the Terms. */
 export const FOUNDERS = "Andrew Jordan and Akhil Srirama";
@@ -163,6 +163,7 @@ export const privacy: LegalDoc = {
             ["Paper trading activity", "Paper balance, trades, stocks, watchlist, and the paper-money code you redeemed"],
             ["Club activity", "Clubs you create or join, amounts you put in and take out, proposals and votes"],
             ["Reports", "Reports you send or that are about you, with a copy of what was reported"],
+            ["Feedback", "What you write with the Feedback button or on our website, any screenshot you add, the page you were on, your device and browser type, and your email address if you leave it on the website"],
             ["Device and log data", "IP address, browser and device type, pages requested, dates and times, and error logs, collected automatically by our hosting and database providers"],
             ["Emails to us", "What you write to us"],
           ],
@@ -179,7 +180,7 @@ export const privacy: LegalDoc = {
             "To invite you to the test and email you about it, if you signed up on our website, and to see which friends came together.",
             "To run the app: carry out paper trades, run clubs and votes, show the feed, and deliver messages and notifications.",
             "To keep Cactus safe: enforce the Terms, look into reports, and stop spam, fraud, cheating and market-manipulation behavior.",
-            "To fix bugs and improve the app.",
+            "To fix bugs and improve the app, including by reading your feedback and writing back to you about it.",
             "To send you service emails, such as password resets and important changes. We don’t send marketing emails without your permission.",
             "To follow the law and respond to valid legal requests.",
           ],
@@ -196,6 +197,7 @@ export const privacy: LegalDoc = {
             ["Members of your clubs:", "your name, your share of the club, amounts you put in and take out, your proposals and votes, your away hours, and club chat messages."],
             ["People you message:", "your direct messages."],
             ["Not shown to other users:", "your email address, your own paper balance, stocks and trades, and who you block. Your profile doesn’t list your clubs."],
+            ["Only the people who run Cactus:", "feedback you send, with its screenshot."],
             ["People who open your invite link:", "that a friend invited them. The link doesn’t show your name or email address."],
             ["Cactus:", "messages are not end-to-end encrypted, so the people who run Cactus are technically able to read anything stored in our database, including direct messages. We look at private messages only when we need to, for example to handle a report, fix a problem or follow the law."],
           ],
@@ -225,13 +227,14 @@ export const privacy: LegalDoc = {
     {
       title: "How long we keep it",
       blocks: [
-        "We keep your information while your account is open. When you delete your account in the app, your profile, email, posts, comments, messages, trades and balance are deleted from our database right away. What stays:",
+        "We keep your information while your account is open. When you delete your account in the app, your profile, email, posts, comments, messages, feedback, trades and balance are deleted from our database right away. What stays:",
         {
           list: [
             "Your clubs keep their record of trades, votes and money in and out, without your name.",
             "Alerts already sent to other people may still show your first name.",
             "If something of yours was reported, we may keep the report and a copy of what was reported.",
             "Test sign-ups from our website are separate from your account. We keep them until the test is over, or until you email us to take yours off.",
+            "Feedback sent from our website isn’t tied to an account. We keep it until we no longer need it, or until you email us to delete it.",
             "Backups and server logs are kept by our providers for a limited time and then overwritten.",
             "We may keep what we need to follow the law, resolve disputes, or enforce bans.",
           ],

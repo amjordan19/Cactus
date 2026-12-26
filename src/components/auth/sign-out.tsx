@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, RotateCcw } from "lucide-react";
 import { useSafety } from "@/lib/safety";
-import { reportsSection, signUpsSection } from "@/lib/settings-sections";
+import { feedbackSection, reportsSection, signUpsSection } from "@/lib/settings-sections";
 import { CONTACT_EMAIL } from "@/lib/legal";
 import { resetApp } from "@/lib/reset";
 import { signOut, useSession } from "@/lib/session";
@@ -26,7 +26,7 @@ export function SignOut() {
         </p>
       )}
       {moderator &&
-        [reportsSection, signUpsSection].map(({ slug, title, icon: Icon }) => (
+        [feedbackSection, reportsSection, signUpsSection].map(({ slug, title, icon: Icon }) => (
           <Link
             key={slug}
             href={`/settings/${slug}`}
