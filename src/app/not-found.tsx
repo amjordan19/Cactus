@@ -1,22 +1,11 @@
-import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
-import { Compass } from "lucide-react";
-import { EmptyState } from "@/components/ui/empty-state";
-import { buttonClasses } from "@/components/ui/button";
+import { PageNotFound } from "@/components/layout/page-not-found";
 
+/** For addresses that match no page: nothing else draws the app frame here. */
 export default function NotFound() {
   return (
     <AppShell>
-    <EmptyState
-      icon={Compass}
-      title="Page not found"
-      description="That page doesn't exist, or it moved."
-      actions={
-        <Link href="/individual" className={buttonClasses("secondary")}>
-          Back to Home
-        </Link>
-      }
-    />
+      <PageNotFound />
     </AppShell>
   );
 }
