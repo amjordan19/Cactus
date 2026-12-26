@@ -266,7 +266,7 @@ export function NewClub() {
 }
 
 function ClubPage() {
-  const { club, clubs, people, about } = useClub();
+  const { club, clubs, people, about, mine } = useClub();
   const me = useSession();
   const [picking, setPicking] = useState(false);
   if (!club) return null;
@@ -313,7 +313,7 @@ function ClubPage() {
             Who’s in?
           </p>
         )}
-        <InviteFriends code={club.code} name={club.name} by={me?.handle} />
+        <InviteFriends code={club.code} name={club.name} by={me?.handle} mine={mine} />
       </div>
       <div className={cn("flex flex-col gap-3.5 px-5 pt-[18px]", bottomPad)}>
         <Opens at={me?.opensAt} />
@@ -338,7 +338,7 @@ function ClubPage() {
   );
 }
 
-function InviteFriends({ code, name, by }: { code: string; name: string; by?: string }) {
+function InviteFriends({ code, name, by, mine }: { code: string; name: string; by?: string; mine: boolean }) {
   const [note, setNote] = useState("");
   const link = () => `${location.origin}${invitePath(code, by)}`;
   const copy = () =>
@@ -356,7 +356,7 @@ function InviteFriends({ code, name, by }: { code: string; name: string; by?: st
             // The phone's own share sheet; computers mostly don't have one.
             if (!navigator.share || !window.matchMedia("(pointer: coarse)").matches) return copy();
             try {
-              await navigator.share({ text: `Join ${name} on Cactus. It’s practice money, and we vote on what to buy.`, url: link() });
+              await navigator.share({ text: `${mine ? "I’m starting" : "I’m in"} an investment club called ${name}. It’s practice money. You in?`, url: link() });
             } catch (e) {
               if ((e as Error).name !== "AbortError") void copy();
             }
