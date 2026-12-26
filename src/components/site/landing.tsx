@@ -27,7 +27,12 @@ const questions: [string, string][] = [
   ["Can I leave a club?", "Yes. Your stocks move to your own account, and you get your part of any leftover cash back."],
   ["Can I buy stocks on my own too?", "Yes. You have your own account, separate from your clubs."],
   ["Does Cactus tell us what to buy?", "No. We don’t give investment advice."],
-  ["Who can join the test?", "You need to live in the U.S. and be 18 or older. Leave your email and we’ll send you an invite when the test starts. We don’t sell your data."],
+];
+
+/** The last question. Someone with a club invite doesn't wait for one of ours. */
+const whoCanJoin = (invited: boolean): [string, string] => [
+  "Who can join the test?",
+  `You need to live in the U.S. and be 18 or older. ${invited ? "" : "Leave your email and we’ll send you an invite when the test starts. "}We don’t sell your data.`,
 ];
 
 function Brand({ className }: { className?: string }) {
@@ -163,7 +168,7 @@ function Screen({ className, ...img }: { src: string; width: number; height: num
 
 const putIn: Record<Friend, number> = { Maya: 4000, Sam: 1000, Jordan: 3000, You: 3000 };
 
-function HowItWorks() {
+export function HowItWorks() {
   return (
     <section id="how" className={cn(wrap, "py-[clamp(64px,8vw,110px)]")}>
       <h2 className={h2}>How it works.</h2>
@@ -216,7 +221,8 @@ function HowItWorks() {
   );
 }
 
-function Questions() {
+/** `invited`: for a friend's club invite, where you make an account right away. */
+export function Questions({ invited = false }: { invited?: boolean }) {
   return (
     <section
       id="questions"
@@ -224,7 +230,7 @@ function Questions() {
     >
       <h2 className={h2}>Questions.</h2>
       <div className="min-w-0 divide-y divide-[#dcdcec] border-y border-[#dcdcec]">
-        {questions.map(([q, a]) => (
+        {[...questions, whoCanJoin(invited)].map(([q, a]) => (
           <details key={q} className="group">
             <summary className="flex min-h-[66px] cursor-pointer list-none items-center justify-between gap-4 text-[19px] leading-tight font-semibold tracking-[-0.015em] [&::-webkit-details-marker]:hidden">
               {q}
@@ -238,6 +244,35 @@ function Questions() {
   );
 }
 
+export function Video() {
+  return (
+    <section className="bg-[#f1f1f8]">
+      <div className={cn(wrap, "flex flex-col gap-[clamp(26px,3.4vw,44px)] py-[clamp(60px,7vw,96px)]")}>
+        <h2 id="video" className={cn(h2, "scroll-mt-[43px]")}>Cactus in 75 seconds.</h2>
+        <TourVideo className="relative aspect-video overflow-hidden rounded-[clamp(18px,2.4vw,32px)] bg-[#03031c]" />
+      </div>
+    </section>
+  );
+}
+
+export function Footer() {
+  return (
+    <footer className="border-t border-[#23234d] bg-[#03031c] text-[15px] text-[#c9cbe6]">
+      <div className={cn(wrap, "flex flex-col gap-3.5 pt-7 pb-11")}>
+        <Brand className="gap-2.5 text-[21px]" />
+        <div className="flex flex-wrap gap-x-[26px] gap-y-1 [&>a]:flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:hover:text-white">
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          <Link href="/terms">Terms</Link>
+          <Link href="/privacy">Privacy</Link>
+        </div>
+        <p className="max-w-[720px] text-sm leading-[1.55] text-pretty">
+          The accounts shown are samples with practice money. Not investment advice. Cactus isn’t a bank, broker-dealer, investment adviser or investment company. ©&nbsp;2026&nbsp;Cactus
+        </p>
+      </div>
+    </footer>
+  );
+}
+
 /**
  * The website: what Cactus is, and the sign-up for the test. Always light,
  * whatever look the app is set to. `invited` is for a friend's link.
@@ -248,12 +283,7 @@ export function Landing({ invited = false }: { invited?: boolean }) {
       <Hero />
       <HowItWorks />
       <Questions />
-      <section className="bg-[#f1f1f8]">
-        <div className={cn(wrap, "flex flex-col gap-[clamp(26px,3.4vw,44px)] py-[clamp(60px,7vw,96px)]")}>
-          <h2 id="video" className={cn(h2, "scroll-mt-[43px]")}>Cactus in 75 seconds.</h2>
-          <TourVideo className="relative aspect-video overflow-hidden rounded-[clamp(18px,2.4vw,32px)] bg-[#03031c]" />
-        </div>
-      </section>
+      <Video />
       <section className="bg-[#03031c] text-white">
         <div className={cn(wrap, "grid items-center gap-x-[clamp(40px,6vw,88px)] gap-y-7 pt-[clamp(64px,8vw,110px)] pb-[clamp(56px,8vw,110px)] min-[888px]:grid-cols-2")}>
           <div className="flex min-w-0 flex-col gap-[18px]">
@@ -265,19 +295,7 @@ export function Landing({ invited = false }: { invited?: boolean }) {
           <SignUp invited={invited} />
         </div>
       </section>
-      <footer className="border-t border-[#23234d] bg-[#03031c] text-[15px] text-[#c9cbe6]">
-        <div className={cn(wrap, "flex flex-col gap-3.5 pt-7 pb-11")}>
-          <Brand className="gap-2.5 text-[21px]" />
-          <div className="flex flex-wrap gap-x-[26px] gap-y-1 [&>a]:flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:hover:text-white">
-            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-            <Link href="/terms">Terms</Link>
-            <Link href="/privacy">Privacy</Link>
-          </div>
-          <p className="max-w-[720px] text-sm leading-[1.55] text-pretty">
-            The accounts shown are samples with practice money. Not investment advice. Cactus isn’t a bank, broker-dealer, investment adviser or investment company. ©&nbsp;2026&nbsp;Cactus
-          </p>
-        </div>
-      </footer>
+      <Footer />
     </main>
   );
 }
