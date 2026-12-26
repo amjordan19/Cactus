@@ -3,14 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-<<<<<<< HEAD
 import { LogOut, RotateCcw } from "lucide-react";
 import { useSafety } from "@/lib/safety";
 import { reportsSection, signUpsSection } from "@/lib/settings-sections";
-=======
-import { Flag, LogOut, RotateCcw } from "lucide-react";
-import { useSafety } from "@/lib/safety";
->>>>>>> origin/main
 import { CONTACT_EMAIL } from "@/lib/legal";
 import { resetApp } from "@/lib/reset";
 import { signOut, useSession } from "@/lib/session";
@@ -30,7 +25,6 @@ export function SignOut() {
           Signed in as {s.email}
         </p>
       )}
-<<<<<<< HEAD
       {moderator &&
         [reportsSection, signUpsSection].map(({ slug, title, icon: Icon }) => (
           <Link
@@ -42,17 +36,6 @@ export function SignOut() {
             {title}
           </Link>
         ))}
-=======
-      {moderator && (
-        <Link
-          href="/settings/reports"
-          className="flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-muted transition-colors hover:bg-surface-hover/60 hover:text-foreground lg:rounded-lg lg:px-3 lg:py-2"
-        >
-          <Flag className="size-4 shrink-0" />
-          Reports
-        </Link>
-      )}
->>>>>>> origin/main
       <button
         type="button"
         onClick={() => {
