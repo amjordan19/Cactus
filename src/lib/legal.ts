@@ -7,7 +7,7 @@
 export const LEGAL_VERSION = "2026-12-25";
 export const LEGAL_DATE = "December 25, 2026";
 export const OWNER = "Andrew Jordan";
-export const CONTACT_EMAIL = "andrew@investcactus.com";
+export const CONTACT_EMAIL = "founders@investcactus.com";
 const SITE = "cactus-seven-delta.vercel.app";
 
 /** A paragraph, a bullet list (with an optional bold start), or a table. In text, [words](link) is a link. */
