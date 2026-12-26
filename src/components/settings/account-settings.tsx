@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Camera, CheckCircle2, ChevronRight, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { backendOn, friendlyError, supabase } from "@/lib/backend";
+import { toSquare } from "@/lib/photo";
 import { deleteAccount } from "@/lib/safety";
 import { refreshProfile, updateSession, useSession } from "@/lib/session";
 
@@ -41,27 +42,6 @@ function Done({ text }: { text: string }) {
 
 function SignedOut() {
   return <p className="rounded-card border border-dashed border-border-strong px-6 py-10 text-center text-sm text-muted">Sign in to change your account.</p>;
-}
-
-/** Crops the middle square of an image and shrinks it to 192px, as a JPEG data URL. */
-function toSquare(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const side = Math.min(img.width, img.height);
-      const c = document.createElement("canvas");
-      c.width = c.height = 192;
-      c.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 192, 192);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL("image/jpeg", 0.85));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("bad image"));
-    };
-    img.src = url;
-  });
 }
 
 export function MyAvatar({ size = "size-16 text-xl" }: { size?: string }) {
@@ -245,8 +225,8 @@ function HandleCard({ handle }: { handle: string }) {
 
 const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
-/** Email, password and two-factor. */
-export function SecuritySettings() {
+/** Email, password and two-factor. `basic` is the waiting room's: just email and password. */
+export function SecuritySettings({ basic = false }: { basic?: boolean }) {
   const s = useSession();
   const [email, setEmail] = useState<string | null>(null);
   const [emailMsg, setEmailMsg] = useState<string | null>(null);
@@ -357,14 +337,14 @@ export function SecuritySettings() {
         )}
       </Card>
 
-      <TwoFactorCard on={!!s.twoFactor} />
-      {backendOn && s.id && <DeleteAccountCard />}
+      {!basic && <TwoFactorCard on={!!s.twoFactor} />}
+      {!basic && backendOn && s.id && <DeleteAccountCard />}
     </div>
   );
 }
 
 /** Deletes your account for good, once you've typed your password. */
-function DeleteAccountCard() {
+export function DeleteAccountCard() {
   const [pw, setPw] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
