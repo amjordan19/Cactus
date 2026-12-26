@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Shorter iPhones (mini, SE). By device height, so nothing shifts when Safari's bars hide. */
+@custom-variant short (@media (max-width: 640px) and (max-device-height: 820px));
+@custom-variant tiny (@media (max-width: 640px) and (max-device-height: 700px));
 
 /*
  * Cactus design tokens.
