@@ -10,7 +10,7 @@ export function TourVideo({ className }: { className?: string }) {
     <div className={className}>
       <video
         ref={video}
-        src="/site/tour.mp4"
+        src="/site/tour-47.mp4"
         poster="/site/tour.jpg"
         preload="none"
         playsInline
