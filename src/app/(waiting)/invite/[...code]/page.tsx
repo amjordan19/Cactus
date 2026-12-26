@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Footer, HowItWorks, Questions, Video } from "@/components/site/landing";
 import { InvitePage } from "@/components/waiting/invite";
 import { SITE_URL } from "@/lib/signups";
 
@@ -25,7 +26,16 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-[#03031c]" />}>
-      <InvitePage />
+      <InvitePage
+        about={
+          <>
+            <Video />
+            <HowItWorks />
+            <Questions invited />
+          </>
+        }
+        footer={<Footer />}
+      />
     </Suspense>
   );
 }
