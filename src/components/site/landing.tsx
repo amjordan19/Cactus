@@ -73,7 +73,7 @@ function Vote({ yes }: { yes: boolean }) {
 function Hero() {
   return (
     <div className="bg-[#03031c] text-white">
-      <header className={cn(wrap, "flex min-h-20 items-center justify-between gap-5")}>
+      <header className={cn(wrap, "flex min-h-16 min-[641px]:min-h-20 items-center justify-between gap-5")}>
         <Brand className="min-h-11 text-[23px]" />
         <nav aria-label="Main" className="hidden items-center gap-[30px] text-base font-medium min-[641px]:flex">
           <a href="#how" className={cn(quiet, "flex min-h-11 items-center")}>
@@ -87,7 +87,7 @@ function Hero() {
           </a>
         </nav>
       </header>
-      <section className={cn(wrap, "grid items-center gap-[clamp(40px,6vw,90px)] pt-[clamp(28px,5vw,60px)] pb-[clamp(44px,6vw,80px)] min-[888px]:grid-cols-2")}>
+      <section className={cn(wrap, "grid items-center gap-[clamp(40px,6vw,90px)] pt-[clamp(8px,3vw,36px)] pb-[clamp(44px,6vw,80px)] min-[888px]:grid-cols-2")}>
         <div className="flex min-w-0 flex-col items-start gap-[26px]">
           <h1 className="text-[clamp(44px,5vw,66px)] leading-none font-semibold tracking-[-0.045em] text-balance">Turn your group chat into an investment club.</h1>
           <p className="max-w-[440px] text-xl leading-[1.45] text-pretty text-[#c9cbe6]">Start a club with your friends and vote on which stocks to buy together.</p>
