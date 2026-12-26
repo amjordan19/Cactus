@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { backendOn, friendlyError, supabase } from "@/lib/backend";
+import { LEGAL_VERSION } from "@/lib/legal";
 import { refreshProfile, signIn } from "@/lib/session";
 
 const field =
@@ -26,6 +28,7 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [show, setShow] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,6 +48,7 @@ export function LoginForm() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email.");
     if (mode === "forgot") return sendReset();
     if (password.length < (mode === "up" ? 8 : 1)) return setError(mode === "up" ? "Use at least 8 characters." : "Enter your password.");
+    if (mode === "up" && !agreed) return setError("Check the box to agree first.");
     if (!backendOn) {
       const fallback = email.trim().split("@")[0];
       signIn({ name: name.trim() || fallback, email: email.trim() });
@@ -58,7 +62,7 @@ export function LoginForm() {
         const { data, error } = await sb.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { name: name.trim() }, emailRedirectTo: `${location.origin}/welcome` },
+          options: { data: { name: name.trim(), terms: LEGAL_VERSION }, emailRedirectTo: `${location.origin}/welcome` },
         });
         if (error) return setError(friendlyError(error));
         // Email confirmation on: the account works once the link is opened.
@@ -187,6 +191,16 @@ export function LoginForm() {
               </button>
             </div>
           )}
+          {mode === "up" && (
+            <label className="flex cursor-pointer items-start gap-2.5 py-1 text-[13px] text-muted">
+              <input type="checkbox" checked={agreed} onChange={(e) => (setAgreed(e.target.checked), setError(""))} className="mt-0.5 size-4 shrink-0 accent-accent" />
+              <span>
+                I&apos;m 18+ and accept the{" "}
+                <Link href="/terms" target="_blank" className="font-medium text-foreground underline underline-offset-2">Terms</Link> &amp;{" "}
+                <Link href="/privacy" target="_blank" className="font-medium text-foreground underline underline-offset-2">Privacy Policy</Link>.
+              </span>
+            </label>
+          )}
           {error && <p className="text-sm text-loss">{error}</p>}
           {note && <p role="status" className="text-sm text-gain">{note}</p>}
           <Button type="submit" disabled={busy} className="h-11 w-full text-[15px] font-semibold">
@@ -202,6 +216,10 @@ export function LoginForm() {
         </button>
       </p>
       <p className="mt-10 rounded-lg bg-surface-raised px-3.5 py-2.5 text-xs text-muted">Paper money only. We never ask for bank details.</p>
+      <p className="mt-4 flex justify-center gap-4 text-xs text-subtle">
+        <Link href="/terms" className="hover:text-foreground hover:underline">Terms</Link>
+        <Link href="/privacy" className="hover:text-foreground hover:underline">Privacy</Link>
+      </p>
     </div>
   );
 }

@@ -18,6 +18,8 @@ import {
 } from "@/lib/local-store";
 import { SendToChat } from "./send-to-chat";
 import { ConfirmDelete } from "@/components/social/confirm-delete";
+import { MoreMenu } from "@/components/social/more-menu";
+import { isServerId } from "@/lib/social-server";
 
 type Reply = { author: string; text: string; time: string };
 type Target = { id: string; name: string; kind: "club" | "dm" };
@@ -36,6 +38,7 @@ export function PostActions({
   href,
   expanded = false,
   canDelete = false,
+  by,
 }: {
   postId: string;
   likes: number;
@@ -50,6 +53,8 @@ export function PostActions({
   expanded?: boolean;
   /** Your own post: a Delete action at the end of the row. */
   canDelete?: boolean;
+  /** Whose post it is, when it isn't yours: adds Report and Block. */
+  by?: { handle: string; name: string };
 }) {
   const data = useLocalData();
   const mine = data.comments.filter((c) => c.postId === postId && !c.replyTo);
@@ -111,6 +116,7 @@ export function PostActions({
           </div>
         )}
         {canDelete && <ConfirmDelete what="post" onDelete={() => deletePost(postId)} className="ml-auto" />}
+        {by && !canDelete && isServerId(postId) && <MoreMenu kind="post" target={postId} person={by} className="ml-auto" />}
       </div>
       {open && (
         <div

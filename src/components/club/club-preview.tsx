@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, Globe, Lock, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { inviteValue, joinRule, minStakeToVote, priceOf } from "@/lib/books";
+import { money } from "@/lib/club-server";
+import { MoreMenu } from "@/components/social/more-menu";
 import { StockLogo } from "@/components/stocks/stock-logo";
 import { othersIn, type SampleInvite } from "@/lib/sample-invites";
 import { clubSettingsSections } from "@/lib/settings-sections";
@@ -273,6 +275,7 @@ export function ClubPreview({
             </span>
           </p>
         </div>
+        {money.live() && <MoreMenu kind="club" target={inv.code} />}
       </header>
       {about && <p className="mt-3 text-[15px] leading-snug whitespace-pre-line">{about}</p>}
 

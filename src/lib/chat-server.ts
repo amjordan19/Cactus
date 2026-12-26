@@ -13,7 +13,8 @@ import { fetchProfile, profileByHandle, useSocial, type Profile } from "./social
 export type MessageRow = {
   id: string;
   conversation_id: string;
-  sender: string;
+  /** Null on a club's vote and trade lines when that member deleted their account. */
+  sender: string | null;
   kind: "msg" | "post" | "proposal" | "trade";
   body: string;
   post_id: string | null;
@@ -108,7 +109,7 @@ export function reload(): Promise<void> {
     const { data: profs } = await sb
       .from("profiles")
       .select("id, handle, name, avatar")
-      .in("id", [...new Set([...others.values(), ...msgs.map((m) => m.sender)])]);
+      .in("id", [...new Set([...others.values(), ...msgs.flatMap((m) => (m.sender ? [m.sender] : []))])]);
     const byId = new Map(((profs ?? []) as Profile[]).map((p) => [p.id, p]));
     state = {
       ready: true,
@@ -175,7 +176,8 @@ export async function sendDm(handle: string, msg: { text: string; postId?: strin
     .from("messages")
     .insert({ conversation_id: conv, kind: msg.postId ? "post" : "msg", body: msg.text, post_id: msg.postId ?? null });
   await reload();
-  return error?.message ?? null;
+  // The database refuses messages when either of you blocked the other.
+  return error ? (/row-level security/i.test(error.message) ? "You can't message this person." : error.message) : null;
 }
 
 /** Posts a message (or a shared Social post) in a club's chat. */

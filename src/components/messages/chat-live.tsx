@@ -13,6 +13,7 @@ import Link from "next/link";
 import { PostText } from "@/components/activity/feed-list-parts";
 import { Bubble, MyLine, SharedPost, TheirLine } from "./chat-parts";
 import { ChatVote } from "./chat-vote";
+import { MoreMenu } from "@/components/social/more-menu";
 
 /** A Social post saved on the server, shared into a chat. */
 function ServerSharedPost({ postId }: { postId: string }) {
@@ -86,11 +87,11 @@ export function ChatLive({ convId, members, clubName, remote }: { convId: string
                 {body}
               </MyLine>
             );
-          const who = chats.people[m.sender];
+          const who = m.sender ? chats.people[m.sender] : undefined;
           const prev = chat.messages[i - 1];
           const grouped = prev?.sender === m.sender && (prev.kind === "msg" || prev.kind === "post");
           return (
-            <TheirLine key={m.id} time={time} name={who?.name ?? "Member"} handle={who?.handle ?? ""} photo={who?.avatar} grouped={grouped} label={grouped ? undefined : who?.name}>
+            <TheirLine key={m.id} time={time} name={who?.name ?? "Member"} handle={who?.handle ?? ""} photo={who?.avatar} grouped={grouped} label={grouped ? undefined : who?.name} more={who && <MoreMenu kind="message" target={m.id} person={who} small />}>
               {body}
             </TheirLine>
           );
@@ -116,7 +117,7 @@ export function ChatLive({ convId, members, clubName, remote }: { convId: string
               {body}
             </MyLine>
           ) : (
-            <TheirLine key={m.id} time={time} name={dm.other.name} handle={dm.other.handle} photo={dm.other.avatar} grouped={dm.messages[i - 1]?.sender === m.sender}>
+            <TheirLine key={m.id} time={time} name={dm.other.name} handle={dm.other.handle} photo={dm.other.avatar} grouped={dm.messages[i - 1]?.sender === m.sender} more={<MoreMenu kind="message" target={m.id} person={dm.other} small />}>
               {body}
             </TheirLine>
           );

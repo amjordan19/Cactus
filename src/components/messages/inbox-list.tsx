@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { timeLabel, useLocalData } from "@/lib/local-store";
 import { useChats } from "@/lib/chat-server";
 import { useMoney } from "@/lib/club-server";
+import { useSafety } from "@/lib/safety";
 import { initialsOf, toneOf } from "@/lib/tones";
 
 export type InboxRow = { id: string; name: string; kind: "club" | "dm"; unread: number; text: string; time: string; tone: string };
@@ -16,11 +17,12 @@ export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: Inbo
   const { chat, proposals } = useLocalData();
   const chats = useChats();
   const money = useMoney();
+  const { blocked } = useSafety();
   const latest = new Map<string, (typeof chat)[number]>();
   for (const c of chat) latest.set(c.convId, c);
   // Chats with real people, newest message first.
   const real = chats.dms
-    .filter((d) => d.messages.length)
+    .filter((d) => d.messages.length && !blocked.some((b) => b.id === d.other.id))
     .map((d) => {
       const last = d.messages[d.messages.length - 1];
       const mine = last.sender === chats.me;
@@ -40,7 +42,7 @@ export function InboxList({ rows, extra = [] }: { rows: InboxRow[]; extra?: Inbo
     const club = money.clubs.find((c) => c.id === ch.clubId);
     if (!club || !money.members.some((m) => m.club_id === club.id && m.user_id === money.me && !m.left_at)) return [];
     const last = ch.messages[ch.messages.length - 1];
-    const who = last && last.sender === chats.me ? "You: " : last ? `${(chats.names[last.sender] ?? "Someone").split(" ")[0]}: ` : "";
+    const who = last && last.sender === chats.me ? "You: " : last ? `${(chats.names[last.sender ?? ""] ?? "Someone").split(" ")[0]}: ` : "";
     const text = !last
       ? "No messages yet"
       : last.kind === "proposal"
