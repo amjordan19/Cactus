@@ -7,6 +7,8 @@
 export const LEGAL_VERSION = "2026-12-26";
 export const LEGAL_DATE = "December 26, 2026";
 export const OWNER = "Andrew Jordan";
+/** The people who run Cactus. The Terms name only OWNER: whoever is named there is a party to them. */
+export const FOUNDERS = "Andrew Jordan and Akhil Srirama";
 export const CONTACT_EMAIL = "founders@investcactus.com";
 const SITE = "cactus-seven-delta.vercel.app";
 
@@ -146,7 +148,7 @@ export const terms: LegalDoc = {
 
 export const privacy: LegalDoc = {
   title: "Privacy Policy",
-  intro: `This policy explains what information Cactus collects, how we use it, who we share it with, and the choices you have. Cactus is run by ${OWNER}. Questions go to ${mail}.`,
+  intro: `This policy explains what information Cactus collects, how we use it, who we share it with, and the choices you have. Cactus is run by ${FOUNDERS}. Questions go to ${mail}.`,
   sections: [
     {
       title: "What we collect",
@@ -210,7 +212,7 @@ export const privacy: LegalDoc = {
             ["With service providers", "that run Cactus for us: [Supabase](https://supabase.com/privacy) (database, sign-in and account emails) and [Vercel](https://vercel.com/legal/privacy-policy) (hosting and server logs). Prices and company logos come from [Finnhub](https://finnhub.io/privacy); our servers fetch them, and we don’t send Finnhub your personal information."],
             ["With other users,", "as described above."],
             ["For legal reasons:", "to comply with the law, a court order or other valid legal process, or to protect the rights, safety or property of users, Cactus or others."],
-            ["In a business change:", "if Cactus is sold, merged or transferred (including to a company its owner sets up), your information may move to the new owner under this policy."],
+            ["In a business change:", "if Cactus is sold, merged or transferred (including to a company its owners set up), your information may move to the new owner under this policy."],
           ],
         },
       ],
@@ -282,6 +284,6 @@ export const privacy: LegalDoc = {
       title: "Changes to this policy",
       blocks: ["We will post any changes here and update the effective date. For important changes, we will tell you in the app or by email before they take effect."],
     },
-    { title: "Contact", blocks: [`${OWNER}, ${mail}.`] },
+    { title: "Contact", blocks: [`${FOUNDERS}, ${mail}.`] },
   ],
 };
