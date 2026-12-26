@@ -43,12 +43,12 @@ function Message({ who, text }: { who: Friend; text: string }) {
   const mine = who === "You";
   return (
     <li className={cn("flex items-end gap-3", mine && "flex-row-reverse")}>
-      <Avatar who={who} className="size-[clamp(56px,5vw,68px)]" />
-      <div className={cn("flex min-w-0 flex-col gap-[5px]", mine ? "items-end" : "items-start")}>
-        <span className="px-1.5 text-sm text-[#c9cbe6]">{who}</span>
+      <Avatar who={who} className="size-11 min-[641px]:size-[clamp(56px,5vw,68px)]" />
+      <div className={cn("flex min-w-0 flex-col gap-[3px] min-[641px]:gap-[5px]", mine ? "items-end" : "items-start")}>
+        <span className="px-1.5 text-[13px] leading-4 text-[#c9cbe6] min-[641px]:text-sm">{who}</span>
         <span
           className={cn(
-            "rounded-[22px] px-3.5 py-3 text-[clamp(17px,1.4vw,19px)] leading-[1.3] font-medium text-[#03031c]",
+            "rounded-[22px] px-3.5 py-[9px] text-[17px] min-[641px]:py-3 min-[641px]:text-[clamp(17px,1.4vw,19px)] leading-[1.3] font-medium text-[#03031c]",
             mine ? "rounded-br-md bg-[#0af97a]" : "rounded-bl-md bg-white",
           )}
         >
@@ -73,7 +73,7 @@ function Vote({ yes }: { yes: boolean }) {
 function Hero() {
   return (
     <div className="bg-[#03031c] text-white">
-      <header className={cn(wrap, "flex min-h-16 min-[641px]:min-h-20 items-center justify-between gap-5")}>
+      <header className={cn(wrap, "flex min-h-[58px] min-[641px]:min-h-20 items-center justify-between gap-5")}>
         <Brand className="min-h-11 text-[23px]" />
         <nav aria-label="Main" className="hidden items-center gap-[30px] text-base font-medium min-[641px]:flex">
           <a href="#how" className={cn(quiet, "flex min-h-11 items-center")}>
@@ -87,21 +87,22 @@ function Hero() {
           </a>
         </nav>
       </header>
-      <section className={cn(wrap, "grid items-center gap-[clamp(40px,6vw,90px)] pt-[clamp(8px,3vw,36px)] pb-[clamp(44px,6vw,80px)] min-[888px]:grid-cols-2")}>
-        <div className="flex min-w-0 flex-col items-start gap-[26px]">
-          <h1 className="text-[clamp(44px,5vw,66px)] leading-none font-semibold tracking-[-0.045em] text-balance">Turn your group chat into an investment club.</h1>
-          <p className="max-w-[440px] text-xl leading-[1.45] text-pretty text-[#c9cbe6]">Start a club with your friends and vote on which stocks to buy together.</p>
+      <section className={cn(wrap, "grid items-center gap-[clamp(24px,calc(28px+(100svh-660px)*0.35),46px)] pt-3.5 min-[641px]:gap-[clamp(40px,6vw,90px)] min-[641px]:pt-[clamp(8px,3vw,36px)] pb-[clamp(44px,6vw,80px)] min-[888px]:grid-cols-2")}>
+        <div className="flex min-w-0 flex-col items-start gap-[21px] min-[641px]:gap-[26px]">
+          <h1 className="text-[min(10.8vw,44px)] leading-none min-[641px]:text-[clamp(44px,5vw,66px)] font-semibold tracking-[-0.045em] text-balance">Turn your group chat into an investment club.</h1>
+          <p className="max-w-[440px] text-[min(4.95vw,20px)] leading-[1.4] min-[641px]:text-xl min-[641px]:leading-[1.45] text-pretty text-[#c9cbe6]">Start a club with your friends and vote on which stocks to buy together.</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3.5">
-            <a href="#signup" className="inline-flex min-h-[52px] items-center rounded-full bg-[#0af97a] px-[26px] text-[17px] font-semibold text-[#03031c] hover:bg-[#5cffab]">
+            <a href="#signup" className="inline-flex min-h-12 min-[641px]:min-h-[52px] items-center rounded-full bg-[#0af97a] px-[26px] text-[17px] font-semibold text-[#03031c] hover:bg-[#5cffab]">
               Join the test
             </a>
-            <a href="#video" className={cn(quiet, "flex min-h-[52px] items-center text-[17px] font-medium underline underline-offset-4")}>
+            <a href="#video" className={cn(quiet, "flex min-h-12 min-[641px]:min-h-[52px] items-center text-[17px] font-medium underline underline-offset-4")}>
               Watch the video
             </a>
           </div>
         </div>
         <div className="flex w-full max-w-[480px] min-w-0 flex-col gap-4 justify-self-center">
-          <ul className="flex flex-col gap-4">
+          {/* On a phone the whole chat fits the first screen (what Safari shows with its bars out) and the vote starts on the next. */}
+          <ul className="flex min-h-[calc(100svh-372px)] flex-col gap-[max(6px,min(8px+(100svh-660px)*0.2,22px),(610px-100svh)*0.28)] min-[641px]:min-h-0 min-[641px]:gap-4">
             {chat.map((m) => (
               <Message key={m.who} {...m} />
             ))}
