@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { backendOn, friendlyError, supabase } from "@/lib/backend";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { refreshProfile, signIn } from "@/lib/session";
+import { go, homePath, takeInvite } from "@/lib/waiting";
 
 const field =
   "h-11 w-full rounded-lg border border-border bg-surface px-3.5 text-[15px] outline-none transition-colors placeholder:text-subtle focus:border-accent";
@@ -36,7 +37,8 @@ export function LoginForm() {
   const done = async (fresh: boolean) => {
     await refreshProfile();
     // New accounts go on to redeem their paper money.
-    router.replace(fresh ? "/redeem" : "/individual");
+    const home = homePath();
+    go(router, takeInvite() ?? (fresh && home === "/individual" ? "/redeem" : home));
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -211,7 +213,7 @@ export function LoginForm() {
 
       <p className="mt-6 text-center text-sm text-muted">
         {mode === "up" ? "Already have an account? " : mode === "in" ? "New to Cactus? " : ""}
-        <button type="button" onClick={() => swap(mode === "in" ? "up" : "in")} className="font-semibold text-foreground hover:underline">
+        <button type="button" onClick={() => (mode === "in" && backendOn ? router.push("/start") : swap(mode === "in" ? "up" : "in"))} className="font-semibold text-foreground hover:underline">
           {mode === "in" ? "Create an account" : mode === "up" ? "Sign in" : "Back to sign in"}
         </button>
       </p>

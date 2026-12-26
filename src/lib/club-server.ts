@@ -21,7 +21,7 @@ import type { ClubPayout, ClubWithdrawal, JoinRequest, MyClub, MyTrade, StoredPr
  */
 
 type TradeRow = { id: string; user_id: string | null; club_id: string | null; symbol: string; shares: number; price_cents: number; proposal_id: string | null; at: string; moved_club?: string | null };
-type ClubRow = { id: string; slug: string; name: string; code: string; start_cents: number; cash_cents: number; settings: Record<string, string>; created_at: string };
+type ClubRow = { id: string; slug: string; name: string; code: string; start_cents: number; cash_cents: number; settings: Record<string, string>; created_at: string; created_by?: string | null; photo?: string | null };
 type MemberRow = { club_id: string; user_id: string; paid_in_cents: number; stake: number; joined_at: string; left_at: string | null };
 // The people in these are null once they delete their account.
 type FlowRow = { club_id: string; user_id: string | null; kind: "start" | "join" | "add" | "leave" | "withdraw"; amount_cents: number; at: string; value_cents?: number | null };
@@ -112,7 +112,8 @@ export function reload(): Promise<void> {
     const [trades, clubs, members, flows, proposals, votes, away] = await Promise.all([
       // Every column, so moved_club comes along once 0016 is applied.
       sb.from("trades").select("*").order("at").limit(5000),
-      sb.from("clubs").select("id, slug, name, code, start_cents, cash_cents, settings, created_at"),
+      // Every column: photo is there once 0021 is applied.
+      sb.from("clubs").select("*"),
       sb.from("club_members").select("club_id, user_id, paid_in_cents, stake, joined_at, left_at"),
       // Every column: value_cents is there once 0018 is applied.
       sb.from("club_flows").select("*").order("at"),

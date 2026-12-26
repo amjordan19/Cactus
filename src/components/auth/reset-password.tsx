@@ -6,6 +6,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { backendOn, friendlyError, supabase } from "@/lib/backend";
 import { refreshProfile } from "@/lib/session";
+import { go, homePath } from "@/lib/waiting";
 
 const field =
   "h-11 w-full rounded-lg border border-border bg-surface px-3.5 text-[15px] outline-none transition-colors placeholder:text-subtle focus:border-accent";
@@ -60,7 +61,7 @@ export function ResetPassword() {
             setBusy(false);
             if (error) return setError(friendlyError(error));
             await refreshProfile();
-            router.replace("/individual");
+            go(router, homePath());
           }}
         >
           <input className={field} type="password" autoComplete="new-password" placeholder="New password (8+ characters)" aria-label="New password" value={pw} onChange={(e) => (setPw(e.target.value), setError(""))} />

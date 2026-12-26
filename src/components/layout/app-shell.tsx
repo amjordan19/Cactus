@@ -11,6 +11,7 @@ import { newCount } from "@/lib/sample-notifications";
 // Only server errors show it, and the mockup has no server, so it needn't be an island.
 import { ServerNotice } from "./server-notice";
 import { HolidayLights } from "@/components/seasonal/lights";
+import { WaitingGate } from "@/components/waiting/gate";
 
 function PaperBadge() {
   return (
@@ -72,6 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <TabBar />
       </Suspense>
       <ServerNotice />
+      <WaitingGate />
       <Island name="LivePrices" props={{}} />
     </div>
   );

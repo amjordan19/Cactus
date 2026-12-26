@@ -23,6 +23,10 @@ export type Session = {
   handle?: string;
   /** Private profile: others can't see your followers, following or clubs. */
   private?: boolean;
+  /** In the waiting room: only clubs and club chat until trading opens. */
+  waiting?: boolean;
+  /** When trading opens, once there's a date. */
+  opensAt?: string;
 };
 
 const KEY = "cactus.session.v1";
@@ -70,10 +74,11 @@ export function signIn(s: Session) {
   listeners.forEach((l) => l());
 }
 
-/** Signs out here, and on the server when it's on. */
-export function signOut() {
-  if (backendOn) void supabase().auth.signOut();
+/** Signs out here, and on the server when it's on. Wait for it before loading a new page, or the page load cuts it off. */
+export async function signOut() {
+  const done = backendOn ? Promise.all([supabase().auth.signOut(), fetch("/api/pass", { method: "DELETE", keepalive: true }).catch(() => {})]) : null;
   clearSession();
+  await done;
 }
 
 function clearSession() {
@@ -126,6 +131,19 @@ function startBackend() {
   });
 }
 
+/** Asks the server to open the full app on this device. "closed" while you're waiting or signed out. */
+export async function getPass(): Promise<"open" | "closed" | "offline"> {
+  const { data } = await supabase().auth.getSession();
+  if (!data.session) return "closed";
+  try {
+    const res = await fetch("/api/pass", { method: "POST", headers: { Authorization: `Bearer ${data.session.access_token}` } });
+    if (res.status >= 500) return "offline";
+    return ((await res.json()) as { open?: boolean }).open ? "open" : "closed";
+  } catch {
+    return "offline";
+  }
+}
+
 /** Reads your profile and two-factor state from the server into the device copy. */
 export async function refreshProfile() {
   const sb = supabase();
@@ -136,9 +154,10 @@ export async function refreshProfile() {
   const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") return clearSession();
   const { readProfiles } = await import("./social-server");
-  const [profile, { data: factors }] = await Promise.all([
+  const [profile, { data: factors }, room] = await Promise.all([
     readProfiles<{ handle: string; name: string; avatar: string | null; private?: boolean }>((cols) => sb.from("profiles").select(cols).eq("id", user.id).maybeSingle()),
     sb.auth.mfa.listFactors(),
+    sb.rpc("waiting_room"),
   ]);
   const prev = read();
   const changedUser = prev?.id !== user.id;
@@ -150,8 +169,14 @@ export async function refreshProfile() {
     handle: profile?.handle ?? undefined,
     photo: profile?.avatar ?? undefined,
     private: profile?.private ?? false,
+    // Can't ask (offline): keep what this device knew. Before 0021 is applied, nobody waits.
+    ...(room.error && room.error.code !== "PGRST202" && !changedUser
+      ? { waiting: prev?.waiting, opensAt: prev?.opensAt }
+      : { waiting: !!room.data?.waiting, opensAt: room.data?.opens_at ?? undefined }),
     twoFactor: (factors?.totp ?? []).some((f) => f.status === "verified"),
   });
+  // Waiting or not: if you were just put back in the waiting room, this takes the pass away.
+  await getPass();
   // Server facts that the device data needs (e.g. the redeemed code).
   const { syncFromServer } = await import("./server-sync");
   await syncFromServer(user.id);

@@ -1,8 +1,7 @@
 import { sectors, type Sector } from "./catalog";
 import { getSymbolSeries, liveQuotes, pricesAsOf } from "./sample-market";
 
-import marketCaps from "./market-caps.json";
-import companyInfo from "./company-info.json";
+import { market } from "./market-snapshot";
 import { feed } from "./sample-feed";
 
 /** marketCap: company value in millions of dollars, when known (for sorting). */
@@ -20,7 +19,7 @@ export function boardRow(symbol: string, name: string): BoardRow {
     price,
     changePct: ((price - prev) / prev) * 100,
     spark: d.filter((_, i) => i % 3 === 0).map((p) => p.v),
-    marketCap: (marketCaps as Record<string, number>)[symbol],
+    marketCap: market.caps[symbol],
   };
 }
 
@@ -36,7 +35,7 @@ export function sectorChange(s: Sector) {
 
 /** A sector's biggest companies by value (funds keep their catalog order). */
 export function sectorLeaders(s: Sector, n = 3) {
-  const cap = (sym: string) => (marketCaps as Record<string, number>)[sym] ?? 0;
+  const cap = (sym: string) => market.caps[sym] ?? 0;
   return [...s.stocks].sort((a, b) => cap(b.symbol) - cap(a.symbol)).slice(0, n).map((st) => st.symbol);
 }
 
@@ -51,7 +50,7 @@ export const lists = [
 ] as const;
 export type ListSlug = (typeof lists)[number]["slug"];
 
-const facts = companyInfo as Record<string, { high52?: number; divYield?: number }>;
+const facts = market.facts;
 
 /** Every company in the catalog (funds left out), once each. */
 function companyRows() {
