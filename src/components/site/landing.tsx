@@ -91,18 +91,16 @@ function Hero() {
           <h1 className="text-[min(10.8vw,44px)] leading-none min-[641px]:text-[clamp(44px,5vw,66px)] font-semibold tracking-[-0.045em] text-balance">Turn your group chat into an investment club.</h1>
           <p className="max-w-[440px] text-[min(4.95vw,20px)] leading-[1.45] min-[641px]:text-xl text-pretty text-[#c9cbe6]">Start a club with your friends and vote on which stocks to buy together.</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3.5">
-            <a href="#signup" className="inline-flex min-h-[54px] items-center rounded-full bg-[#0af97a] px-[30px] text-lg min-[641px]:min-h-[52px] min-[641px]:px-[26px] min-[641px]:text-[17px] font-semibold text-[#03031c] hover:bg-[#5cffab]">
+            <a href="#signup" className="inline-flex min-h-[54px] items-center rounded-full bg-[#0af97a] px-[26px] text-lg min-[641px]:min-h-[52px] min-[641px]:text-[17px] font-semibold text-[#03031c] hover:bg-[#5cffab]">
               Join the test
             </a>
-            {/* Not on phones, to keep the first screen simple. The video is further down. */}
-            <a href="#video" className={cn(quiet, "hidden min-h-[52px] min-[641px]:flex items-center text-[17px] font-medium underline underline-offset-4")}>
+            <a href="#video" className={cn(quiet, "flex min-h-[52px] items-center text-[17px] font-medium underline underline-offset-4")}>
               Watch the video
             </a>
           </div>
         </div>
         <div className="flex w-full max-w-[480px] min-w-0 flex-col gap-4 justify-self-center">
-          {/* On a phone the vote starts past the first screen. lvh, because Safari shows the page behind its floating bar. */}
-          <ul className="flex min-h-[calc(100lvh-400px)] flex-col gap-[clamp(10px,calc(16px+(100svh-640px)*0.07),22px)] min-[641px]:min-h-0 min-[641px]:gap-4">
+          <ul className="flex flex-col gap-[clamp(10px,calc(16px+(100svh-640px)*0.07),22px)] min-[641px]:gap-4">
             {chat.map((m) => (
               <Message key={m.who} {...m} />
             ))}
