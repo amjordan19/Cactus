@@ -175,7 +175,8 @@ export async function refreshProfile() {
       : { waiting: !!room.data?.waiting, opensAt: room.data?.opens_at ?? undefined }),
     twoFactor: (factors?.totp ?? []).some((f) => f.status === "verified"),
   });
-  if (!read()?.waiting) await getPass();
+  // Waiting or not: if you were just put back in the waiting room, this takes the pass away.
+  await getPass();
   // Server facts that the device data needs (e.g. the redeemed code).
   const { syncFromServer } = await import("./server-sync");
   await syncFromServer(user.id);
