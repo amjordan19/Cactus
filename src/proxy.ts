@@ -7,7 +7,7 @@ import { PASS, validPass } from "@/lib/pass";
  * page or API starts out closed.
  */
 const openPages = ["/", "/welcome", "/login", "/reset-password", "/start", "/open", "/terms", "/privacy", "/manifest.webmanifest", "/icon.svg", "/apple-icon.png", "/icon-192.png", "/icon-512.png", "/logo.svg", "/logo-mark.svg", "/favicon.ico", "/robots.txt", "/api/pass"];
-const openFolders = ["/join", "/invite", "/waiting", "/brand", "/holiday", "/sample", "/site"];
+const openFolders = ["/join", "/invite", "/waiting", "/brand", "/email", "/holiday", "/sample", "/site"];
 
 const isOpen = (path: string) => openPages.includes(path) || openFolders.some((f) => path === f || path.startsWith(`${f}/`));
 
