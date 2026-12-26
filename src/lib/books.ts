@@ -230,7 +230,7 @@ export function computeBooks(data: LocalData, now: number) {
     ...requests
       .filter((r) => r.state === "pending" && r.amount > 0)
       .map((r) => ({ amount: -r.amount, t: r.at, label: `Held for ${r.name}`, detail: "Join request" })),
-    ...(data.redeemedAt ? [{ amount: PAPER_AMOUNT, t: data.redeemedAt, label: "Redeemed code", detail: "Paper money" }] : []),
+    ...(data.redeemedAt ? [{ amount: PAPER_AMOUNT, t: data.redeemedAt, label: "Starting money", detail: "Paper money" }] : []),
     ...data.myClubs.flatMap((c) => putIn(c.name, (c.paidIn ?? 0) - (c.adds ?? []).reduce((v, a) => v + a.amount, 0), c.at, c.adds)),
     ...(data.withdrawals ?? []).map((w) => ({ amount: w.amount, shown: w.amount - stockBack(w.at, w.name), t: w.at, label: `Cash from ${w.name}`, detail: "Withdrawal" })),
     ...(data.payouts ?? []).flatMap((p) => [

@@ -143,8 +143,8 @@ export function RedeemStatus() {
         <p className="text-sm font-medium">Paper money</p>
         <p className="text-xs text-subtle">
           {redeemed
-            ? `${usd.format(PAPER_AMOUNT)} redeemed ${new Date(redeemed).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
-            : "Not redeemed yet"}
+            ? `${usd.format(PAPER_AMOUNT)} added ${new Date(redeemed).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+            : "Not added yet"}
         </p>
       </div>
       <RedeemButton />
