@@ -7,12 +7,11 @@ import { nameOf } from "@/lib/books";
 import { getSymbolSeries, liveQuotes, type Timeframe } from "@/lib/sample-market";
 import { Sheet } from "@/components/club/club-view";
 import { StockLogo } from "@/components/stocks/stock-logo";
-import marketCaps from "@/lib/market-caps.json";
-import companyInfo from "@/lib/company-info.json";
+import { market } from "@/lib/market-snapshot";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ranges: Timeframe[] = ["1D", "1W", "1M", "1Y"];
-const info = companyInfo as Record<string, { high52?: number; low52?: number; divYield?: number }>;
+const info = market.facts;
 
 /** Market cap from millions of dollars: $4.96T, $518B, $79M. */
 function cap(m?: number) {
@@ -66,7 +65,7 @@ export function StockPeek({ symbol, onClose, children }: { symbol: string; onClo
     ["Previous close", usd.format(q?.prevClose ?? day[0].v)],
     ["Today's high", usd.format(q?.high ?? Math.max(...day.map((p) => p.v)))],
     ["Today's low", usd.format(q?.low ?? Math.min(...day.map((p) => p.v)))],
-    ["Market value", cap((marketCaps as Record<string, number>)[symbol])],
+    ["Market value", cap(market.caps[symbol])],
     ["52-week range", facts?.low52 && facts.high52 ? `${usd.format(facts.low52)} – ${usd.format(facts.high52)}` : "—"],
   ];
 

@@ -1,4 +1,4 @@
-import { supabase } from "./backend";
+import { backendOn, supabase } from "./backend";
 import { reload } from "./club-server";
 
 /**
@@ -10,7 +10,6 @@ import { reload } from "./club-server";
 
 const SESSION = "cactus.session.v1";
 const INVITE = "cactus.invite";
-const START = "cactus.start";
 
 /** Where you land after signing in: your club while you wait, else the app. */
 export function homePath() {
@@ -18,6 +17,12 @@ export function homePath() {
     if ((JSON.parse(localStorage.getItem(SESSION) ?? "null") as { waiting?: boolean } | null)?.waiting) return "/waiting";
   } catch {}
   return "/individual";
+}
+
+/** Goes to a page. The full app needs a real page load, which brings its prices (src/lib/market-snapshot.ts). */
+export function go(router: { replace: (path: string) => void }, path: string) {
+  if (!backendOn || /^\/(waiting|start|invite|login|redeem)\b/.test(path)) router.replace(path);
+  else location.replace(path);
 }
 
 /* An invite you opened before signing in, so you come back to it after. */
@@ -33,20 +38,6 @@ export function takeInvite(): string | null {
     return path;
   } catch {
     return null;
-  }
-}
-
-/** Remembers that you came in through /start, so "Create an account" goes back there. */
-export function markStart() {
-  try {
-    sessionStorage.setItem(START, "1");
-  } catch {}
-}
-export function cameFromStart() {
-  try {
-    return sessionStorage.getItem(START) !== null;
-  } catch {
-    return false;
   }
 }
 

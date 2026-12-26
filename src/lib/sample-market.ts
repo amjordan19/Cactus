@@ -7,18 +7,17 @@
  * daily close. Replace with a real market data feed in a later step.
  */
 
-import liveQuotesData from "./live-quotes.json";
+import { market, type LiveQuote } from "./market-snapshot";
 
 /** `f`: money added so far (deposits), so charts can leave it out of gains. */
 export type Point = { t: number; v: number; f?: number };
 
+export type { LiveQuote };
 /** Real prices saved by scripts/fetch-quotes.mjs, when a Finnhub key is set. */
-export type LiveQuote = { price: number; prevClose: number; open: number; high: number; low: number; t: number };
-const live = liveQuotesData as { fetchedAt?: number; quotes?: Record<string, LiveQuote> };
-export const liveQuotes: Record<string, LiveQuote> = { ...(live.quotes ?? {}) };
+export const liveQuotes: Record<string, LiveQuote> = { ...market.quotes };
 
 /** True for tickers in the saved snapshot (not ones added later by lookup). */
-export const inSnapshot = (symbol: string) => !!live.quotes?.[symbol];
+export const inSnapshot = (symbol: string) => !!market.quotes[symbol];
 
 /** Adds a price fetched for a ticker outside the snapshot (e.g. from Search). */
 export function registerQuote(symbol: string, q: LiveQuote) {
@@ -39,7 +38,7 @@ export const asOfLabel = (t: number) =>
   })} ET`;
 
 /** When the saved prices are from, or null when prices are sample. */
-export const pricesAsOf = live.quotes?.SPY ? asOfLabel(live.quotes.SPY.t) : null;
+export const pricesAsOf = market.quotes.SPY ? asOfLabel(market.quotes.SPY.t) : null;
 
 /** The newest real price time among these tickers, as a label. */
 export function asOfFor(symbols: string[]) {

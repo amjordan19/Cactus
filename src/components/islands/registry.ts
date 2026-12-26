@@ -32,6 +32,7 @@ import { NewMessage } from "@/components/messages/new-message";
 import { ProfileSettings, SecuritySettings } from "@/components/settings/account-settings";
 import { BlockedPeople, ModReports } from "@/components/settings/safety-settings";
 import { ModFeedback } from "@/components/settings/feedback-list";
+import { ModLaunch } from "@/components/settings/launch";
 import { ModSignUps } from "@/components/settings/sign-ups";
 import { AwaySettings } from "@/components/settings/away-settings";
 import { ProposalForm } from "@/components/proposals/proposal-form";
@@ -44,5 +45,5 @@ import { DescriptionSetting, LockedSettings, NameSetting } from "@/components/se
  * Interactive pieces of a page. In the app they are normal client components;
  * the single-file mockup mounts the same components from data-island markers.
  */
-export const islands = { SendToChat, PostActions, SocialFeed, StockFeed, NotificationsList, NotificationsButton, ShareNews, NewsArticle, StockSearch, SectorStocks, Splash, LoginForm, ResetPassword, SignOut, PriceChart, ClubView, ClubBackLink, TradeBar, WatchStar, NewClubForm, JoinClub, ComposePost, ProfileView, RedeemScreen, TotalRow, BookHoldings, BookActivity, ClubTiles, ClubList, ClubActions, WatchlistLive, LivePrices, ChatLive, ChatComposer, DeleteChat, ChatVote, InboxList, ProposalForm, ClubProposals, AllProposals, SettingsForm, ChatRules, LockedSettings, DescriptionSetting, NameSetting, NewMessage, ProfileSettings, SecuritySettings, BlockedPeople, ModReports, ModSignUps, ModFeedback, AwaySettings, PostDetail, FollowTicker, MyProfileLink };
+export const islands = { SendToChat, PostActions, SocialFeed, StockFeed, NotificationsList, NotificationsButton, ShareNews, NewsArticle, StockSearch, SectorStocks, Splash, LoginForm, ResetPassword, SignOut, PriceChart, ClubView, ClubBackLink, TradeBar, WatchStar, NewClubForm, JoinClub, ComposePost, ProfileView, RedeemScreen, TotalRow, BookHoldings, BookActivity, ClubTiles, ClubList, ClubActions, WatchlistLive, LivePrices, ChatLive, ChatComposer, DeleteChat, ChatVote, InboxList, ProposalForm, ClubProposals, AllProposals, SettingsForm, ChatRules, LockedSettings, DescriptionSetting, NameSetting, NewMessage, ProfileSettings, SecuritySettings, BlockedPeople, ModReports, ModSignUps, ModFeedback, ModLaunch, AwaySettings, PostDetail, FollowTicker, MyProfileLink };
 export type IslandName = keyof typeof islands;

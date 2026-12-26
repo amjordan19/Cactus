@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { signedIn } from "@/lib/session";
-import { homePath } from "@/lib/waiting";
+import { go, homePath } from "@/lib/waiting";
 
 // The master logo's bars (brand kit, 344 × 520), as parts of its box.
 // Each rises after the one to its left, so the mark builds left to right.
@@ -26,7 +26,7 @@ const HOLIDAY = false;
 
 export function Splash() {
   const router = useRouter();
-  const next = () => router.replace(signedIn() ? homePath() : "/login");
+  const next = () => go(router, signedIn() ? homePath() : "/login");
   useEffect(() => {
     const t = setTimeout(next, 2000);
     // Leaves the status bar color alone: iPhone home-screen apps read it at

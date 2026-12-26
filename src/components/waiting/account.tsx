@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { friendlyError, supabase } from "@/lib/backend";
 import { LEGAL_VERSION } from "@/lib/legal";
 import { refreshProfile, useSession } from "@/lib/session";
-import { homePath, keepInvite, keepPhoto, markStart, type Invite } from "@/lib/waiting";
+import { go, homePath, keepInvite, keepPhoto, type Invite } from "@/lib/waiting";
 import { Brand, Face, Field, green, h1, MUTE, NAVY, PhotoButton, Problem, round, Screen, topPad, useHydrated } from "./ui";
 
 /** Making an account, from the website or from a friend's invite. */
@@ -23,7 +23,6 @@ export function MakeAccount({ invite, path }: { invite?: Invite; path?: string }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
-  useEffect(markStart, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,7 +50,7 @@ export function MakeAccount({ invite, path }: { invite?: Invite; path?: string }
     }
     await refreshProfile();
     // From an invite, the page itself moves on to the club.
-    if (!path) router.replace(homePath());
+    if (!path) go(router, homePath());
   };
 
   if (sent)
@@ -137,7 +136,7 @@ export function Start() {
   const me = useSession();
   const away = hydrated && !!me?.id;
   useEffect(() => {
-    if (away) router.replace(homePath());
+    if (away) go(router, homePath());
   }, [away, router]);
   return <MakeAccount />;
 }

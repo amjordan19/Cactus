@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { toSquare } from "@/lib/photo";
 import { refreshProfile, updateSession, useSession } from "@/lib/session";
 import { initialsOf, toneOf } from "@/lib/tones";
-import { takePhoto } from "@/lib/waiting";
+import { go, takePhoto } from "@/lib/waiting";
 
 /* The waiting room's look: the website's navy, white and green, the same in every theme. */
 export const NAVY = "bg-[#03031c] text-white";
@@ -146,7 +146,7 @@ export function Waiting({ children }: { children: ReactNode }) {
   const [checked, setChecked] = useState(false);
   const to = !hydrated ? null : !me ? "/start" : checked && !me.waiting ? "/individual" : null;
   useEffect(() => {
-    if (to) router.replace(to);
+    if (to) go(router, to);
   }, [to, router]);
   // Ask the server again on every visit, and again the moment trading opens.
   useEffect(() => {

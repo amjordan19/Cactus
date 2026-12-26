@@ -76,7 +76,7 @@ export function signIn(s: Session) {
 
 /** Signs out here, and on the server when it's on. Wait for it before loading a new page, or the page load cuts it off. */
 export async function signOut() {
-  const done = backendOn ? supabase().auth.signOut() : null;
+  const done = backendOn ? Promise.all([supabase().auth.signOut(), fetch("/api/pass", { method: "DELETE", keepalive: true }).catch(() => {})]) : null;
   clearSession();
   await done;
 }
@@ -131,6 +131,19 @@ function startBackend() {
   });
 }
 
+/** Asks the server to open the full app on this device. "closed" while you're waiting or signed out. */
+export async function getPass(): Promise<"open" | "closed" | "offline"> {
+  const { data } = await supabase().auth.getSession();
+  if (!data.session) return "closed";
+  try {
+    const res = await fetch("/api/pass", { method: "POST", headers: { Authorization: `Bearer ${data.session.access_token}` } });
+    if (res.status >= 500) return "offline";
+    return ((await res.json()) as { open?: boolean }).open ? "open" : "closed";
+  } catch {
+    return "offline";
+  }
+}
+
 /** Reads your profile and two-factor state from the server into the device copy. */
 export async function refreshProfile() {
   const sb = supabase();
@@ -162,6 +175,7 @@ export async function refreshProfile() {
       : { waiting: !!room.data?.waiting, opensAt: room.data?.opens_at ?? undefined }),
     twoFactor: (factors?.totp ?? []).some((f) => f.status === "verified"),
   });
+  if (!read()?.waiting) await getPass();
   // Server facts that the device data needs (e.g. the redeemed code).
   const { syncFromServer } = await import("./server-sync");
   await syncFromServer(user.id);

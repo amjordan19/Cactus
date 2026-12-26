@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
-import { codeFrom, homePath, joinFromInvite, loadInvite, type Invite } from "@/lib/waiting";
+import { codeFrom, go, homePath, joinFromInvite, loadInvite, type Invite } from "@/lib/waiting";
 import { MakeAccount } from "./account";
 import { bottomPad, Brand, ClubPicture, Face, green, h1, Screen, SOFT, topPad, useHydrated } from "./ui";
 import { chooseClub } from "./room";
@@ -31,7 +31,7 @@ export function InvitePage() {
   const enter = (club: Invite) => {
     chooseClub(club.slug);
     const home = homePath();
-    router.replace(home === "/waiting" ? home : `/clubs/${club.slug}`);
+    go(router, home === "/waiting" ? home : `/clubs/${club.slug}`);
   };
   if (!hydrated || !state) return <Screen navy>{null}</Screen>;
   if (typeof state === "string")
