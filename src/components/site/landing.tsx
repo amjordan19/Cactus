@@ -42,13 +42,13 @@ function Brand({ className }: { className?: string }) {
 function Message({ who, text }: { who: Friend; text: string }) {
   const mine = who === "You";
   return (
-    <li className={cn("flex items-end gap-2.5 min-[641px]:gap-3", mine && "flex-row-reverse")}>
-      <Avatar who={who} className="size-10 tiny:size-9 min-[641px]:size-[clamp(56px,5vw,68px)]" />
-      <div className={cn("flex min-w-0 flex-col gap-0.5 min-[641px]:gap-[5px]", mine ? "items-end" : "items-start")}>
-        <span className="px-1.5 text-[13px] leading-4 text-[#c9cbe6] short:sr-only min-[641px]:text-sm">{who}</span>
+    <li className={cn("flex items-end gap-3", mine && "flex-row-reverse")}>
+      <Avatar who={who} className="size-[clamp(56px,5vw,68px)]" />
+      <div className={cn("flex min-w-0 flex-col gap-[5px]", mine ? "items-end" : "items-start")}>
+        <span className="px-1.5 text-sm text-[#c9cbe6]">{who}</span>
         <span
           className={cn(
-            "rounded-[19px] px-3.5 py-2 text-[17px] leading-[1.3] font-medium text-[#03031c] tiny:py-[7px] tiny:text-base min-[641px]:rounded-[22px] min-[641px]:py-3 min-[641px]:text-[clamp(17px,1.4vw,19px)]",
+            "rounded-[22px] px-3.5 py-3 text-[clamp(17px,1.4vw,19px)] leading-[1.3] font-medium text-[#03031c]",
             mine ? "rounded-br-md bg-[#0af97a]" : "rounded-bl-md bg-white",
           )}
         >
@@ -70,10 +70,13 @@ function Vote({ yes }: { yes: boolean }) {
   );
 }
 
+/** A line break on phones only. */
+const br = <br className="min-[641px]:hidden" />;
+
 function Hero() {
   return (
     <div className="bg-[#03031c] text-white">
-      <header className={cn(wrap, "flex min-h-14 items-center justify-between gap-5 min-[641px]:min-h-20")}>
+      <header className={cn(wrap, "flex min-h-16 min-[641px]:min-h-20 items-center justify-between gap-5")}>
         <Brand className="min-h-11 text-[23px]" />
         <nav aria-label="Main" className="hidden items-center gap-[30px] text-base font-medium min-[641px]:flex">
           <a href="#how" className={cn(quiet, "flex min-h-11 items-center")}>
@@ -87,31 +90,31 @@ function Hero() {
           </a>
         </nav>
       </header>
-      <section className={cn(wrap, "grid items-center gap-[22px] pt-1.5 pb-6 min-[641px]:gap-[clamp(40px,6vw,90px)] min-[641px]:pt-[clamp(8px,3vw,36px)] min-[641px]:pb-[clamp(44px,6vw,80px)] min-[888px]:grid-cols-2")}>
-        <div className="flex min-w-0 flex-col items-start gap-3.5 min-[641px]:gap-[26px]">
-          <h1 className="text-[clamp(36px,10.4vw,44px)] leading-none tiny:text-[36px] min-[641px]:text-[clamp(44px,5vw,66px)] font-semibold tracking-[-0.045em] text-balance">Turn your group chat into an investment club.</h1>
-          <p className="max-w-[440px] text-[17px] leading-[1.4] text-pretty min-[641px]:text-xl min-[641px]:leading-[1.45] text-[#c9cbe6]">Start a club with your friends and vote on which stocks to buy together.</p>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3.5">
-            <a href="#signup" className="inline-flex min-h-12 min-[641px]:min-h-[52px] items-center rounded-full bg-[#0af97a] px-[26px] text-[17px] font-semibold text-[#03031c] hover:bg-[#5cffab]">
+      <section className={cn(wrap, "grid items-center min-[641px]:gap-[clamp(40px,6vw,90px)] min-[641px]:pt-[clamp(8px,3vw,36px)] min-[641px]:pb-[clamp(44px,6vw,80px)] min-[888px]:grid-cols-2")}>
+        {/* On a phone this fills the first screen (what Safari shows with its bars out), and the chat gets the next one. */}
+        <div className="flex min-h-[calc(100svh-64px)] min-w-0 flex-col items-start gap-[26px] pb-5 min-[641px]:min-h-0 min-[641px]:pb-0">
+          <div className="my-auto flex flex-col gap-6 min-[641px]:my-0 min-[641px]:gap-[26px]">
+            <h1 className="text-[clamp(44px,calc((100svh-332px)/4.9),16.8vw)] leading-[0.98] font-semibold tracking-[-0.05em] min-[641px]:text-[clamp(44px,5vw,66px)] min-[641px]:leading-none min-[641px]:tracking-[-0.045em] min-[641px]:text-balance">
+              Turn your {br}group chat {br}into an {br}investment {br}club.
+            </h1>
+            <p className="max-w-[440px] text-[min(4.95vw,20px)] leading-[1.45] min-[641px]:text-xl text-pretty text-[#c9cbe6]">Start a club with your friends and vote on which stocks to buy together.</p>
+          </div>
+          <div className="flex w-full flex-col gap-1 min-[641px]:w-auto min-[641px]:flex-row min-[641px]:flex-wrap min-[641px]:items-center min-[641px]:gap-x-5 min-[641px]:gap-y-3.5">
+            <a href="#signup" className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#0af97a] px-[26px] text-lg min-[641px]:min-h-[52px] min-[641px]:text-[17px] font-semibold text-[#03031c] hover:bg-[#5cffab]">
               Join the test
             </a>
-            <a href="#video" className={cn(quiet, "flex min-h-12 min-[641px]:min-h-[52px] items-center text-[17px] font-medium underline underline-offset-4")}>
+            <a href="#video" className={cn(quiet, "flex min-h-12 items-center justify-center text-[17px] min-[641px]:min-h-[52px] font-medium underline underline-offset-4")}>
               Watch the video
             </a>
           </div>
         </div>
-        <div className="flex w-full max-w-[480px] min-w-0 flex-col gap-3 justify-self-center min-[641px]:gap-4">
-          <ul className="flex flex-col gap-2 min-[641px]:gap-4">
+        <div className="flex min-h-svh w-full max-w-[480px] min-w-0 flex-col justify-center gap-4 justify-self-center py-10 min-[641px]:min-h-0 min-[641px]:py-0">
+          <ul className="flex flex-col gap-4">
             {chat.map((m) => (
               <Message key={m.who} {...m} />
             ))}
           </ul>
-          {/* Phones get the result in one line, so the whole top fits on the first screen. */}
-          <div className="flex items-center justify-between gap-3 rounded-[19px] bg-white py-2 pr-2 pl-3.5 text-[#03031c] min-[641px]:hidden">
-            <p className="text-[17px] leading-[1.2] font-semibold tracking-[-0.02em]">Buy 1 share of Costco</p>
-            <span className="rounded-full bg-[#0af97a] px-3 py-1 text-[15px] font-semibold whitespace-nowrap">Passed 3 to 1</span>
-          </div>
-          <div className="mt-2 hidden rounded-[28px] bg-white p-5 text-[#03031c] min-[641px]:block">
+          <div className="mt-2 rounded-[28px] bg-white p-5 text-[#03031c]">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[clamp(19px,1.8vw,23px)] leading-[1.2] font-semibold tracking-[-0.025em]">Buy 1 share of Costco</p>
               <span className="rounded-full bg-[#0af97a] px-3.5 py-[7px] text-base leading-normal font-semibold">Passed</span>
