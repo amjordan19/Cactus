@@ -15,7 +15,8 @@ const quiet = "text-[#c9cbe6] hover:text-white";
 
 const chat: { who: Friend; text: string }[] = [
   { who: "Maya", text: "Should we buy some Costco?" },
-  { who: "Jordan", text: "I’m in." },
+  { who: "Sam", text: "Isn’t that expensive?" },
+  { who: "Jordan", text: "We’d split it. I’m in." },
   { who: "You", text: "Let’s vote on it." },
 ];
 
@@ -86,7 +87,7 @@ function Hero() {
           </a>
         </nav>
       </header>
-      <section className={cn(wrap, "grid items-center gap-[clamp(28px,calc(48px+(100svh-640px)*0.3),76px)] pt-4 min-[641px]:gap-[clamp(40px,6vw,90px)] min-[641px]:pt-[clamp(8px,3vw,36px)] pb-[clamp(44px,6vw,80px)] min-[888px]:grid-cols-2")}>
+      <section className={cn(wrap, "grid items-center gap-[clamp(24px,calc(30px+(100svh-640px)*0.3),60px)] pt-4 min-[641px]:gap-[clamp(40px,6vw,90px)] min-[641px]:pt-[clamp(8px,3vw,36px)] pb-[clamp(44px,6vw,80px)] min-[888px]:grid-cols-2")}>
         <div className="flex min-w-0 flex-col items-start gap-[clamp(18px,calc(26px+(100svh-640px)*0.1),26px)] min-[641px]:gap-[26px]">
           <h1 className="text-[min(10.8vw,44px)] leading-none min-[641px]:text-[clamp(44px,5vw,66px)] font-semibold tracking-[-0.045em] text-balance">Turn your group chat into an investment club.</h1>
           <p className="max-w-[440px] text-[min(4.95vw,20px)] leading-[1.45] min-[641px]:text-xl text-pretty text-[#c9cbe6]">Start a club with your friends and vote on which stocks to buy together.</p>
@@ -100,7 +101,8 @@ function Hero() {
           </div>
         </div>
         <div className="flex w-full max-w-[480px] min-w-0 flex-col gap-4 justify-self-center">
-          <ul className="flex flex-col gap-[clamp(10px,calc(16px+(100svh-640px)*0.07),22px)] min-[641px]:gap-4">
+          {/* On a phone the chat fills the first screen and the vote starts the next one. Safari shows about 93px of page behind its floating bar. */}
+          <ul className="flex min-h-[calc(min(100lvh,100svh+93px)-414px)] flex-col gap-[clamp(10px,calc(12px+(100svh-640px)*0.08),20px)] min-[641px]:min-h-0 min-[641px]:gap-4">
             {chat.map((m) => (
               <Message key={m.who} {...m} />
             ))}
