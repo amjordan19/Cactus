@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
 import { codeFrom, go, homePath, joinFromInvite, loadInvite, type Invite } from "@/lib/waiting";
@@ -122,8 +123,9 @@ export function InvitePage({ about, footer }: { about: ReactNode; footer: ReactN
       {join}
       {!state.member && (
         <div className={cn("mt-2 flex h-12 items-center justify-center gap-8 font-medium", SOFT)}>
-          <a href="#video" className="flex h-full items-center underline underline-offset-4">
-            Watch the video
+          <a href="#video" className="flex h-full items-center gap-1.5">
+            What’s Cactus?
+            <ChevronDown aria-hidden="true" className="size-5" />
           </a>
           {uid && (
             <Link href={homePath()} className="flex h-full items-center">
