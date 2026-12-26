@@ -105,7 +105,6 @@ export const mod = {
   },
 };
 
-<<<<<<< HEAD
 export type SignUpRow = { id: string; email: string; at: string; invited_by: string | null; brought: number };
 
 /** Everyone who signed up for the test on the website, newest first. */
@@ -116,8 +115,6 @@ export async function loadSignUps(): Promise<SignUpRow[] | null> {
 
 export const removeSignUp = (id: string) => call("mod_remove_signup", { signup: id });
 
-=======
->>>>>>> origin/main
 /** Deletes your account for good, then clears this device. Returns what went wrong, if anything. */
 export async function deleteAccount(password: string): Promise<string | null> {
   const error = await call("delete_account", { password });
