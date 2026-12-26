@@ -4,10 +4,9 @@
  * collected, shown or kept, change the words here too. Change LEGAL_VERSION
  * (and the date) whenever the meaning changes; sign-up records it.
  */
-export const LEGAL_VERSION = "2026-12-26";
+export const LEGAL_VERSION = "2026-12-26.2";
 export const LEGAL_DATE = "December 26, 2026";
-export const OWNER = "Andrew Jordan";
-/** The people who run Cactus. The Terms name only OWNER: whoever is named there is a party to them. */
+/** The people who run Cactus, and the parties to the Terms. */
 export const FOUNDERS = "Andrew Jordan and Akhil Srirama";
 export const CONTACT_EMAIL = "founders@investcactus.com";
 const SITE = "cactus-seven-delta.vercel.app";
@@ -21,7 +20,7 @@ const mail = `[${CONTACT_EMAIL}](mailto:${CONTACT_EMAIL})`;
 
 export const terms: LegalDoc = {
   title: "Terms of Service",
-  intro: `These Terms are an agreement between you and ${OWNER} (“Cactus”, “we”, “us”). They cover your use of the Cactus app and website at ${SITE} (the “Service”). By creating an account or using the Service, you agree to these Terms and to our [Privacy Policy](/privacy). If you don’t agree, don’t use Cactus.`,
+  intro: `These Terms are an agreement between you and ${FOUNDERS} (together, “Cactus”, “we”, “us”). They cover your use of the Cactus app and website at ${SITE} (the “Service”). By creating an account or using the Service, you agree to these Terms and to our [Privacy Policy](/privacy). If you don’t agree, don’t use Cactus.`,
   sections: [
     {
       title: "Who can use Cactus",
@@ -115,7 +114,7 @@ export const terms: LegalDoc = {
     {
       title: "Limitation of liability",
       blocks: [
-        "To the fullest extent the law allows, Cactus and its owner won’t be liable for any indirect, incidental, special, consequential or punitive damages, or for lost profits, lost data, or losses from any real-world investment decision, even if you relied on something you saw on Cactus. Our total liability for any claim about the Service is limited to $100 or the amount you paid us in the past 12 months, whichever is greater. Some states don’t allow some of these limits, so they may not all apply to you.",
+        "To the fullest extent the law allows, Cactus and its owners won’t be liable for any indirect, incidental, special, consequential or punitive damages, or for lost profits, lost data, or losses from any real-world investment decision, even if you relied on something you saw on Cactus. Our total liability for any claim about the Service is limited to $100 or the amount you paid us in the past 12 months, whichever is greater. Some states don’t allow some of these limits, so they may not all apply to you.",
       ],
     },
     {
@@ -138,7 +137,7 @@ export const terms: LegalDoc = {
             ["Changes:", "We may update these Terms. We will change the effective date and, for important changes, tell you in the app or by email before they take effect. If you keep using Cactus after that, you accept the new Terms."],
             ["Third-party services:", "Cactus relies on other services (like hosting and data providers). Their terms apply to their services."],
             ["Whole agreement:", "These Terms and the Privacy Policy are the whole agreement between you and us about Cactus. If a part is found unenforceable, the rest still applies. Our not enforcing a part isn’t a waiver. You can’t transfer your rights under these Terms; we may transfer ours, for example if Cactus is sold."],
-            ["Contact:", `${OWNER}, ${mail}.`],
+            ["Contact:", `${FOUNDERS}, ${mail}.`],
           ],
         },
       ],
