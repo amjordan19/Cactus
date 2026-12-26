@@ -257,8 +257,8 @@ export function Landing({ invited = false }: { invited?: boolean }) {
       <section className="bg-[#03031c] text-white">
         <div className={cn(wrap, "grid items-center gap-x-[clamp(40px,6vw,88px)] gap-y-7 pt-[clamp(64px,8vw,110px)] pb-[clamp(56px,8vw,110px)] min-[888px]:grid-cols-2")}>
           <div className="flex min-w-0 flex-col gap-[18px]">
-            <h2 id="signup" className={cn(h2, "scroll-mt-7 text-[clamp(38px,4.2vw,56px)]")}>
-              <span className="block text-balance">Money doesn’t grow on trees,</span> <span className="block">it grows on Cactus.</span>
+            <h2 id="signup" className={cn(h2, "scroll-mt-7 text-[min(6.6vw,44px)] whitespace-nowrap min-[888px]:text-[clamp(28px,2.7vw,37px)]")}>
+              <span className="block">Money doesn’t grow on trees,</span> <span className="block">it grows on Cactus.</span>
             </h2>
             <p className="text-lg leading-[1.45] text-[#c9cbe6]">For now, it’s all practice money.</p>
           </div>
