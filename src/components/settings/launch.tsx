@@ -78,6 +78,7 @@ export function ModLaunch() {
         {sure && (
           <div className="mt-4 rounded-xl border border-border bg-background p-3.5">
             <p className="text-sm font-semibold">Open trading to everyone now?</p>
+            <p className="mt-1 text-sm text-muted">Each person gets their $10,000 right away.</p>
             <div className="mt-3 flex gap-2">
               <button type="button" className={cn(pill, "flex-1")} onClick={() => setSure(false)}>
                 Cancel
@@ -92,7 +93,7 @@ export function ModLaunch() {
       {locked && (
         <section className={card}>
           <h3 className="font-semibold">Start date</h3>
-          <p className="mt-1 text-sm text-muted">{launch.opens_at ? `Trading opens by itself ${when(launch.opens_at)}.` : "None yet. People see “Trading opens soon.”"}</p>
+          <p className="mt-1 text-sm text-muted">{launch.opens_at ? `Trading opens by itself ${when(launch.opens_at)}, and everyone gets their $10,000.` : "None yet. People see “Trading opens soon.”"}</p>
           <div className="mt-3 flex gap-2">
             <input type="datetime-local" aria-label="Start date" value={date} onChange={(e) => setDate(e.target.value)} className={input} />
             <button
