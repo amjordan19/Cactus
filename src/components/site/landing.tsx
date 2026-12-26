@@ -251,7 +251,7 @@ export function Landing({ invited = false }: { invited?: boolean }) {
       <Questions />
       <section className="bg-[#f1f1f8]">
         <div className={cn(wrap, "flex flex-col gap-[clamp(26px,3.4vw,44px)] py-[clamp(60px,7vw,96px)]")}>
-          <h2 className={h2}>Cactus in 75 seconds.</h2>
+          <h2 id="video" className={cn(h2, "scroll-mt-[43px]")}>Cactus in 75 seconds.</h2>
           <TourVideo className="relative aspect-video overflow-hidden rounded-[clamp(18px,2.4vw,32px)] bg-[#03031c]" />
         </div>
       </section>

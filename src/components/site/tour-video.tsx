@@ -7,7 +7,7 @@ export function TourVideo({ className }: { className?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   return (
-    <div id="video" className={className}>
+    <div className={className}>
       <video
         ref={video}
         src="/site/tour.mp4"
