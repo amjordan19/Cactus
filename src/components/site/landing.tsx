@@ -22,7 +22,7 @@ const chat: { who: Friend; text: string }[] = [
 
 const questions: [string, string][] = [
   ["Is this real money?", "No, it’s practice money, so you can’t cash it out or lose any of your own. You get $10,000 to start, and the stock prices are real."],
-  ["Is it one vote per person?", "Yes, no matter how much you put in. Some clubs do set a minimum you have to put in before you can vote."],
+  ["Is it one vote per person?", "Yes, but clubs usually set a minimum you have to put in before you can vote."],
   ["How do we sell a stock?", "The same way you buy one. Someone suggests selling it, and the club votes."],
   ["Can I leave a club?", "Yes. Your stocks move to your own account, and you get your part of any leftover cash back."],
   ["Can I buy stocks on my own too?", "Yes. You have your own account, separate from your clubs."],
