@@ -224,8 +224,8 @@ function Questions() {
     >
       <h2 className={h2}>Questions.</h2>
       <div className="min-w-0 divide-y divide-[#dcdcec] border-y border-[#dcdcec]">
-        {questions.map(([q, a], i) => (
-          <details key={q} open={i === 0} className="group">
+        {questions.map(([q, a]) => (
+          <details key={q} className="group">
             <summary className="flex min-h-[66px] cursor-pointer list-none items-center justify-between gap-4 text-[19px] leading-tight font-semibold tracking-[-0.015em] [&::-webkit-details-marker]:hidden">
               {q}
               <ChevronDown aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180" />
